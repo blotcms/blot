@@ -18,9 +18,6 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 cd "$REPO_ROOT"
 
-# require("config") resolves to app/config.js via NODE_PATH
-export NODE_PATH="${NODE_PATH:-$REPO_ROOT/app}"
-
 # Paths and user inside the container image - keep in sync with proxy/Dockerfile.
 # OPENRESTY_USER must be a user that exists in the image and owns the log and
 # cache directories (proxy/Dockerfile creates and chowns them to ec2-user).

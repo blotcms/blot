@@ -50,33 +50,5 @@
     "app/helper/pane/qa/public/app.js",
     "app/helper/pane/gallery/index.js",
     "app/helper/pane/gallery/public/gallery.js"
-  ],
-  "paths": {
-    "blog": ["app/blog"],
-    "blog/*": ["app/blog/*"],
-    "build": ["app/build"],
-    "build/*": ["app/build/*"],
-    "dashboard": ["app/dashboard"],
-    "dashboard/*": ["app/dashboard/*"],
-    "export": ["app/export"],
-    "export/*": ["app/export/*"],
-    "site": ["app/site"],
-    "site/*": ["app/site/*"],
-    "models/*": ["app/models/*"],
-    "clients": ["app/clients"],
-    "clients/*": ["app/clients/*"],
-    "helper/*": ["app/helper/*"],
-    "config": ["config"],
-    "config/*": ["config/*"],
-    "documentation": ["app/documentation"],
-    "documentation/*": ["app/documentation/*"],
-    "scheduler/*": ["app/scheduler/*"],
-    "sync": ["app/sync"],
-    "sync/*": ["app/sync/*"],
-    "templates": ["app/templates"],
-    "templates/*": ["app/templates/*"],
-    "cdn/*": ["app/cdn/*"],
-    "stats/*": ["app/stats/*"],
-    "storage/*": ["app/storage/*"]
-  }
+  ]
 }

@@ -265,7 +265,7 @@ the container is pointed at (`BLOT_STORAGE_*`), as `benchmarks-render.yml` does.
 ### Per-converter benchmark
 
 ```bash
-NODE_PATH=app node scripts/benchmarks/converter-bench.js --converter markdown --converter img --n 50
+node scripts/benchmarks/converter-bench.js --converter markdown --converter img --n 50
 # docx, odt and img upload what they produce to the storage bucket: start a
 # MinIO (see scripts/tests/invoke.sh) and set BLOT_STORAGE_BUCKET,
 # BLOT_STORAGE_ENDPOINT, BLOT_STORAGE_REGION, BLOT_AWS_KEY and BLOT_AWS_SECRET.
@@ -400,7 +400,7 @@ Two options make it closer to what a build costs in production:
   report `sandbox_jobs_per_conversion`.
 
 ```bash
-NODE_PATH=app node scripts/benchmarks/converter-bench.js --converter markdown --converter org --corpus typical --sandbox --n 30
+node scripts/benchmarks/converter-bench.js --converter markdown --converter org --corpus typical --sandbox --n 30
 ```
 
 The workflow runs the test fixtures in-process, as before, then the typical
@@ -440,8 +440,8 @@ necessarily "this specific converter grew."
   same. Needs nothing running.
 
 ```bash
-NODE_PATH=app node scripts/benchmarks/build-posts.js --files 60 --kb 12
-NODE_PATH=app node scripts/benchmarks/typeset-bench.js --kb 10,50,200
+node scripts/benchmarks/build-posts.js --files 60 --kb 12
+node scripts/benchmarks/typeset-bench.js --kb 10,50,200
 ```
 
 ## Render-path micro benchmark (`render-pages.js`)
@@ -455,7 +455,7 @@ with MGET, which stays exact when the timings are noisy. Run it on the base
 and head commits and compare; it is not wired into CI.
 
 ```bash
-NODE_PATH=app node scripts/benchmarks/render-pages.js --shape heavy \
+node scripts/benchmarks/render-pages.js --shape heavy \
   --phase entries --output .benchmarks/render/head-heavy.json
 ```
 

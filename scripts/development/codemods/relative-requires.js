@@ -1,6 +1,7 @@
 // Rewrites require("helper/ensure") and other bare requires of app modules,
-// which resolve only because NODE_PATH includes app/, to relative paths such
-// as require("../../helper/ensure"). Run it from any directory with:
+// which used to resolve through the app directory on NODE_PATH and no longer do,
+// to relative paths such as require("../../helper/ensure"). Run it from any
+// directory with:
 //
 //   scripts/development/lint.sh node scripts/development/codemods/relative-requires.js [--dry-run]
 //
@@ -9,7 +10,7 @@
 // bare requires: a relative require is left alone.
 //
 // It covers require() and require.resolve() with a string literal, in every
-// JavaScript file ESLint lints, minus EXCLUDED. A specifier is rewritten only
+// JavaScript file ESLint lints. A specifier is rewritten only
 // if Node can't resolve it from the file without NODE_PATH but can resolve it
 // as app/<specifier>. Node searches NODE_PATH last, so an installed package
 // (or a Node built-in) with the same name always wins and is never rewritten.
@@ -33,15 +34,6 @@ const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], {
 }).trim();
 const APP = path.join(ROOT, "app");
 const CONFIG = path.join(ROOT, "scripts/development/lint/eslint.config.js");
-
-// Files that run somewhere their place in the repository doesn't hold, so a
-// relative path would not resolve. Each is copied into the app container on
-// its own and resolves app modules there through the container's NODE_PATH.
-const EXCLUDED = [
-  "proxy/e2e/seed-blog.js",
-  "proxy/e2e/seed-git.js",
-  "proxy/e2e/seed-user.js",
-];
 
 const DRY_RUN = process.argv.includes("--dry-run");
 
@@ -90,7 +82,7 @@ function isPackage(spec, file) {
   }
 }
 
-// What NODE_PATH=app does for a bare specifier: load app/<spec> as a file or
+// What the app directory on NODE_PATH did for a bare specifier: load app/<spec> as a file or
 // a directory
 function resolveInApp(spec) {
   try {
@@ -176,7 +168,8 @@ function specifiers(ast) {
 // Loads a module with a stand-in require: vm.runInNewContext and friends
 const VM = /\bvm\.(runInNewContext|runInContext|Script|compileFunction)\b/;
 
-// What file resolves spec to, as Node would without NODE_PATH, plus app/
+// What file resolves spec to, as Node would without NODE_PATH, falling back
+// to the app directory
 function resolveFrom(spec, file) {
   if (spec.startsWith(".")) {
     try {
@@ -279,7 +272,6 @@ async function files() {
   const eslint = new ESLint({ cwd: ROOT, overrideConfigFile: CONFIG });
   const result = [];
   for (const file of listed) {
-    if (EXCLUDED.includes(file)) continue;
     if (await eslint.isPathIgnored(path.join(ROOT, file))) continue;
     result.push(file);
   }
@@ -345,7 +337,21 @@ async function main() {
   for (const note of notes) console.log(`Check by hand: ${note}`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// scripts/tests/ci/check-requires.js shares the parsing and resolution
+if (require.main === module)
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+
+module.exports = {
+  ROOT,
+  files,
+  parse,
+  walk,
+  isRequireCall,
+  specifiers,
+  isBuiltin,
+  isPackage,
+  resolveInApp,
+};

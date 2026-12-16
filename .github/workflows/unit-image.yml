@@ -99,7 +99,7 @@ jobs:
       - name: Generate proxy config
         run: bash proxy/build/build.sh
         env:
-          NODE_PATH: ${{ runner.temp }}/gendeps/node_modules:${{ github.workspace }}/app
+          NODE_PATH: ${{ runner.temp }}/gendeps/node_modules
           BLOT_HOST: blot.im
           LOG_TO_STDOUT: "false"
 

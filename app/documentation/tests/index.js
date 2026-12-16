@@ -244,22 +244,14 @@ describe("Blot's documentation'", function () {
           process.execPath,
           [
             "-e",
-            "const config = require('config');" +
+            "const config = require('./app/config');" +
               "config.tmp_directory = " +
               JSON.stringify(tmpDirectory) +
               ";" +
-              "require('documentation/build')({ watch: false, skipZip: true })" +
+              "require('./app/documentation/build')({ watch: false, skipZip: true })" +
               ".then(() => process.exit(0), (err) => { console.error(err); process.exit(1); });",
           ],
-          {
-            cwd: config.blot_directory,
-            env: {
-              ...process.env,
-              NODE_PATH:
-                process.env.NODE_PATH ||
-                path.join(config.blot_directory, "app"),
-            },
-          }
+          { cwd: config.blot_directory }
         );
         let output = "";
         child.stdout.on("data", (chunk) => {

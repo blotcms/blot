@@ -15,6 +15,7 @@
 // so they survive an out-of-memory crash) and summary.json to --out.
 
 const fs = require("fs");
+const path = require("path");
 const http = require("http");
 const readline = require("readline");
 const zlib = require("zlib");
@@ -145,9 +146,12 @@ function timed(name, fn) {
 // Replace a property of a module's exports, or the export itself when key is
 // null, before anything else requires it. Older releases (--release, for
 // bisecting) may not have every module, so a missing one is skipped.
+// moduleName is a path inside app/, such as "blog/render/load".
+const APP = path.join(__dirname, "../../app");
+
 function tryResolve(moduleName) {
   try {
-    return require.resolve(moduleName);
+    return require.resolve(path.join(APP, moduleName));
   } catch (err) {
     return null;
   }
@@ -221,7 +225,7 @@ function instrumentRender() {
 // After require("blog"): warn if anything replaced a wrapped export.
 function checkInstrumentation() {
   for (const { moduleName, key } of wrappedExports) {
-    const exported = require(moduleName);
+    const exported = require(path.join(APP, moduleName));
     const value = key === null ? exported : exported[key];
     if (!value || !value[WRAPPED]) {
       console.warn(
@@ -475,7 +479,7 @@ async function catalogTimings(blog, entries) {
   const Entries = require("../../app/models/entries");
   const { entry: entryKey } = require("../../app/models/entry/key");
   const { cloneDeep, prepareCacheValue } = require(
-    tryResolve("models/cache/clone") ? "models/cache/clone" : "blog/lib/clone"
+    tryResolve("models/cache/clone") || tryResolve("blog/lib/clone")
   );
   const { getAll } = require("../../app/blog/lib/models");
   // As Entry.get parses them (models/entry/codec restores the fields an
@@ -898,8 +902,9 @@ async function main() {
       "models/tags/cachedList",
       "models/tags/cachedTagged",
     ]
-      .filter((name) => tryResolve(name) && require(name)._stats)
-      .map((name) => require(name)._stats()),
+      .map(tryResolve)
+      .filter((resolved) => resolved && require(resolved)._stats)
+      .map((resolved) => require(resolved)._stats()),
   });
 
   out.writeJSON("summary.json", summary);
@@ -907,7 +912,7 @@ async function main() {
   // own byte counts undercount node-a's heap (#2795).
   if (args["snapshot-at-end"]) {
     const file = require("v8").writeHeapSnapshot(
-      require("path").join(out.dir, "end.heapsnapshot")
+      path.join(out.dir, "end.heapsnapshot")
     );
     // V8 writes it 0600 as the container's user; the launcher copies /out
     // back as the ssh user, and removes it from the host once copied.

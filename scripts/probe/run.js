@@ -201,8 +201,8 @@ async function runProbe({
   const localDir = path.join(process.cwd(), "data", tool, runId);
 
   // Each script is uploaded under the run directory and mounted where it
-  // sits in the repository, so `require("models/...")` (NODE_PATH) and
-  // relative requires of the shared files both resolve inside the image.
+  // sits in the repository, so relative requires of the app and of the
+  // shared files resolve inside the image.
   for (const local of overlay) {
     if (!fs.existsSync(local))
       throw new Error(`--overlay ${local} doesn't exist`);

@@ -538,7 +538,7 @@ async function main() {
       },
     });
 
-    const check = require("sync/fix/" + options.check);
+    const check = require("../../app/sync/fix/" + options.check);
     wrapAsync(Tags, "list", out, "Tags.list");
     wrapAsync(Tags, "get", out, "Tags.get");
     summary.runs = [];

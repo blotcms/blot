@@ -22,10 +22,6 @@
  * exiftool) through a local broker, one process each, as production does
  * minus nsjail (lib/local-sandbox.js); without it they run in-process, which
  * leaves out the start of every job.
- *
- * Requires NODE_PATH=app (same as the rest of scripts/benchmarks) so
- * `require("helper/...")`, `require("config")`, `require("build/...")`
- * resolve.
  */
 const fs = require("fs");
 const path = require("path");

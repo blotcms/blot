@@ -77,11 +77,11 @@ describe("dashboard folder upload sync lock", function () {
       },
     };
 
-    setModuleMock("sync/establishSyncLock", establishSyncLock, touched);
+    setModuleMock("../../sync/establishSyncLock", establishSyncLock, touched);
     setModuleMock("fs-extra", fs, touched);
-    setModuleMock("clients", clients, touched);
-    setModuleMock("storage/folder", storage, touched);
-    setModuleMock("clients/util/shouldIgnoreFile", () => false, touched);
+    setModuleMock("../../clients", clients, touched);
+    setModuleMock("../../storage/folder", storage, touched);
+    setModuleMock("../../clients/util/shouldIgnoreFile", () => false, touched);
 
     const handler = require("../site/folder/upload");
 
@@ -148,11 +148,11 @@ describe("dashboard folder upload sync lock", function () {
         .and.returnValue(Promise.resolve()),
     };
 
-    setModuleMock("sync/establishSyncLock", establishSyncLock, touched);
+    setModuleMock("../../sync/establishSyncLock", establishSyncLock, touched);
     setModuleMock("fs-extra", fs, touched);
-    setModuleMock("clients", {}, touched);
-    setModuleMock("storage/folder", storage, touched);
-    setModuleMock("clients/util/shouldIgnoreFile", () => false, touched);
+    setModuleMock("../../clients", {}, touched);
+    setModuleMock("../../storage/folder", storage, touched);
+    setModuleMock("../../clients/util/shouldIgnoreFile", () => false, touched);
 
     const handler = require("../site/folder/upload");
 
@@ -220,11 +220,11 @@ describe("dashboard folder upload prefixed relative paths", function () {
         })
       );
 
-    setModuleMock("sync/establishSyncLock", establishSyncLock, touched);
+    setModuleMock("../../sync/establishSyncLock", establishSyncLock, touched);
     setModuleMock("fs-extra", fs, touched);
-    setModuleMock("clients", {}, touched);
-    setModuleMock("storage/folder", storage, touched);
-    setModuleMock("clients/util/shouldIgnoreFile", () => false, touched);
+    setModuleMock("../../clients", {}, touched);
+    setModuleMock("../../storage/folder", storage, touched);
+    setModuleMock("../../clients/util/shouldIgnoreFile", () => false, touched);
 
     const handler = require("../site/folder/upload");
 

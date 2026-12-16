@@ -1,5 +1,4 @@
-// Runs inside the Blot app container (which sets NODE_PATH so "models/blog"
-// resolves), like seed-user.js. Usage:
+// Runs inside the Blot app container, like seed-user.js. Usage:
 //
 //   node seed-blog.js <owner-email> [handle]
 //
@@ -8,14 +7,17 @@
 // line: SEED_BLOG_RESULT={"host":"...","title":"...","blogID":"..."}. The
 // workflow greps that line (other libraries log freely to stdout) and passes
 // `host` to proxy/e2e/run.js.
-// Only core modules and NODE_PATH-resolved app modules - the script is copied
-// to /tmp inside the container, so it cannot see the app's node_modules.
-const User = require("models/user");
-const Blog = require("models/blog");
-const folder = require("storage/folder");
-const config = require("config");
-const buildTemplates = require("templates");
-const rebuild = require("sync/rebuild");
+// Only core modules and app modules - the script is copied to /tmp inside the
+// container, so it cannot see the app's node_modules.
+// The app's directory in the image. The script is copied to /tmp on its own,
+// so app modules are required by absolute path
+const APP = "/usr/src/app/app/";
+const User = require(APP + "models/user");
+const Blog = require(APP + "models/blog");
+const folder = require(APP + "storage/folder");
+const config = require(APP + "config");
+const buildTemplates = require(APP + "templates");
+const rebuild = require(APP + "sync/rebuild");
 
 const email = process.argv[2];
 const handle = process.argv[3] || "e2eblog";

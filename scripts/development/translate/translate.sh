@@ -123,7 +123,7 @@ fi
 # Read the effective host from inside the container rather than guessing. The
 # defaults disagree: start.sh sets BLOT_HOST=blot.localhost, while config/index.js
 # falls back to "localhost" when the variable is absent.
-if ! BLOT_HOST="$(docker exec "$CONTAINER" node -e 'process.stdout.write(require("config").host)' 2>/dev/null)"; then
+if ! BLOT_HOST="$(docker exec "$CONTAINER" node -e 'process.stdout.write(require("./app/config").host)' 2>/dev/null)"; then
   die "Could not read the server's configuration." "$NOT_RUNNING"
 fi
 

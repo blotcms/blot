@@ -119,7 +119,6 @@ jobs:
         ports:
           - 6379:6379
     env:
-      NODE_PATH: app
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       RESULT_FILE: .benchmarks/converter-result.json

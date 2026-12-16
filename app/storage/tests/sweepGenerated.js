@@ -474,7 +474,7 @@ describe("storage/sweep generated files", function () {
     async function withSweep(fn) {
       const purge = require.cache[require.resolve("../../helper/purgeCdnUrls")];
       const real = purge.exports;
-      const names = ["storage/sweep/permaCache", "storage/sweep"];
+      const names = ["../sweep/permaCache", "../sweep"];
 
       purge.exports = async (urls) => {
         purged.push(...urls);

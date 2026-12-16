@@ -5,7 +5,7 @@
 // automatically; all of them use the word "more" somewhere, as prose does.
 // Needs nothing running (models/client logs that Redis is down, harmlessly).
 //
-//   NODE_PATH=app node scripts/benchmarks/prepare-bench.js [--kb 5,20,80] [--n 30]
+//   node scripts/benchmarks/prepare-bench.js [--kb 5,20,80] [--n 30]
 const Prepare = require("../../app/build/prepare");
 const content = require("./mega/content");
 

@@ -50,7 +50,6 @@ BENCH_ENV=(
   -e BLOT_REDIS_HOST="$REDIS_CONTAINER"
   -e BLOT_HOST="localhost"
   -e BLOT_PROTOCOL="https"
-  -e NODE_PATH="app"
 )
 
 cleanup() {

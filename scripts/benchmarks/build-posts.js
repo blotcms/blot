@@ -5,7 +5,7 @@
 // costs. Reports wall time per file, how many proxy purges each pass asked
 // for and whether it bumped the cacheID, so work done for unchanged files shows.
 //
-// Run with NODE_PATH=app against a throwaway Redis and the test MinIO (the
+// Run against a throwaway Redis and the test MinIO (the
 // same BLOT_STORAGE_* and BLOT_AWS_* settings the specs use); pandoc must be on
 // the PATH (or BLOT_PANDOC_PATH):
 //

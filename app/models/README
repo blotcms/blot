@@ -96,7 +96,7 @@ Entities
 Using models from the app
 -------------------------
 
-Require by path: `require('models/blog')`, `require('models/entry')`, `require('models/entries')`, etc. The app resolves `models/` to `app/models/` (see e.g. scripts/development/knip.json).
+Require by relative path, such as `require('../models/blog')` or `require('../../models/entries')`. Nothing puts `app/` on `NODE_PATH`, so a bare `require('models/blog')` fails (ESLint and `scripts/tests/ci/check-requires.js` catch it).
 
 
 Adding or changing a model

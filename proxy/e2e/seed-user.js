@@ -1,6 +1,9 @@
-// Runs inside the Blot app container (which sets NODE_PATH so "models/user"
-// resolves). Usage: node seed-user.js <email> <password>
-const User = require("models/user");
+// Runs inside the Blot app container. Usage:
+// node seed-user.js <email> <password>
+// The app's directory in the image. The script is copied to /tmp on its own,
+// so app modules are required by absolute path
+const APP = "/usr/src/app/app/";
+const User = require(APP + "models/user");
 
 const email = process.argv[2];
 const password = process.argv[3];
