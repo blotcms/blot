@@ -590,14 +590,17 @@ async function writeFrom(blogID, relPath, srcPath, options) {
 
   await checkWritable(blogID, path, "file");
 
+  let modified;
+  let uploaded;
+
   try {
-    var modified =
+    modified =
       given !== undefined
         ? given
         : move
           ? (await fs.stat(srcPath)).mtimeMs
           : Date.now();
-    var uploaded = await s3.uploadFile(objectKey(blogID, path), srcPath);
+    uploaded = await s3.uploadFile(objectKey(blogID, path), srcPath);
   } catch (err) {
     if (err.code === "ENOENT") throw new NotFoundError(err.message);
     throw err;
@@ -708,8 +711,8 @@ async function withLocal(blogID, relPath, fn) {
   const path = locate(blogID, relPath);
 
   for (let attempt = 0; ; attempt++) {
-    var found = await fileAt(blogID, path, relPath);
-    var failedInside = false;
+    const found = await fileAt(blogID, path, relPath);
+    let failedInside = false;
 
     try {
       return await contentCache().use(

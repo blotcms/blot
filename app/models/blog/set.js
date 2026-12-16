@@ -37,8 +37,7 @@ module.exports = async function set(blogID, blog) {
   if (!(await client.sIsMember(key.ids, blogID))) return [];
 
   const multi = client.multi();
-  let formerBackupDomain, changes, backupDomain;
-  let changesList;
+  let formerBackupDomain, backupDomain;
 
   const latest = await validate(blogID, blog);
   const former = (await get({ id: blogID })) || {};
@@ -56,7 +55,7 @@ module.exports = async function set(blogID, blog) {
     });
   }
 
-  changes = Changes(latest, former);
+  const changes = Changes(latest, former);
 
   if (
     changes.template &&
@@ -167,7 +166,7 @@ module.exports = async function set(blogID, blog) {
   // strictly the type specification
   ensure(latest, TYPE);
 
-  changesList = _.keys(changes);
+  const changesList = _.keys(changes);
 
   // There are no changes to save so finish now
   if (!changesList.length) {

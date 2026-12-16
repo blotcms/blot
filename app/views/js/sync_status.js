@@ -213,7 +213,7 @@ function runLoad() {
 // Replacing .live-updates would destroy a focused row link or an open row
 // menu's trigger, so hold the latest HTML until focus has left the container
 // and no menu is open, then apply it.
-var pendingLiveHTML = null;
+let pendingLiveHTML = null;
 let pendingLiveTimer = null;
 
 function liveUpdatesBusy(node) {

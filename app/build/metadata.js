@@ -82,9 +82,9 @@ function Metadata(html) {
   // THIS SHOULD ALSO WORK FOR HTML:
   // i.e. <p>Page: yes</p>
   for (let i = 0; i < lines.length; i++) {
-    let line, key, value, firstColon, firstCharacter;
+    let value;
 
-    line = lines[i];
+    const line = lines[i];
 
     // if we encounter an empty line, stop looking for metadata.
     if (!line || !line.trim()) {
@@ -92,8 +92,8 @@ function Metadata(html) {
       break;
     }
 
-    firstColon = line.indexOf(":");
-    firstCharacter = line.trim().charAt(0);
+    const firstColon = line.indexOf(":");
+    const firstCharacter = line.trim().charAt(0);
 
     if (i === 0 && firstColon === -1 && line.trim() === "<!--") {
       debug("Line", i, "found an HTML comment open tag");
@@ -127,7 +127,7 @@ function Metadata(html) {
 
     // Preserve original metadata key casing
     const originalKey = line.slice(0, firstColon).trim();
-    key = originalKey.toLowerCase();
+    const key = originalKey.toLowerCase();
 
     // The key contains non-alphanumeric characters, so reject it
     if (alphaNumericRegEx.test(key) === false) break;

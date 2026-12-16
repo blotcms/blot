@@ -453,7 +453,7 @@ async function buildViews(id, definitions) {
 // two representations directly would never match, so every startup would take
 // the Template.drop/recreate path and flush the cache for every blog using a
 // template that declares a syntax highlighter. Normalise both sides first.
-var SYNTAX_HIGHLIGHTER_VOLATILE_PROPS = [
+const SYNTAX_HIGHLIGHTER_VOLATILE_PROPS = [
   "background",
   "tags",
   "name",

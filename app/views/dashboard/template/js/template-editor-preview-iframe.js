@@ -200,20 +200,20 @@ if (previewIframeContainer) {
   // back longer than the timeout.
   const SWAP_LOAD_GRACE_MS = 1500;
   const SWAP_TIMEOUT_MS = 5000;
-  var pendingFrame = null;
+  let pendingFrame = null;
   // The page the pending frame is loading, with its query string
-  var pendingPath = "";
+  let pendingPath = "";
   let debounceTimer = null;
   let timeoutTimer = null;
 
-  var cancelSwap = function cancelSwap() {
+  const cancelSwap = function cancelSwap() {
     if (!pendingFrame) return;
     clearTimeout(timeoutTimer);
     pendingFrame.parentNode.removeChild(pendingFrame);
     pendingFrame = null;
   };
 
-  var swapIn = function swapIn(next) {
+  const swapIn = function swapIn(next) {
     if (pendingFrame !== next) return;
     clearTimeout(timeoutTimer);
     pendingFrame = null;
@@ -261,7 +261,7 @@ if (previewIframeContainer) {
 
   // A save sends two triggers, the editor's own and the server's message
   // through the page, so bursts become one swap
-  var scheduleSwap = function scheduleSwap() {
+  const scheduleSwap = function scheduleSwap() {
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(startSwap, SWAP_DEBOUNCE_MS);
   };

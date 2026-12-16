@@ -39,7 +39,7 @@ async function removeEnabledFromAllTemplates(blogID) {
     if (!entry || entry[0] === "." || shouldIgnoreFile(entry)) continue;
 
     const packagePath = joinpath(folderName, entry, PACKAGE);
-    var buffer;
+    let buffer;
 
     try {
       buffer = await folder.read(blogID, packagePath);
@@ -48,7 +48,7 @@ async function removeEnabledFromAllTemplates(blogID) {
       continue;
     }
 
-    var data;
+    let data;
 
     try {
       data = JSON.parse(buffer.toString("utf-8"));

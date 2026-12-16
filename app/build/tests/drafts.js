@@ -74,8 +74,7 @@ describe("drafts work", function () {
 
   // Create a webserver for testing remote files
   beforeEach(function (done) {
-    let server;
-    server = Express();
+    const server = Express();
     server.use((req, res, next) => {
       const _get = req.get;
       req.get = (arg) => {

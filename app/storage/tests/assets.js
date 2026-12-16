@@ -270,7 +270,7 @@ describe("storage/assets", function () {
           return assets.ensureLocal(id, "/folder/a.txt");
         },
       ]) {
-        var error;
+        let error;
         try {
           await call();
         } catch (err) {

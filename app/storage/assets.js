@@ -415,7 +415,7 @@ function createReadStream(blogID, relPath) {
   const objectKey = keyFor(blogID, relPath);
   let source;
   let started = false;
-  var stream = new Readable({
+  const stream = new Readable({
     read: function () {
       if (!started) {
         started = true;

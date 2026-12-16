@@ -22,12 +22,11 @@ describe("cdn", function () {
   });
 
   it("returns CDN URL for normal requests with SITE template", async function () {
-    let result;
     const template = "{{#cdn}}/style.css{{/cdn}}";
     const hash = "abc123def456ghi789jkl012mno345pq";
 
     const lambda = await cdn(this.request, {});
-    result = mustache.render(template, { cdn: lambda });
+    const result = mustache.render(template, { cdn: lambda });
     expect(result).toContain(config.cdn.origin);
     expect(result).toContain("/template/");
     // New format: /template/{hash[0:2]}/{hash[2:4]}/{hash[4:]}/{viewName}
@@ -40,12 +39,11 @@ describe("cdn", function () {
 
   it("returns CDN URL for normal requests with custom template", async function () {
     this.request.template.id = this.blog.id + ":custom";
-    let result;
     const template = "{{#cdn}}/style.css{{/cdn}}";
     const hash = "abc123def456ghi789jkl012mno345pq";
 
     const lambda = await cdn(this.request, {});
-    result = mustache.render(template, { cdn: lambda });
+    const result = mustache.render(template, { cdn: lambda });
     expect(result).toContain(config.cdn.origin);
     expect(result).toContain("/template/");
     // New format: /template/{hash[0:2]}/{hash[2:4]}/{hash[4:]}/{viewName}
@@ -59,11 +57,10 @@ describe("cdn", function () {
   it("skips CDN URL for preview subdomains on custom templates", async function () {
     this.request.preview = true;
     this.request.template.id = this.blog.id + ":custom";
-    let result;
     const template = "{{#cdn}}/style.css{{/cdn}}";
 
     const lambda = await cdn(this.request, {});
-    result = mustache.render(template, { cdn: lambda });
+    const result = mustache.render(template, { cdn: lambda });
     expect(result).toBe("/style.css");
     expect(result).not.toContain(config.cdn.origin);
   });
@@ -71,39 +68,35 @@ describe("cdn", function () {
   it("does not use CDN URL for preview subdomains on SITE templates", async function () {
     this.request.preview = true;
     this.request.template.id = "SITE:blog";
-    let result;
     const template = "{{#cdn}}/style.css{{/cdn}}";
 
     const lambda = await cdn(this.request, {});
-    result = mustache.render(template, { cdn: lambda });
+    const result = mustache.render(template, { cdn: lambda });
     expect(result).toBe("/style.css");
   });
 
   it("returns original path when view not in manifest", async function () {
-    let result;
     const template = "{{#cdn}}/missing.css{{/cdn}}";
 
     const lambda = await cdn(this.request, {});
-    result = mustache.render(template, { cdn: lambda });
+    const result = mustache.render(template, { cdn: lambda });
     expect(result).toBe("/missing.css");
   });
 
   it("returns CDN origin for interpolation", async function () {
-    let result;
     const template = "{{{cdn}}}";
 
     const lambda = await cdn(this.request, {});
-    result = mustache.render(template, { cdn: lambda });
+    const result = mustache.render(template, { cdn: lambda });
     expect(result).toBe(config.cdn.origin);
   });
 
   it("handles missing template gracefully", async function () {
     this.request.template = null;
-    let result;
     const template = "{{#cdn}}/style.css{{/cdn}}";
 
     const lambda = await cdn(this.request, {});
-    result = mustache.render(template, { cdn: lambda });
+    const result = mustache.render(template, { cdn: lambda });
     expect(result).toBe("/style.css");
   });
 
@@ -112,22 +105,20 @@ describe("cdn", function () {
       id: "SITE:blog",
       cdn: null,
     };
-    let result;
     const template = "{{#cdn}}/style.css{{/cdn}}";
 
     const lambda = await cdn(this.request, {});
-    result = mustache.render(template, { cdn: lambda });
+    const result = mustache.render(template, { cdn: lambda });
     expect(result).toBe("/style.css");
   });
 
   it("works without leading slash", async function () {
     this.request.template.cdn["style.css"] = "abc123def456ghi789jkl012mno345pq";
-    let result;
     const template = "{{#cdn}}style.css{{/cdn}}";
     const hash = "abc123def456ghi789jkl012mno345pq";
 
     const lambda = await cdn(this.request, {});
-    result = mustache.render(template, { cdn: lambda });
+    const result = mustache.render(template, { cdn: lambda });
     expect(result).toContain(config.cdn.origin);
     expect(result).toContain("/template/");
     // New format: /template/{hash[0:2]}/{hash[2:4]}/{hash[4:]}/{viewName}

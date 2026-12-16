@@ -83,7 +83,7 @@ module.exports = async function readFromFolder(blogID, dir) {
     if (name === PACKAGE || shouldIgnoreFile(name) || name.startsWith("."))
       continue;
 
-    var stat;
+    let stat;
 
     try {
       stat = await folder.stat(blogID, dir + "/" + name, { sha1: true });
@@ -98,7 +98,7 @@ module.exports = async function readFromFolder(blogID, dir) {
 
     if (source && sources[name] === source && existing.has(name)) continue;
 
-    var buffer;
+    let buffer;
 
     try {
       buffer = await folder.read(blogID, dir + "/" + name);
@@ -107,7 +107,7 @@ module.exports = async function readFromFolder(blogID, dir) {
     }
 
     const content = buffer.toString("utf-8");
-    var view;
+    let view;
 
     // We look up this view file to merge any existing properties
     // Should this really be handled by setView? It looks like

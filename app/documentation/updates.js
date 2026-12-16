@@ -211,7 +211,6 @@ news.get("/confirm/:guid", async function (req, res, next) {
 
 news.post("/sign-up", parse, async function (req, res, next) {
   try {
-    let confirm, email, locals;
     let guid = uuid();
 
     if (!req.body || !req.body.contact_gfhkj) {
@@ -223,11 +222,11 @@ news.post("/sign-up", parse, async function (req, res, next) {
       throw new Error("Honeypot triggered");
     }
 
-    email = req.body.contact_gfhkj.trim().toLowerCase();
+    const email = req.body.contact_gfhkj.trim().toLowerCase();
     guid = guid.split("-").join("");
     guid = encodeURIComponent(guid);
-    confirm = confirmationLink(guid);
-    locals = { email: email, confirm: confirm };
+    const confirm = confirmationLink(guid);
+    const locals = { email: email, confirm: confirm };
 
     if (await mayEmail("sign-up", email)) {
       await client.setEx(confirmationKey(guid), TTL, email);

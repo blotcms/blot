@@ -46,7 +46,6 @@ describe("followUpSync dirty flag", function () {
 
   it("syncs again straight away when a webhook arrived during the sync", async function () {
     let syncs = 0;
-    let followUps;
     const syncBlog = jasmine.createSpy("syncBlog").and.callFake(async () => {
       syncs++;
       if (syncs === 1) {
@@ -59,7 +58,7 @@ describe("followUpSync dirty flag", function () {
         await lock.release();
       }
     });
-    followUps = followUpSync(name, syncBlog);
+    const followUps = followUpSync(name, syncBlog);
 
     await followUps.run(blogID);
 
@@ -81,7 +80,6 @@ describe("followUpSync dirty flag", function () {
 
   it("leaves the alarm due when the sync run again fails", async function () {
     let syncs = 0;
-    let followUps;
     const syncBlog = jasmine.createSpy("syncBlog").and.callFake(async () => {
       syncs++;
       if (syncs === 2) throw new Error("boom");
@@ -94,7 +92,7 @@ describe("followUpSync dirty flag", function () {
         await lock.release();
       }
     });
-    followUps = followUpSync(name, syncBlog);
+    const followUps = followUpSync(name, syncBlog);
 
     await followUps.run(blogID);
 
@@ -104,7 +102,6 @@ describe("followUpSync dirty flag", function () {
 
   it("keeps an alarm which was moved since the sync run again took over", async function () {
     let syncs = 0;
-    let followUps;
     let moved;
     const syncBlog = jasmine.createSpy("syncBlog").and.callFake(async () => {
       syncs++;
@@ -121,7 +118,7 @@ describe("followUpSync dirty flag", function () {
         await followUps.alarm.set(blogID, moved);
       }
     });
-    followUps = followUpSync(name, syncBlog);
+    const followUps = followUpSync(name, syncBlog);
 
     await followUps.run(blogID);
 
@@ -146,7 +143,6 @@ describe("followUpSync dirty flag", function () {
   });
 
   it("caps the repeats and leaves the rest to the follow-up alarm", async function () {
-    let followUps;
     const syncBlog = jasmine.createSpy("syncBlog").and.callFake(async () => {
       // Every sync has another webhook arrive during it
       const lock = await folderLock.lock(blogID, {
@@ -156,7 +152,7 @@ describe("followUpSync dirty flag", function () {
       await followUps.run(blogID);
       await lock.release();
     });
-    followUps = followUpSync(name, syncBlog);
+    const followUps = followUpSync(name, syncBlog);
 
     await followUps.run(blogID);
 

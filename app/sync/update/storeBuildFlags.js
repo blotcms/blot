@@ -10,7 +10,7 @@ const SOURCES = ["build", "assets", "references"];
 // record and writes it back. A failure is ignored: flags only describe the
 // file, and must not fail the sync.
 module.exports = async function storeBuildFlags(blogID, path, found) {
-  for (var source of SOURCES) {
+  for (const source of SOURCES) {
     const list = (found || []).filter(function (flag) {
       return FileFlags.sourceOf(flag.code) === source;
     });

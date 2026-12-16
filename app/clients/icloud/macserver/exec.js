@@ -36,7 +36,6 @@ const exec = (command, args = [], options = {}) => {
     let stdout = "";
     let stderr = "";
     let settled = false;
-    let timerId;
 
     if (child.stdout) {
       child.stdout.on("data", (data) => {
@@ -61,7 +60,7 @@ const exec = (command, args = [], options = {}) => {
       handler();
     };
 
-    timerId = setTimeout(() => {
+    const timerId = setTimeout(() => {
       child.kill();
       logSurvivor(command, child.pid);
       settle(() => reject(new Error(`Command timed out after ${timeout}ms`)));

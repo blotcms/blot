@@ -79,7 +79,7 @@ describe("git client aborted requests", function () {
   //   fromServer: destroy after this many bytes have been sent to the client
   function startAbortingProxy(ctx, limits, callback) {
     const sockets = new Set();
-    var proxy = net.createServer(function (client) {
+    const proxy = net.createServer(function (client) {
       const upstream = net.connect(ctx.server.port, "127.0.0.1");
       let fromClient = 0;
       let fromServer = 0;

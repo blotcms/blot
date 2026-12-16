@@ -9,7 +9,7 @@ const cdnSpike = require("helper/cdnSpike");
 module.exports = async function vhosts(req, res, next) {
   req.log("Loading blog");
 
-  let identifier, handle, redirect, previewTemplate, err;
+  let identifier, redirect, previewTemplate, err;
   const host = req.get("host");
 
   // We have a special case for Cloudflare
@@ -30,7 +30,7 @@ module.exports = async function vhosts(req, res, next) {
   // this should be req.locals.originalHost
   req.originalHost = host;
 
-  handle = extractHandle(host);
+  const handle = extractHandle(host);
 
   if (handle) {
     identifier = { handle: handle };

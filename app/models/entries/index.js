@@ -262,8 +262,8 @@ module.exports = (function () {
     // stored id can differ from its Redis key. It also lets a failed
     // batch abort the whole prune instead of being treated as proof
     // that every id in it is missing.
-    for (var batch of batches) {
-      var existsMulti = redis.multi();
+    for (const batch of batches) {
+      const existsMulti = redis.multi();
       batch.forEach(function (id) {
         existsMulti.exists(entryKey(blogID, id));
       });
@@ -385,7 +385,7 @@ module.exports = (function () {
     const key = listKey(blogID, "entries");
 
     for (let attempts = 0; attempts < MAX_RANDOM_ATTEMPTS; attempts++) {
-      var entryID;
+      let entryID;
 
       try {
         entryID = normalizeEntryID(await redis.zRandMember(key));
@@ -396,7 +396,7 @@ module.exports = (function () {
       if (!entryID) return;
 
       // A failed read is the same as no entry
-      var entry;
+      let entry;
 
       try {
         entry = await Entry.get(blogID, entryID);

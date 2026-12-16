@@ -36,7 +36,7 @@ module.exports = function Extract($, el) {
 
 // https://stackoverflow.com/questions/18749591/encode-html-entities-in-javascript/39243641#39243641
 
-var htmlEntities = {
+const htmlEntities = {
   nbsp: " ",
   cent: "¢",
   pound: "£",

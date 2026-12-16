@@ -16,8 +16,6 @@ const { v4: uuid } = require("uuid");
 // Write should only ever be called inside the function returned
 // from Sync for a given blog, since it modifies the blog folder.
 async function write(blogID, path, contents) {
-  let pathInDropbox;
-
   debug("Blog:", blogID, "Writing", path);
 
   if (shouldIgnoreFile(path)) {
@@ -35,7 +33,7 @@ async function write(blogID, path, contents) {
   // We assume that the account's folder has not changed
   // to be perfectly correct, we could check this before
   // each write but it would double the requests needed
-  pathInDropbox = join(account.folder || "/", path);
+  const pathInDropbox = join(account.folder || "/", path);
 
   // Dropbox first, then Blot's folder. The other way round, a process killed
   // between the two leaves a file only Blot has, which the next walk of the

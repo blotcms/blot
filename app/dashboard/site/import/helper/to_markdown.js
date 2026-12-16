@@ -45,10 +45,8 @@ turndown.addRule("keep-footnotes-note", {
   filter: function (node) {
     if (node.nodeName !== "SUP") return false;
 
-    let id, footnote_id;
-
-    id = node.getAttribute("id") || "";
-    footnote_id = parseInt(id.slice(2));
+    const id = node.getAttribute("id") || "";
+    const footnote_id = parseInt(id.slice(2));
 
     return id && !isNaN(footnote_id) && id.slice(0, 2) === "fn";
   },
@@ -70,10 +68,8 @@ turndown.addRule("keep-footnotes-ref", {
   filter: function (node) {
     if (node.nodeName !== "A") return false;
 
-    let href, footnote_id;
-
-    href = node.getAttribute("href") || "";
-    footnote_id = parseInt(href.slice(3));
+    const href = node.getAttribute("href") || "";
+    const footnote_id = parseInt(href.slice(3));
 
     return href[0] === "#" && href.slice(1, 3) === "fn" && !isNaN(footnote_id);
   },

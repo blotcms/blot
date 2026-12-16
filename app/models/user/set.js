@@ -46,7 +46,7 @@ module.exports = async function save(uid, updates) {
     const previous = await client.get(key.user(uid));
     if (!previous) throw new Error("No user");
 
-    var user;
+    let user;
     try {
       user = JSON.parse(previous);
       ensure(user, "object");

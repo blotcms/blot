@@ -34,11 +34,9 @@ function zoomable($, img) {
 }
 
 function lacksZoomQuery(src) {
-  let parsed;
-
   if (src.indexOf("?") === -1) return true;
 
-  parsed = Url.parse(src);
+  const parsed = Url.parse(src);
 
   if (parsed && parsed.query && parsed.query.indexOf("zoom=false") > -1)
     return false;

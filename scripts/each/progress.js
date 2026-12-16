@@ -185,7 +185,7 @@ function push(label, total, options) {
   // renders an indicator before it calls tick().
   onChange(false);
 
-  var handle = {
+  const handle = {
     tick: function (n) {
       frame.index += n || 1;
       onChange(false);

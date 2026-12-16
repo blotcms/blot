@@ -40,7 +40,7 @@ async function downloadAll(post, scanned, prefetched) {
   const replacements = [];
 
   for (const href of scanned.urls) {
-    var name;
+    let name;
 
     try {
       name = nameFrom(href);
@@ -52,7 +52,7 @@ async function downloadAll(post, scanned, prefetched) {
 
     console.log("Attempting to download", href);
 
-    var data;
+    let data;
 
     try {
       ({ data } = await boundedDownload(href, {

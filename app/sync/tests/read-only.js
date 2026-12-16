@@ -31,7 +31,7 @@ describe("sync while the data directory is read-only", function () {
     await readOnly.enable({ reason: "test", ttl: 100 });
 
     const started = new Promise(function (resolve) {
-      var finished = sync(blog.id, function (folder) {
+      const finished = sync(blog.id, function (folder) {
         called = true;
         resolve({ folder: folder, finished: finished });
         return new Promise(function (resolve) {

@@ -145,7 +145,6 @@ function dependencies(path, html, metadata) {
   $("link[href], a[href], [src]").each(function () {
     const $el = $(this);
     const isWikilink = $el.attr("title") === "wikilink";
-    let suffix;
 
     // Decide the attribute for this element alone: src wins over href,
     // and an element with neither set must not reuse the previous one's.
@@ -177,7 +176,7 @@ function dependencies(path, html, metadata) {
     const cutIndex = value.search(/[#?]/);
     let pathPart = cutIndex === -1 ? value : value.slice(0, cutIndex);
 
-    suffix = cutIndex === -1 ? "" : value.slice(cutIndex);
+    const suffix = cutIndex === -1 ? "" : value.slice(cutIndex);
 
     // Browsers treat a backslash the same as a forward slash when
     // parsing a URL for an http(s) page - e.g. "\Files\report.pdf"

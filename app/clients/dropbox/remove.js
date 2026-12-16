@@ -14,8 +14,6 @@ const waitForErrorTimeout = require("./util/waitForErrorTimeout");
 // if we fail to remove the file from Dropbox, then we do not
 // remove the file from Blot's folder for this blog.
 async function remove(blogID, path) {
-  let pathOnDropbox;
-
   debug("Blog:", blogID, "Removing", path);
 
   const { error, client, account } = await loadClient(blogID);
@@ -25,7 +23,7 @@ async function remove(blogID, path) {
     throw error;
   }
 
-  pathOnDropbox = join(account.folder || "/", path);
+  const pathOnDropbox = join(account.folder || "/", path);
 
   try {
     // A disconnect has stopped the sync this runs in (sync/seize.js): its

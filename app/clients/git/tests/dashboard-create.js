@@ -37,7 +37,7 @@ describe("git client dashboard: a setup in progress", function () {
 
     const app = this.app;
     this.listener = await new Promise(function (resolve) {
-      var server = app.listen(0, function () {
+      const server = app.listen(0, function () {
         resolve(server);
       });
     });

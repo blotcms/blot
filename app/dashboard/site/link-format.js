@@ -23,11 +23,11 @@ const SAMPLE = function () {
 
 // The formats to choose from, each with an example, for the Posts tab
 function loadFormats(req, res, next) {
-  let sample, formats;
+  let formats;
 
   req.trace("Permalink formats: creating sample post");
 
-  sample = new SAMPLE();
+  const sample = new SAMPLE();
   sample.dateStamp = moment.utc();
 
   formats = FORMATS.slice();
@@ -36,7 +36,6 @@ function loadFormats(req, res, next) {
 
   formats = formats.map(function (arr) {
     let checked = "";
-    let example;
 
     if (req.blog.permalink.isCustom && arr[0] === "Custom format") {
       checked = "checked";
@@ -48,7 +47,7 @@ function loadFormats(req, res, next) {
     }
 
     req.trace("Permalink formats: Rendering", arr[1]);
-    example = permalink(req.blog.timeZone, arr[1], sample);
+    const example = permalink(req.blog.timeZone, arr[1], sample);
     req.trace("Permalink formats: Rendered", arr[1]);
 
     return {

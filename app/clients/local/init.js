@@ -30,6 +30,9 @@ module.exports = async () => {
     },
   });
 
+  // Assigned once, below, but cleanup can run before then (a signal while
+  // the subscription sets up), where a const would throw
+
   let initialSetupTimer;
 
   const cleanup = function () {

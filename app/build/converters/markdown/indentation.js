@@ -119,7 +119,7 @@ function trimRange(lines, start, end) {
 // A fence is three or more backticks or tildes. Like CommonMark, the
 // indentation before the opening fence is removed from the lines inside it,
 // so the code keeps its indentation relative to the fence.
-var FENCE = /^([ \t]*)(`{3,}|~{3,})/;
+const FENCE = /^([ \t]*)(`{3,}|~{3,})/;
 
 function opensFence(line) {
   const m = FENCE.exec(line);
@@ -143,8 +143,8 @@ function removeIndent(line, indent) {
   return line.slice(n);
 }
 
-var PRE_OPEN = /<pre[\s>]/gi;
-var PRE_CLOSE = /<\/pre\s*>/i;
+const PRE_OPEN = /<pre[\s>]/gi;
+const PRE_CLOSE = /<\/pre\s*>/i;
 
 // True when the line opens a <pre> element that is still open at its end
 function opensPre(line) {
@@ -176,14 +176,14 @@ function hasClosingTag(line, name) {
 // element of exactly that (lowercase) name for a string starting with the
 // tag. Anything else (html/head/body/td/tr/image/custom elements...) is
 // handled by the parser, since it can drop or rename those.
-var SIMPLE = new Set(
+const SIMPLE = new Set(
   (
     "div p span a img br hr ul ol li pre blockquote section article " +
     "aside nav header footer figure figcaption em strong b i u code h1 h2 " +
     "h3 h4 h5 h6 form iframe video audio button label small sup sub"
   ).split(" ")
 );
-var SIMPLE_TAG = /^<([a-zA-Z][a-zA-Z0-9]*)[\s/>]/;
+const SIMPLE_TAG = /^<([a-zA-Z][a-zA-Z0-9]*)[\s/>]/;
 
 function firstTag(str) {
   str = str.trim();

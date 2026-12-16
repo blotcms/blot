@@ -8,7 +8,7 @@ const SUCCESS = "Created your template succesfully!";
 const SUCCESS_FROM_SHARED_TEMPLATE = "Added template to your blog succesfully!";
 
 module.exports = async function (req, res, next) {
-  let template, name;
+  let name;
   let deduplicatedName;
   let deduplicatingCounter = 1;
   const redirect = req.body.redirect || req.path;
@@ -58,7 +58,7 @@ module.exports = async function (req, res, next) {
     return next(new Error("You can't copy that template"));
   }
 
-  template = {
+  const template = {
     name: name,
     slug: slugForName(req.blog.id, name),
     cloneFrom: cloneFrom,

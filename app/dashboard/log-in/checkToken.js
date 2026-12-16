@@ -12,12 +12,12 @@ const { isRedisUnavailableError } = require("helper/redisUnavailable");
 // in the query 'then'.
 module.exports = async function checkToken(req, res, next) {
   try {
-    let token, then;
+    let then;
 
     // There is no token,  then proceed to the next middleware.
     if (!req.query || !req.query.token) return next();
 
-    token = req.query.token;
+    const token = req.query.token;
 
     // I had previously introduced a bug caused by the fact
     // decodeURIComponent(undefined) === 'undefined'

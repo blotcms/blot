@@ -129,7 +129,7 @@ module.exports = async function renames(blogID, options) {
       updates.dateStamp = deletedEntry.dateStamp;
     }
 
-    var draft;
+    let draft;
 
     try {
       draft = await isDraft(blogID, deletedEntry.path);

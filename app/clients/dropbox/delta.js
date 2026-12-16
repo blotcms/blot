@@ -388,7 +388,7 @@ module.exports = function delta(client, folderID, blogID) {
         await waitForErrorTimeout(err);
       }
     } catch (err) {
-      let message, error;
+      let message;
 
       // Professional programmers wrote this SDK
       // Anyway, reset typically means the folder
@@ -407,7 +407,7 @@ module.exports = function delta(client, folderID, blogID) {
         message = "Failed to fetch changes from Dropbox";
       }
 
-      error = new Error(message);
+      const error = new Error(message);
       error.status = err.status || 400;
 
       throw error;

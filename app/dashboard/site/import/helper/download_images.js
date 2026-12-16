@@ -77,7 +77,7 @@ async function downloadAll(post, scanned, prefetched) {
   if (thumbnail) post.metadata.thumbnail = thumbnail;
 
   for (const src of scanned.urls) {
-    var result;
+    let result;
 
     try {
       result = await download(src, prefetched);

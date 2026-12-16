@@ -1,7 +1,7 @@
 const moment = require("moment");
 
 function fromPath(path) {
-  let created, parsed, fileName, tokens, hasTime;
+  let created, parsed, fileName, hasTime;
   let year, month, day;
   let hour, minute, second;
 
@@ -10,7 +10,7 @@ function fromPath(path) {
   if (!path) return false;
 
   // '/1/2/3-4.txt' -> ['',1','2','3','4.txt']
-  tokens = path.split(/-|\/|_|\s|\./);
+  const tokens = path.split(/-|\/|_|\s|\./);
 
   for (let i = 0; i < tokens.length; i++) {
     // There aren't enough remaing tokens to form

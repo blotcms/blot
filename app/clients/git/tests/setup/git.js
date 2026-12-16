@@ -19,7 +19,7 @@ module.exports = function (directory) {
     return git.raw(command.concat(args), callback);
   }
 
-  var commands = {
+  const commands = {
     // Specs were written to call this, so it stays; there is nothing to silence
     silent: function () {
       return commands;

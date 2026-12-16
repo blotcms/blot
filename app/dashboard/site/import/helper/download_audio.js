@@ -24,7 +24,7 @@ async function downloadAll(post, scanned, prefetched) {
   const replacements = [];
 
   for (const href of scanned.urls) {
-    var name;
+    let name;
 
     try {
       name = nameFrom(href);
@@ -34,7 +34,7 @@ async function downloadAll(post, scanned, prefetched) {
 
     if (name.charAt(0) !== "_") name = "_" + name;
 
-    var data;
+    let data;
 
     try {
       ({ data } = await download(href, {

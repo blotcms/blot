@@ -220,8 +220,8 @@
   // After a removal the row is gone: focus the next row's link, else the
   // previous one, else the table.
   function focusNeighbourRow(neighbourUrls) {
-    for (var i = 0; i < neighbourUrls.length; i++) {
-      var found = null;
+    for (let i = 0; i < neighbourUrls.length; i++) {
+      let found = null;
       Array.from(
         document.querySelectorAll(".row-action-menu__trigger")
       ).forEach(function (t) {
@@ -593,7 +593,7 @@
   }
 
   const meta = readPaginationMeta();
-  var listState = {
+  const listState = {
     page: meta.page || 1,
     pageSize: meta.pageSize || null,
     sort: meta.sort || "name",

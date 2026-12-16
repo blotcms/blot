@@ -27,14 +27,12 @@ module.exports = async function checkReset(req, res, next) {
 };
 
 async function sendPasswordResetEmail(uid) {
-  let url;
-
   const token = await generateAccessToken({ uid });
 
   if (!token) throw new Error(NOTOKEN);
 
   // The full one-time log-in link to be sent to the user
-  url = format({
+  const url = format({
     protocol: "https",
     host: config.host,
     pathname: "/sites/log-in",

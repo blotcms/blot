@@ -38,7 +38,7 @@ function bumpCacheID(blogID) {
   return Blog.bumpCacheID(blogID);
 }
 
-var alarms = alarm(
+const alarms = alarm(
   "scheduled-entries",
   async function handler(id) {
     const parsed = fromID(id);

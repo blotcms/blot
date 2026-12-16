@@ -68,7 +68,7 @@
       return "Please choose at most " + maxFiles + " files";
 
     for (let i = 0; i < files.length; i++) {
-      var name = files[i].name.toLowerCase();
+      const name = files[i].name.toLowerCase();
       if (
         extensions.length &&
         !extensions.some(function (extension) {

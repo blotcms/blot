@@ -6,17 +6,15 @@ const debug = require("debug")("blot:entry:build:thumbnail");
 const { report } = require("build/flags");
 
 async function thumbnail(blog, path, metadata, html) {
-  let store, candidates;
-
   // Attempt to build a list of candidate image
   // src and paths based on the content of the
   // html generated from the blog post and the
   // metadata extracted from the blog post.
-  candidates = Candidates(metadata, html);
+  const candidates = Candidates(metadata, html);
 
   debug(blog.id, path, candidates);
 
-  store = new Transformer(blog.id, STORE_PREFIX);
+  const store = new Transformer(blog.id, STORE_PREFIX);
 
   // An image that can't be a thumbnail (too small, unsupported format) is
   // stored as a result like any other, keyed by the file's content, so the

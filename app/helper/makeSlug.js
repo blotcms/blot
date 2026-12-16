@@ -3,7 +3,6 @@ const MAX_LENGTH = 100;
 
 // This must always return a string but it can be empty
 module.exports = function makeSlug(string) {
-  let words;
   let trimmed;
 
   ensure(string, "string");
@@ -65,7 +64,7 @@ module.exports = function makeSlug(string) {
     .replace(/\s+/g, "-") // collapse whitespace and replace by -
     .replace(/-+/g, "-"); // collapse dashes
 
-  words = slug.split("-");
+  const words = slug.split("-");
   trimmed = words.shift();
 
   for (let x = 0; x < words.length; x++) {

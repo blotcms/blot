@@ -30,11 +30,11 @@ async function sweep(blogID) {
 
     if (!ids.length) break;
 
-    var existsMulti = redis.multi();
+    const existsMulti = redis.multi();
     ids.forEach(function (id) {
       existsMulti.exists(entryKey(blogID, id));
     });
-    var exists = await existsMulti.exec();
+    const exists = await existsMulti.exec();
 
     // An old score with the key still present shouldn't happen (re-saving
     // a deleted entry re-scores it), but leave such ids alone.

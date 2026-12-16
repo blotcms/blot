@@ -400,7 +400,7 @@ function createCache(options) {
       const fetching = download(spec, open, file, fetched).finally(function () {
         if (downloads.get(name) === current) downloads.delete(name);
       });
-      var current = { promise: fetching, fetched: fetched };
+      const current = { promise: fetching, fetched: fetched };
 
       downloads.set(name, current);
     }

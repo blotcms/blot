@@ -28,10 +28,10 @@ const relativeDate = (function () {
     reference instanceof Date && (reference = reference.getTime());
     input instanceof Date && (input = input.getTime());
 
-    let delta = reference - input,
-      format,
-      i,
-      len;
+    const delta = reference - input;
+    let format;
+    let i;
+    let len;
 
     for (i = -1, len = formats.length; ++i < len;) {
       format = formats[i];

@@ -118,21 +118,19 @@ describe("template", function () {
     const original = "template";
     const cloned = Date.now().toString(); // prevents same name as original
     const description = "A test template description";
-    let originalTemplate, clonedTemplate;
-
     await create(blogID, original, {
       locals: { description: description },
     });
 
     let templates = await getTemplateList(test.blog.id);
-    originalTemplate = templates.filter(function (template) {
+    const originalTemplate = templates.filter(function (template) {
       return template.name === original;
     })[0];
 
     await create(blogID, cloned, { cloneFrom: originalTemplate.id });
 
     templates = await getTemplateList(test.blog.id);
-    clonedTemplate = templates.filter(function (template) {
+    const clonedTemplate = templates.filter(function (template) {
       return template.name === cloned;
     })[0];
 

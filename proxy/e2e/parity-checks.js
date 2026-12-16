@@ -1585,11 +1585,9 @@ async function runPass(name, specs, { settleMs = 40, only, skipSSE } = {}) {
     if (only && !only(spec)) continue;
     if (skipSSE && spec.sse) continue;
     if (FILTER && !FILTER.test(spec.group)) continue;
-    let ra;
-    let rb;
     let ea;
     let eb;
-    [ra, rb] = await Promise.all([
+    const [ra, rb] = await Promise.all([
       send(M, spec).catch((e) => ((ea = e), null)),
       send(B, spec).catch((e) => ((eb = e), null)),
     ]);

@@ -2,7 +2,6 @@ const debug = require("debug")("blot:clients:dropbox:database");
 const redis = require("models/client");
 const Blog = require("models/blog");
 const ensure = require("helper/ensure");
-let Model;
 
 function defaultFor(type) {
   if (type === "number") return 0;
@@ -221,7 +220,7 @@ function blogsKey(account_id) {
   return "clients:dropbox:" + account_id;
 }
 
-Model = {
+const Model = {
   // Used to identify which blogs need to be updated
   // when we recieve a webhook from Dropbox
   account_id: "string",

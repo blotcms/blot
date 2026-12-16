@@ -31,7 +31,7 @@ describe("git client: a failed setup", function () {
       .use(require("clients/git/routes").dashboard);
 
     this.listener = await new Promise(function (resolve) {
-      var server = app.listen(0, function () {
+      const server = app.listen(0, function () {
         resolve(server);
       });
     });

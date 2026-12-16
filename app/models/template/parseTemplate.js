@@ -348,7 +348,7 @@ function parseTemplate(template) {
         );
         const inProjectedFieldContext =
           hasProjectedFieldContextAncestor(contextPath);
-        var suppressAsProjectedFieldReference;
+        let suppressAsProjectedFieldReference;
         let isProjectedFieldInContext = false;
 
         // {{#encode_xml}} & friends: descend without recording the helper name

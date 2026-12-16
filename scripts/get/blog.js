@@ -21,9 +21,8 @@ async function getByPrefix(identifier) {
 
 async function find(identifier) {
   let domain;
-  let handle;
 
-  handle = identifier;
+  const handle = identifier;
 
   const identifierWithoutTrailingSlash = (identifier || "").replace(/\/+$/, "");
   const identifierForParsing = /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(

@@ -53,7 +53,7 @@ signup.use(function (req, res, next) {
 // and installed on the first site when it's created
 // (dashboard/account/create-site.js). A slug that isn't one of Blot's
 // templates is ignored.
-var TEMPLATE_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const TEMPLATE_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 signup.use(async function (req, res, next) {
   const slug = req.query.template;
@@ -115,7 +115,7 @@ signup.get("/paypal", function (req, res, next) {
 
 signup.use("/paypal", require("./paypal"));
 const alreadyPaid = signup.route("/paid/:token");
-var passwordForm = signup.route("/create-account");
+const passwordForm = signup.route("/create-account");
 signup.route("/first-site");
 
 // For users who paid by PayPal or institutional customers

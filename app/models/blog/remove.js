@@ -211,7 +211,7 @@ async function deleteKeys(blog) {
 // apex form of a domain can name it too. Run once the blog has left the
 // blogs set, so its current handle stays claimed until then. Compared and
 // deleted in one step: a key which names another blog by then must stay.
-var DELETE_IF_NAMES_BLOG = `
+const DELETE_IF_NAMES_BLOG = `
 for i, name in ipairs(KEYS) do
   if redis.call("GET", name) == ARGV[1] then redis.call("DEL", name) end
 end
@@ -234,7 +234,7 @@ async function deleteLookups(blogID) {
       cursor = String(res.cursor);
 
       if (Array.isArray(res.keys) && res.keys.length) {
-        var values = await client.sendCommand(["MGET", ...res.keys]);
+        const values = await client.sendCommand(["MGET", ...res.keys]);
         const naming = res.keys.filter(function (name, i) {
           return values[i] === blogID;
         });

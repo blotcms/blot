@@ -201,10 +201,10 @@ function containsBreakPoint(node) {
 }
 
 function stripOtherText(node) {
-  let content = node.data.trim().toLowerCase(),
-    data = node.data,
-    dataWithoutBreakPoint,
-    dataStripped;
+  const content = node.data.trim().toLowerCase();
+  const data = node.data;
+  let dataWithoutBreakPoint;
+  let dataStripped;
 
   for (const x in breakPoints) {
     if (content.indexOf(breakPoints[x]) > -1) {
@@ -226,7 +226,7 @@ const markerPatterns = breakPoints.map(function (marker) {
   return new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
 });
 
-var invisibleToMarker = ["code", "head", "pre", "script", "style"];
+const invisibleToMarker = ["code", "head", "pre", "script", "style"];
 
 // The content of these elements never holds a breakpoint
 function isInvisibleToMarker(node) {

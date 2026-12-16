@@ -124,7 +124,7 @@ const ITEM_FIELDS = [
 // subscription's own. Without it, a Price whose lookup_key has moved to a
 // newer one can't say what it charges in a currency other than USD
 // (models/plans fromStripe)
-var STORED_EXPAND = ["items.data.price.currency_options"];
+const STORED_EXPAND = ["items.data.price.currency_options"];
 
 function toStored(subscription) {
   if (!subscription || typeof subscription !== "object") return subscription;

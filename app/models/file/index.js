@@ -382,9 +382,9 @@ async function range(blogID, dir, options) {
 // How range places a directory's subfolders: "mixed" among the files in
 // name order, "first" or "last" as a group, "hidden" (files only) or "only"
 // (subfolders only)
-var FOLDERS = ["mixed", "first", "last", "hidden", "only"];
-var DIRS = "dirs";
-var VISIBLE = ["[\u0001", "(\u0002"];
+const FOLDERS = ["mixed", "first", "last", "hidden", "only"];
+const DIRS = "dirs";
+const VISIBLE = ["[\u0001", "(\u0002"];
 
 // A directory's visible subfolders and files as range's folders option
 // arranges them, from two lists already in order
@@ -560,7 +560,7 @@ async function fileNames(
 
     if (!batch.length) break;
 
-    var scores = await client.zmScore(dirsKey, batch);
+    const scores = await client.zmScore(dirsKey, batch);
 
     batch.forEach(function (member, i) {
       const isDir = scores[i] !== null && scores[i] !== undefined;

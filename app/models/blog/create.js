@@ -17,10 +17,7 @@ const UID_PLACEHOLDER = "";
 module.exports = async function create(uid, info) {
   ensure(uid, "string").and(info, "object");
 
-  let blogs;
-  let blog;
   let title;
-  let blogID;
 
   // Determine a title for the new blog. Falls
   // back to the handle then a placeholder
@@ -32,9 +29,9 @@ module.exports = async function create(uid, info) {
     title = "Untitled blog";
   }
 
-  blogID = generateID();
+  const blogID = generateID();
 
-  blog = {
+  const blog = {
     owner: uid,
     id: blogID,
     title: title,
@@ -52,7 +49,7 @@ module.exports = async function create(uid, info) {
   const user = await User.getById(uid);
   if (!user) throw new Error("No user");
 
-  blogs = user.blogs || [];
+  const blogs = user.blogs || [];
   blogs.push(blogID);
 
   await User.set(uid, { blogs: blogs, lastSession: blogID });

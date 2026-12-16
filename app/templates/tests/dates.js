@@ -84,9 +84,8 @@ describe("date integration tests", function () {
 
   // Create a webserver for testing remote files
   beforeEach(function (done) {
-    let server;
     const test = this;
-    server = Express();
+    const server = Express();
     server.use(function (req, res, next) {
       const _get = req.get;
       req.get = function (arg) {

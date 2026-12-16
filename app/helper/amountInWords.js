@@ -55,10 +55,9 @@ function chunk(number) {
 
 // translate a number from 1-999 into English
 function inEnglish(number) {
-  let hundreds,
-    tens,
-    ones,
-    words = [];
+  const words = [];
+  let tens;
+  let ones;
 
   if (number < 20) {
     return ONE_TO_NINETEEN[number - 1]; // may be undefined
@@ -74,7 +73,7 @@ function inEnglish(number) {
     return words.filter(isTruthy).join("-");
   }
 
-  hundreds = (number / 100) | 0;
+  const hundreds = (number / 100) | 0;
   words.push(inEnglish(hundreds));
   words.push("hundred");
   words.push(inEnglish(number % 100));
@@ -84,11 +83,10 @@ function inEnglish(number) {
 
 // append the word for a scale. Made for use with Array.map
 function appendScale(chunk, exp) {
-  let scale;
   if (!chunk) {
     return null;
   }
-  scale = SCALES[exp - 1];
+  const scale = SCALES[exp - 1];
   return [chunk, scale].filter(isTruthy).join(" ");
 }
 

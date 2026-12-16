@@ -24,9 +24,9 @@ function formJSON(fields, model) {
       console.log("FormJSON: Multiple inputs with same name", i, fields[i]);
     }
 
-    let terms = i.split("."),
-      totalTerms = terms.length,
-      val = fields[i];
+    const terms = i.split(".");
+    const totalTerms = terms.length;
+    let val = fields[i];
 
     // Reject the entire field before traversing or creating any of its path.
     // These names can otherwise reach or modify JavaScript object prototypes.
@@ -91,7 +91,7 @@ function formJSON(fields, model) {
   }
 
   function catchArrays(obj, model) {
-    for (var i in obj) {
+    for (const i in obj) {
       // console.log(i);
 
       if (type(model[i]) === "array") {

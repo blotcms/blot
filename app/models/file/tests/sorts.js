@@ -605,7 +605,6 @@ describe("models/file sorted sets", function () {
       const blogID = this.blog.id;
       const modes = ["first", "last", "hidden", "only"];
       const orders = ["asc", "desc"];
-      let withSets;
 
       async function every() {
         const pages = [];
@@ -631,7 +630,7 @@ describe("models/file sorted sets", function () {
         return pages;
       }
 
-      withSets = await every();
+      const withSets = await every();
 
       // The fallback reads the hash whole
       await client.del(key.sort(blogID, "dirs", "/d"));

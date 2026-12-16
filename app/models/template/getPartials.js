@@ -193,7 +193,7 @@ module.exports = async function getPartials(
       // If the partial's name doesn't start with a slash,
       // it is the name of a tempalte view. A failed read is the same
       // as no view, and a README is never a partial (util/isReadme).
-      var view = await getView(templateID, partial).catch(function () {});
+      const view = await getView(templateID, partial).catch(function () {});
 
       // Checked on the view found, since {{> readme}} can be readme.html
       if (!view || isReadme(view.name)) {
@@ -220,7 +220,7 @@ module.exports = async function getPartials(
         }
       });
 
-      var nestedPartials = mergePartialContexts(
+      const nestedPartials = mergePartialContexts(
         view.content,
         inheritedContexts
       );

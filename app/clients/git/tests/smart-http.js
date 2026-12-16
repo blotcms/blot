@@ -336,7 +336,7 @@ describe("git client smart HTTP reads", function () {
       const body = await fetchRequest(ctx);
 
       await new Promise(function (resolve) {
-        var req = http.request(
+        const req = http.request(
           {
             method: "POST",
             hostname: "127.0.0.1",
