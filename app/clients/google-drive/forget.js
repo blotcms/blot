@@ -10,8 +10,7 @@ const docImages = require("./database/docImages");
 //
 // Used by disconnect, which Blog.remove calls when a blog connected to
 // Google Drive is deleted, so a disconnected blog leaves no Drive data
-// behind. A record left by an earlier disconnect is purged by
-// scripts/google-drive/purge-dangling-records.js.
+// behind.
 //
 // The blog's records of its Drive folder: the folder's mapping, and the
 // blog's own checksums of its files. The mapping is keyed by the folder
