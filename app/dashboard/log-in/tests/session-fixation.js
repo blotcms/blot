@@ -10,6 +10,8 @@ describe("log in on a new session ID", function () {
 
   global.test.user();
 
+  const HTTPS = { "X-Forwarded-Proto": "https" };
+
   let server, origin, store;
 
   beforeAll(function (done) {
@@ -17,12 +19,17 @@ describe("log in on a new session ID", function () {
 
     const app = express();
 
+    // Secure cookies, as in production, over plain HTTP: the requests say
+    // they came through an HTTPS proxy
+    app.set("trust proxy", true);
     app.use(express.urlencoded({ extended: false }));
     app.use(
       session({
         secret: "session-fixation-spec",
         resave: false,
         saveUninitialized: false,
+        proxy: true,
+        cookie: { httpOnly: true, secure: true, sameSite: true },
         store,
       })
     );
@@ -77,7 +84,10 @@ describe("log in on a new session ID", function () {
   }
 
   function request(path, cookie, body) {
-    const options = { redirect: "manual", headers: { Cookie: cookie } };
+    const options = {
+      redirect: "manual",
+      headers: { Cookie: cookie, ...HTTPS },
+    };
     if (body) {
       options.method = "POST";
       options.headers["Content-Type"] = "application/x-www-form-urlencoded";
@@ -100,7 +110,9 @@ describe("log in on a new session ID", function () {
   }
 
   async function plant() {
-    const cookie = sessionCookie(await fetch(origin + "/plant"));
+    const cookie = sessionCookie(
+      await fetch(origin + "/plant", { headers: HTTPS })
+    );
     expect(cookie).toBeDefined();
     return cookie;
   }
