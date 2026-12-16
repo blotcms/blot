@@ -46,6 +46,15 @@ function subscriptionOwnerKey(subscriptionID) {
   return "clients:onedrive:subscription:" + subscriptionID;
 }
 
+// Set while Microsoft refuses the account a subscription, until it is tried
+// again
+function subscriptionUnavailableKey(accountID) {
+  return "clients:onedrive:account:" + accountID + ":subscription-unavailable";
+}
+
+// Every site using the OneDrive client, for the poller
+const BLOGS_KEY = "clients:onedrive:blogs";
+
 // Account IDs that have a subscription, so renewal needn't scan Redis
 const SUBSCRIBED_KEY = "clients:onedrive:subscriptions";
 
@@ -117,6 +126,7 @@ async function set(blogID, changes) {
     }
 
     multi.sAdd(blogsKey(changes.account_id), blogID);
+    multi.sAdd(BLOGS_KEY, blogID);
   }
 
   multi.hSet(accountKey(blogID), written);
@@ -149,6 +159,7 @@ async function drop(blogID) {
   if (account && account.account_id) {
     multi.sRem(blogsKey(account.account_id), blogID);
   }
+  multi.sRem(BLOGS_KEY, blogID);
 
   // The row holds the refresh and access tokens
   multi.del(accountKey(blogID));
@@ -223,6 +234,32 @@ async function accountForSubscription(subscriptionID) {
   return (await redis.get(subscriptionOwnerKey(subscriptionID))) || null;
 }
 
+// Marks the account as refused a subscription for ms, after which ensure()
+// tries again
+async function setSubscriptionUnavailable(accountID, ms) {
+  await redis.set(subscriptionUnavailableKey(accountID), String(Date.now()), {
+    PX: ms,
+  });
+}
+
+async function subscriptionUnavailable(accountID) {
+  return (await redis.exists(subscriptionUnavailableKey(accountID))) === 1;
+}
+
+// Adds a site to the poller's list. database.set does it when a site signs
+// in; this is for sites connected before the list existed.
+async function addBlog(blogID) {
+  await redis.sAdd(BLOGS_KEY, blogID);
+}
+
+async function removeBlog(blogID) {
+  await redis.sRem(BLOGS_KEY, blogID);
+}
+
+async function listAllBlogs() {
+  return redis.sMembers(BLOGS_KEY);
+}
+
 async function listSubscriptions() {
   const accountIDs = await redis.sMembers(SUBSCRIBED_KEY);
   const subscriptions = [];
@@ -246,4 +283,9 @@ module.exports = {
   dropSubscription,
   accountForSubscription,
   listSubscriptions,
+  setSubscriptionUnavailable,
+  subscriptionUnavailable,
+  addBlog,
+  removeBlog,
+  listAllBlogs,
 };
