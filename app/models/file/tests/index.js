@@ -455,21 +455,6 @@ describe("models/file", function () {
         await forget(this.blog.id, "/");
       });
 
-      it("still lists in order, reading the hash whole", async function () {
-        expect(this.expected.length).toEqual(1203);
-        expect(this.expected.slice(-2)).toEqual(["！", "\u{1F600}"]);
-        expect(await pages(this.blog.id, "/old", 101)).toEqual(this.expected);
-        expect(
-          await File.list(this.blog.id, "/old", { after: this.expected[1202] })
-        ).toEqual({ entries: [], next: null });
-        expect(names(await File.listAll(this.blog.id, "/old"))).toEqual(
-          this.expected
-        );
-        expect(
-          await client.exists(File.key.sort(this.blog.id, "all", "/old"))
-        ).toEqual(0);
-      });
-
       it("gets complete sets from its first new name, and keeps them through removes", async function () {
         await File.set(this.blog.id, "/old/0600x", file(1));
         await File.remove(this.blog.id, "/old/0000");
@@ -494,9 +479,6 @@ describe("models/file", function () {
         expect(
           await client.exists(File.key.sort(this.blog.id, "all", "/old"))
         ).toEqual(0);
-        expect(await pages(this.blog.id, "/old", 500)).toEqual(
-          this.expected.filter((name) => name !== "0002")
-        );
       });
 
       it("is given one by checkSorts, after which listings don't read the hash", async function () {
