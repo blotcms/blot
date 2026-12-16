@@ -383,6 +383,13 @@ describe("parseTemplate", function () {
     });
   });
 
+  it("still fetches the tag listing inside an inverted entry section", function () {
+    const result = parseTemplate(
+      "{{^entry}}{{#tagged}}{{#entries}}{{title}}{{/entries}}{{/tagged}}{{/entry}}"
+    );
+    expect(result.retrieve.tagged).toBeDefined();
+  });
+
   it("still fetches the tag listing for {{#tagged.x}} outside an entry loop", function () {
     const result = parseTemplate(
       "{{#tagged.journal}}J{{/tagged.journal}}{{#posts}}{{title}}{{/posts}}"

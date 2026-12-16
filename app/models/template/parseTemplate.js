@@ -124,6 +124,10 @@ function parseTemplate(template) {
   // section boundaries - {{#author.posts}} must NOT be read as the root
   // `posts` entry list.
   const contextSegments = { "": [] };
+  // Flat context path -> whether each of its segments came from an inverted
+  // section ({{^entry}}), which renders when the value is missing and so
+  // never enters it
+  const invertedSegments = { "": [] };
 
   process("", parsed);
 
@@ -243,10 +247,22 @@ function parseTemplate(template) {
   // every entry (augmented at render time) carries its own `tagged` map: an
   // entry-list local ({{#posts}}, {{#tagged}}{{#entries}}, ...), the listing
   // views' {{#entries}} or the entry view's {{#entry}}.
+  // An inverted section ({{^entry}}, {{^posts}}) renders when there is no
+  // entry, so it doesn't count.
   function inEntryContext(contextPath) {
     if (!contextPath) return false;
-    if (nearestEntryFieldRoot(contextPath)) return true;
     const segments = contextSegments[contextPath] || [];
+    const inverted = invertedSegments[contextPath] || [];
+    const invertedEntry = segments.some(function (segment, i) {
+      return (
+        inverted[i] &&
+        (segment === "entries" ||
+          segment === "entry" ||
+          segment.split(".")[0] in projectedEntryLocals)
+      );
+    });
+    if (invertedEntry) return false;
+    if (nearestEntryFieldRoot(contextPath)) return true;
     return segments.some(function (segment) {
       return segment === "entries" || segment === "entry";
     });
@@ -575,6 +591,9 @@ function parseTemplate(template) {
             contextSegments[childContext] = (
               contextSegments[contextPath] || []
             ).concat([variable]);
+            invertedSegments[childContext] = (
+              invertedSegments[contextPath] || []
+            ).concat([token[0] === "^"]);
           }
           process(childContext, token[4]);
         }
