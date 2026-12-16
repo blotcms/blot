@@ -5,7 +5,8 @@
     "eslint",
     "prettier",
     "nodemon",
-    "http-auth"
+    "http-auth",
+    "nyc"
   ],
   "entry": [
     "scripts/**/*.js",
