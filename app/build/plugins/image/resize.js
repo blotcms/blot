@@ -3,7 +3,7 @@ const sandbox = require("../../../sandbox");
 const ensure = require("../../../helper/ensure");
 const tempDir = require("../../../helper/tempDir")();
 const fs = require("fs-extra");
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 const extname = require("path").extname;
 const hashBuffer = require("../../../helper/transformer/hash").buffer;
 

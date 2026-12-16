@@ -1,5 +1,5 @@
 const assets = require("../../../storage/assets");
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 const join = require("path").join;
 const fs = require("fs-extra");
 const cache_folder_name = "_image_cache";

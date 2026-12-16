@@ -1,7 +1,7 @@
+const { domainToUnicode } = require("url");
 const PUBLIC = require("./scheme").PUBLIC;
 const config = require("../../config");
 const protocol = "https";
-const punycode = require("../../helper/punycode");
 const imageExif = require("./util/imageExif");
 const converters = require("./util/converters");
 const normalized = require("./util/normalized");
@@ -52,8 +52,8 @@ module.exports = function extend(blog) {
 
   if (blog.domain) {
     blog.url = protocol + "://" + blog.domain;
-    blog.pretty.url = punycode.toUnicode(blog.domain);
-    blog.pretty.domain = punycode.toUnicode(blog.domain);
+    blog.pretty.url = domainToUnicode(blog.domain);
+    blog.pretty.domain = domainToUnicode(blog.domain);
   }
 
   blog.blogURL = protocol + "://" + blog.handle + "." + config.host;

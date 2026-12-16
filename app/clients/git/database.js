@@ -4,7 +4,7 @@ const debug = require("debug")("blot:clients:git:database");
 
 // I picked v4 from 5 possible versions
 // because it said random next to its name?
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 
 function tokenKey(user_id) {
   return "user:" + user_id + ":git:token";

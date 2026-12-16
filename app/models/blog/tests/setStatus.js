@@ -1,7 +1,7 @@
 describe("Blog.setStatus", function () {
   const get = require("../get");
   const setStatus = require("../setStatus");
-  const { v4: uuid } = require("uuid");
+  const { randomUUID: uuid } = require("crypto");
 
   // Create a test user before each spec
   global.test.blog();

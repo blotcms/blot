@@ -15,7 +15,7 @@ const Blog = require("../../app/models/blog");
 const User = require("../../app/models/user");
 const stripe = require("../../app/helper/stripe");
 const plans = require("../../app/models/plans");
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 const access = require("../blog/access");
 const fetchSubscription = require("./fetch-subscription-from-stripe");
 

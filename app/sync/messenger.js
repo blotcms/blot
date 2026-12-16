@@ -1,6 +1,6 @@
 const client = require("../models/client");
 const clfdate = require("../helper/clfdate");
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 const Blog = require("../models/blog");
 
 // Will log, and then send any updates to the client

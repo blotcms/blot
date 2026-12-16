@@ -1,4 +1,4 @@
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 const extname = require("path").extname;
 const assets = require("../../../storage/assets");
 const Blog = require("../../../models/blog");

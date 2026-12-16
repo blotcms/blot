@@ -1,3 +1,4 @@
+const { domainToUnicode } = require("url");
 const express = require("express");
 const site = express.Router();
 
@@ -113,7 +114,6 @@ site.use((req, res, next) => {
 const config = require("../../config");
 const client = require("../../models/client");
 const blogKey = require("../../models/blog/key");
-const punycode = require("../../helper/punycode");
 
 async function loadSwitcherBlogs(req, res) {
   const ids = (req.user && req.user.blogs) || [];
@@ -130,9 +130,7 @@ async function loadSwitcherBlogs(req, res) {
   const blogs = [];
   rows.forEach(([handle, title, domain], i) => {
     if (!handle) return;
-    const url = domain
-      ? punycode.toUnicode(domain)
-      : handle + "." + config.host;
+    const url = domain ? domainToUnicode(domain) : handle + "." + config.host;
     blogs.push({
       id: ids[i],
       handle,

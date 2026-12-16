@@ -1,4 +1,4 @@
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 const PREFIX = "blog_";
 
 // uuid() returns a hex encoded 128 bit decimal.

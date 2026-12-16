@@ -1,3 +1,4 @@
+const { domainToUnicode } = require("url");
 const express = require("express");
 const Delete = new express.Router();
 const pretty = require("../../helper/prettyPrice");
@@ -9,7 +10,6 @@ const passwordLimit = require("../account/util/passwordLimit");
 const Blog = require("../../models/blog");
 const Entries = require("../../models/entries");
 const Template = require("../../models/template");
-const punycode = require("../../helper/punycode");
 
 const config = require("../../config");
 const decreaseSubscription = require("../../helper/decreaseSubscription");
@@ -132,7 +132,7 @@ async function summarise(blog) {
     lines.push(count(own, "template", "templates") + " you made or changed");
   lines.push("Its settings, redirects and connection to your folder");
   if (blog.domain)
-    lines.push(punycode.toUnicode(blog.domain) + " will stop working");
+    lines.push(domainToUnicode(blog.domain) + " will stop working");
   lines.push(blog.handle + "." + config.host + " will stop working");
 
   return lines.map((text) => ({ text }));

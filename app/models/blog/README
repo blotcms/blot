@@ -249,7 +249,6 @@ The Redis key generator. Methods:
 | `helper/ensure` | Runtime type validation of all function arguments |
 | `helper/extend` | Merges objects; used in `create` to combine info and defaults |
 | `storage/folder` | Creates and removes a blog's folder |
-| `helper/punycode` | Encodes/decodes internationalized domain names |
 | `helper/flushCache` | Clears reverse-proxy cache directories for specified hostnames |
 | `config` | Provides `config.host` and `config.reverse_proxies` |
 | `build/plugins` | Provides the default plugin list (`defaultList`) used in `defaults.js` |
