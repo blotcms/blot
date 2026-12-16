@@ -1,6 +1,7 @@
 const Sync = require("../../../sync");
 const storage = require("../../../storage/folder");
 const clfdate = require("../../../helper/clfdate");
+const drafts = require("../../../sync/update/drafts");
 const statusPath = require("../../util/statusPath");
 const api = require("../api");
 const database = require("../database");
@@ -134,7 +135,11 @@ async function copy(blogID, direction, folder) {
     return;
   }
 
-  if (direction === "blot") await upload(blogID, folder);
+  // The drafts among the files copied to GitHub, whose previews were left
+  // out of the commit and are removed by the pull below
+  let draftPaths = [];
+
+  if (direction === "blot") draftPaths = await upload(blogID, folder);
   else if (direction !== "github") {
     throw new Error("Unknown direction: " + direction);
   }
@@ -155,14 +160,25 @@ async function copy(blogID, direction, folder) {
   if (record && ["SOURCE_MISSING", "REAUTH_REQUIRED"].includes(record.error)) {
     throw new Error("Could not read the repository: " + record.error);
   }
+
+  // Build the drafts again to write their previews, which the pull removed
+  // from Blot's folder because GitHub has none. Queued after the pull so
+  // each build comes after the removal of its preview.
+  for (const path of draftPaths) {
+    await folder.queue(path, { since: "github-setup" });
+  }
 }
 
 // One commit makes the repository's folder exactly Blot's files, each read
 // as it is uploaded. A file too large for GitHub stops the setup before
 // anything changes: the full pull after the commit would delete it from
 // Blot's folder, since GitHub would never have it.
+//
+// Resolves to the paths of the drafts among the files, to build again once
+// the pull has removed their previews.
 async function upload(blogID, folder) {
   const changes = [];
+  const draftPaths = [];
 
   for await (const path of blotFiles(blogID)) {
     if ((await storage.stat(blogID, path)).size > MAX_FILE_BYTES) {
@@ -172,9 +188,10 @@ async function upload(blogID, folder) {
       throw err;
     }
     changes.push({ path, read: () => storage.read(blogID, path) });
+    if (await drafts.isDraft(blogID, path)) draftPaths.push(path);
   }
 
-  if (!changes.length) return;
+  if (!changes.length) return draftPaths;
 
   await steps.commit(blogID, changes, {
     replace: true,
@@ -183,6 +200,8 @@ async function upload(blogID, folder) {
     progress: (done, total, path) =>
       folder.status(`(${done}/${total}) Uploading ${statusPath(path)}`),
   });
+
+  return draftPaths;
 }
 
 // Starts the transfer without waiting for it
