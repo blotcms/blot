@@ -6,6 +6,7 @@ const { pipeline } = require("stream/promises");
 const { Readable } = require("stream");
 const { join, dirname, resolve, relative, sep } = require("path");
 const s3 = require("./s3");
+const { check } = require("./folder/guard");
 const sendObject = require("./sendObject");
 const {
   isMissing,
@@ -229,6 +230,15 @@ async function commit(blogID, relPath) {
   const local = path(blogID, relPath);
   const rel = normalise(blogID, relPath);
   let stat;
+
+  // A build for a sync whose folder lock was seized or lost uploads nothing
+  // (folder/guard.js), and leaves nothing staged
+  try {
+    check(blogID);
+  } catch (err) {
+    await fs.remove(local).catch(function () {});
+    throw err;
+  }
 
   try {
     stat = await fs.stat(local);
@@ -590,6 +600,9 @@ async function remove(blogID, relPath) {
       "storage/assets: remove needs a path inside the blog's asset directory"
     );
   }
+
+  // Nor does it delete anything (folder/guard.js)
+  check(blogID);
 
   await fs.remove(local).catch(function () {});
   await s3.remove(keyFor(blogID, relPath));
