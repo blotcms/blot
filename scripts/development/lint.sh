@@ -14,6 +14,9 @@
 #                            formats and lints the file an edit touched, reads
 #                            the hook JSON on stdin
 #   lint.sh eslint|prettier [args...]
+#   lint.sh node script.js   Runs a script, such as a codemod in
+#                            scripts/development/codemods, that requires
+#                            ESLint or its parser
 #
 # Install the git hook in a checkout with:
 #   git config core.hooksPath scripts/development/lint/hooks
@@ -139,8 +142,13 @@ case "${1:-}" in
     prettier "$@"
     ;;
 
+  node)
+    shift
+    node "$@"
+    ;;
+
   *)
-    sed -n '2,19p' "$0" >&2
+    sed -n '2,22p' "$0" >&2
     exit 1
     ;;
 esac
