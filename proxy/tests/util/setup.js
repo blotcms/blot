@@ -1,5 +1,4 @@
 const server = require("./upstream-server");
-const fetch = require("node-fetch");
 const child_process = require("child_process");
 const mustache = require("mustache");
 const os = require("os");
@@ -55,7 +54,7 @@ const startOpenresty = async (pathToConf, origin) => {
   while (!connected) {
     try {
       // this seems to hang sometimes, set a timeout of 1 second
-      await fetch(origin + "/health", { timeout: 1000 });
+      await fetch(origin + "/health", { signal: AbortSignal.timeout(1000) });
       connected = true;
     } catch (e) {
       //   console.log("Openresty not started yet");

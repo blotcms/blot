@@ -4,7 +4,6 @@
 // The key comes from BLOT_STRIPE_PRICES_SECRET (a restricted key with write
 // access to products and prices, and read access to subscriptions), falling
 // back to BLOT_STRIPE_SECRET.
-const fetch = require("node-fetch");
 
 // The same version as the app's client (app/helper/stripe.js)
 const { API_VERSION } = require("../../../app/helper/stripe");

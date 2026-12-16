@@ -9,7 +9,6 @@ const Fix = require("../../sync/fix");
 const pendingRebuilds = require("../../sync/pendingRebuilds");
 const establishSyncLock = require("../../sync/establishSyncLock");
 const config = require("../../config");
-const fetch = require("node-fetch");
 const notifyAdminIfResyncFoundChanges = require("./notifyResyncFoundChanges");
 const storage = require("../../storage/folder");
 const fileFlags = require("../../models/file/flags");

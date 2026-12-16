@@ -1,5 +1,4 @@
 const Bottleneck = require("bottleneck");
-const fetch = require("node-fetch");
 const { setTimeout: wait } = require("timers/promises");
 
 // Global rate limiter configuration
@@ -7,6 +6,13 @@ const limiter = new Bottleneck({
   maxConcurrent: 5, // Maximum concurrent requests
   minTime: 200, // Minimum time (ms) between requests (e.g., 5 requests per second)
 });
+
+// fetch rejects with just "fetch failed" for a network error; the cause
+// carries its code (ECONNREFUSED, ECONNRESET, ENOTFOUND)
+const describe = (error) =>
+  error.cause && error.cause.code
+    ? `${error.message} (${error.cause.code})`
+    : error.message;
 
 // Timeout and retry logic using native fetch
 const fetchWithRetriesAndTimeout = async (url, options = {}) => {
@@ -47,6 +53,9 @@ const fetchWithRetriesAndTimeout = async (url, options = {}) => {
       const response = await fetch(url, { ...fetchOptions, signal });
 
       if (!response.ok) {
+        // Free the connection, which keep-alive would otherwise hold until
+        // the unread body is garbage collected
+        if (response.body) response.body.cancel().catch(() => {});
         throw new Error(
           `HTTP error: ${response.status} - ${response.statusText}`
         );
@@ -79,7 +88,7 @@ const fetchWithRetriesAndTimeout = async (url, options = {}) => {
         );
       } else {
         console.error(
-          `Request failed: ${url} ${error.message} (attempt ${attempt}/${retries})`
+          `Request failed: ${url} ${describe(error)} (attempt ${attempt}/${retries})`
         );
 
         if (options && options.headers && options.headers.blogID) {
@@ -107,7 +116,7 @@ const fetchWithRetriesAndTimeout = async (url, options = {}) => {
       // If all retries fail, throw the error
       if (attempt === retries) {
         throw new Error(
-          `Request failed after ${retries} retries: ${error.message} ${url}`,
+          `Request failed after ${retries} retries: ${describe(error)} ${url}`,
           { cause: error }
         );
       }

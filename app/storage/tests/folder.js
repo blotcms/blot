@@ -10,7 +10,6 @@ describe("storage/folder", function () {
   const fs = require("fs-extra");
   const os = require("os");
   const express = require("express");
-  const fetch = require("node-fetch");
   const { join } = require("path");
 
   // A directory outside every blog folder, for files to copy in

@@ -1,6 +1,5 @@
 const net = require("net");
 const config = require("../../../config");
-const fetch = require("node-fetch");
 
 // When the Mac stops answering /stats, these probes say what kind of failure
 // it is from Blot's side, for the "iCloud server down" email: whether the Mac
@@ -55,8 +54,12 @@ const http = async (url) => {
     return {
       target: `http ${new URL(url).hostname}`,
       ok: false,
+      // fetch rejects with "fetch failed" and the network error's code
+      // (ECONNREFUSED, ENOTFOUND) on its cause
       error:
-        error.name === "AbortError" ? "timed out" : error.code || error.message,
+        error.name === "AbortError"
+          ? "timed out"
+          : (error.cause && error.cause.code) || error.code || error.message,
       ms: Date.now() - startedAt,
     };
   } finally {

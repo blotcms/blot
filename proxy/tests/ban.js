@@ -1,4 +1,3 @@
-const fetch = require("node-fetch");
 const setup = require("./util/setup");
 
 describe("ban", function () {
@@ -6,8 +5,12 @@ describe("ban", function () {
 
   // The client IP is whatever X-Real-IP says (see ban.conf), so each spec
   // uses its own public address. Loopback and private addresses are never banned.
+  // One connection per request, so a 444 closing a reused connection can't
+  // count against the next request
   const get = (origin, path, ip) =>
-    fetch(origin + path, { headers: { "X-Real-IP": ip } }).then(
+    fetch(origin + path, {
+      headers: { "X-Real-IP": ip, Connection: "close" },
+    }).then(
       (res) => res.status,
       () => "closed"
     );

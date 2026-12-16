@@ -9,7 +9,6 @@
 const fs = require("fs-extra");
 const path = require("path");
 const zlib = require("zlib");
-const fetch = require("node-fetch");
 const clfdate = require("../clfdate");
 const { FILE } = require("./index");
 
@@ -32,12 +31,12 @@ function months(now) {
 }
 
 async function download(url) {
-  const res = await fetch(url, { timeout: TIMEOUT_MS });
+  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
 
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`GeoIP: ${url} answered ${res.status}`);
 
-  return zlib.gunzipSync(await res.buffer());
+  return zlib.gunzipSync(Buffer.from(await res.arrayBuffer()));
 }
 
 function check(database) {

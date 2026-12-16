@@ -3,7 +3,6 @@ describe("cdn serving a blog's assets", function () {
 
   const Express = require("express");
   const http = require("http");
-  const fetch = require("node-fetch");
   const assets = require("../assets");
   const config = require("../../config");
   const s3 = require("../s3");

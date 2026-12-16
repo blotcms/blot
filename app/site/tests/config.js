@@ -11,7 +11,6 @@ describe("Blot configuration", function () {
     }).not.toThrow();
   });
 
-  const fetch = require("node-fetch");
   // The app builds templates once it is listening, under a Redis lock that
   // only expires after 60s if the holder is killed mid-build. Killing the
   // app before that finishes would leave the lock behind, and the next

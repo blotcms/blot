@@ -1,6 +1,5 @@
 describe("cdn when redis is unavailable", function () {
   const Express = require("express");
-  const fetch = require("node-fetch");
   const client = require("../../models/client");
   const { ClientOfflineError, SimpleError } = require("redis");
   const { redisUnavailableHandler } = require("../../helper/redisUnavailable");

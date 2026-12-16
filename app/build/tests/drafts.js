@@ -4,7 +4,6 @@ describe("drafts work", function () {
   const sync = require("../../sync");
   const blogServer = require("../../blog");
   const storageFolder = require("../../storage/folder");
-  const fetch = require("node-fetch");
   const Express = require("express");
   const config = require("../../config");
   const guid = require("../../helper/guid");
@@ -37,15 +36,14 @@ describe("drafts work", function () {
           });
         })
         .then((body) => {
-          // The response body is a stream. Create a readable stream to consume it.
-          const readableStream = new Readable().wrap(body);
+          // The response body is a web stream: read it as a Node stream
+          const readableStream = Readable.fromWeb(body);
           readableStream.on("data", (chunk) => {
             const data = chunk.toString().trim();
             // SSE comment heartbeats keep preview proxies from timing out.
             if (!data || data.startsWith(":")) return;
             expect(data).toContain(secondContents);
             readableStream.destroy();
-            if (typeof body.destroy === "function") body.destroy();
             console.log("calling done... HERE!");
             done();
           });

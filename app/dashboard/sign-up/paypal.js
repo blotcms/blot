@@ -1,6 +1,5 @@
 const config = require("../../config");
 const paypalAPI = require("../../helper/paypal");
-const fetch = require("node-fetch");
 const User = require("../../models/user");
 const plans = require("../../models/plans");
 const express = require("express");
