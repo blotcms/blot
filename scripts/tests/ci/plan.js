@@ -44,6 +44,7 @@
 const fs = require("fs");
 const listSpecFiles = require("../util/listSpecFiles");
 const timings = require("./timings.json");
+const nightly = require("./nightly.json");
 
 const DEFAULT_FILE = 5;
 const PROCESS_OVERHEAD = 6;
@@ -95,9 +96,29 @@ function declaresSpecs(file) {
   return /\b(describe|it)\s*\(/.test(fs.readFileSync(file, "utf8"));
 }
 
+// Slow specs that only the nightly (and manual) run runs: see nightly.json.
+// NIGHTLY=true runs everything. Otherwise "nightly" files are skipped, and so
+// are the "nightlyUnlessChanged" ones unless CHANGED_FILES (a file listing
+// the paths a pull request changes, one per line) has a path under one of
+// the prefixes listed for them.
+function skippedOutsideNightly() {
+  if (process.env.NIGHTLY === "true") return () => false;
+  const changed = process.env.CHANGED_FILES
+    ? fs.readFileSync(process.env.CHANGED_FILES, "utf8").split("\n")
+    : [];
+  return (file) => {
+    if (nightly.nightly.includes(file)) return true;
+    const prefixes = nightly.nightlyUnlessChanged[file];
+    return Boolean(
+      prefixes && !changed.some((c) => prefixes.some((p) => c.startsWith(p)))
+    );
+  };
+}
+
 function weighFiles(suite) {
+  const skipped = skippedOutsideNightly();
   const files = listSpecFiles(suite.suite, suite.excludes).filter(
-    declaresSpecs
+    (file) => declaresSpecs(file) && !skipped(file)
   );
   const known = files.filter((f) => timings[f] !== undefined);
   const unknown = files.length - known.length;
@@ -356,7 +377,8 @@ if (require.main === module) {
     throw new Error("Pass --runners=N --lanes=N");
   const byRunner = plan(suites, runners, lanes);
 
-  if (flags.check) {
+  // Checks every spec file is planned exactly once; returns the summary
+  const check = () => {
     const seen = new Map();
     const times = [];
     for (const runnerLanes of byRunner)
@@ -388,16 +410,39 @@ if (require.main === module) {
     const loads = byRunner.map((runnerLanes) =>
       runnerLanes.reduce((sum, lane) => sum + lane.load, 0)
     );
-    console.log(
+    return (
       `${seen.size} spec files each planned once; ${times.length} lanes, ` +
-        `longest ~${Math.round(Math.max(...times))}s, average ~${Math.round(avg)}s; ` +
-        `CPU load per job ~${Math.round(Math.min(...loads))}-${Math.round(Math.max(...loads))}`
+      `longest ~${Math.round(Math.max(...times))}s, average ~${Math.round(avg)}s; ` +
+      `CPU load per job ~${Math.round(Math.min(...loads))}-${Math.round(Math.max(...loads))}`
     );
+  };
+
+  const describeRunner = (r) => {
+    const runnerLanes = byRunner[r];
+    const longest = Math.max(0, ...runnerLanes.map((l) => l.seconds));
+    const load = runnerLanes.reduce((sum, lane) => sum + lane.load, 0);
+    return [
+      `runner ${r + 1} (~${Math.round(longest)}s, load ~${Math.round(load)}):`,
+      ...runnerLanes.map(
+        (lane, i) =>
+          `  lane ${i + 1} (~${Math.round(lane.seconds)}s): ` +
+          lane.items.map((p) => p.name).join(", ")
+      ),
+    ].join("\n");
+  };
+
+  if (flags.check) {
+    console.log(check());
     process.exit(0);
   }
 
   if (flags.runner) {
-    const mine = byRunner[parseInt(flags.runner, 10) - 1] || [];
+    // A job gets its lanes (stdout) and, on stderr for the log, the check and
+    // its own share of the plan, from this one run
+    console.error(check());
+    const r = parseInt(flags.runner, 10) - 1;
+    if (byRunner[r]) console.error(describeRunner(r));
+    const mine = byRunner[r] || [];
     console.log(
       JSON.stringify(
         mine.map((lane) =>
@@ -406,19 +451,7 @@ if (require.main === module) {
       )
     );
   } else {
-    byRunner.forEach((runnerLanes, r) => {
-      const longest = Math.max(0, ...runnerLanes.map((l) => l.seconds));
-      const load = runnerLanes.reduce((sum, lane) => sum + lane.load, 0);
-      console.log(
-        `runner ${r + 1} (~${Math.round(longest)}s, load ~${Math.round(load)}):`
-      );
-      runnerLanes.forEach((lane, i) =>
-        console.log(
-          `  lane ${i + 1} (~${Math.round(lane.seconds)}s): ` +
-            lane.items.map((p) => p.name).join(", ")
-        )
-      );
-    });
+    byRunner.forEach((_, r) => console.log(describeRunner(r)));
   }
 }
 

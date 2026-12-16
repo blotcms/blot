@@ -72,7 +72,8 @@ env:
     - scripts/template
 
   # The nightly run, and a manual one. It slows the specs down too much for
-  # every push; see also the node-ok job.
+  # every push; see also the node-ok job. It is also the run that runs the slow
+  # specs left out of the others (scripts/tests/ci/nightly.json).
   COLLECT_COVERAGE: ${{ github.event_name != 'push' && github.event_name != 'pull_request' }}
 
 jobs:
@@ -326,12 +327,25 @@ jobs:
         with:
           node-version: ${{ steps.versions.outputs.NODE_VERSION }}
 
-      - name: Plan
+      # The pull request's changed paths, for the specs that run on a pull
+      # request only when they change (scripts/tests/ci/nightly.json)
+      - name: List changed files
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node scripts/tests/ci/plan.js --runners=${{ strategy.job-total }} --lanes="$TEST_LANES" --check
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.pull_request.number }}/files" \
+            --jq '.[].filename' > "$RUNNER_TEMP/changed-files.txt"
+          echo "CHANGED_FILES=$RUNNER_TEMP/changed-files.txt" >> "$GITHUB_ENV"
+
+      # One run of plan.js gives this job's lanes, checks every spec file is
+      # planned once and prints this job's share (both on stderr).
+      - name: Plan
+        env:
+          NIGHTLY: ${{ env.COLLECT_COVERAGE }}
+        run: |
           LANES=$(node scripts/tests/ci/plan.js --runners=${{ strategy.job-total }} --lanes="$TEST_LANES" --runner=${{ matrix.runner }})
           echo "LANES=$LANES" >> "$GITHUB_ENV"
-          node scripts/tests/ci/plan.js --runners=${{ strategy.job-total }} --lanes="$TEST_LANES" | awk '/^runner ${{ matrix.runner }} /{p=1;print;next} /^runner /{p=0} p'
 
       - name: Wait for images
         run: |
