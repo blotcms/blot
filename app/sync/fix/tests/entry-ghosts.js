@@ -142,7 +142,8 @@ describe("sync/fix/entry-ghosts", function () {
     const { err, report } = await settle_fixEntryGhosts({ id: "blog-id" });
     expect(err).toBeNull();
     expect(Entry.set).not.toHaveBeenCalled();
-    expect(Entry.drop).toHaveBeenCalledOnceWith("blog-id", "/posts/a.md");
+    expect(Entry.drop).toHaveBeenCalledTimes(1);
+    expect(Entry.drop).toHaveBeenCalledWith("blog-id", "/posts/a.md");
     expect(report).toEqual([
       ["MISSING", { id: "/posts/a.md", path: "/posts/a.md" }],
     ]);
@@ -168,7 +169,8 @@ describe("sync/fix/entry-ghosts", function () {
     const { err } = await settle_fixEntryGhosts({ id: "blog-id" });
     expect(err).toBeNull();
     expect(Entry.drop).not.toHaveBeenCalled();
-    expect(Entry.set).toHaveBeenCalledOnceWith("blog-id", "/Foo.txt", {
+    expect(Entry.set).toHaveBeenCalledTimes(1);
+    expect(Entry.set).toHaveBeenCalledWith("blog-id", "/Foo.txt", {
       path: "/Foo.txt",
     });
   });
@@ -191,10 +193,12 @@ describe("sync/fix/entry-ghosts", function () {
 
     const { err } = await settle_fixEntryGhosts({ id: "blog-id" });
     expect(err).toBeNull();
-    expect(Entry.set).toHaveBeenCalledOnceWith("blog-id", "/posts/a.md", {
+    expect(Entry.set).toHaveBeenCalledTimes(1);
+    expect(Entry.set).toHaveBeenCalledWith("blog-id", "/posts/a.md", {
       path: "/Posts/a.md",
     });
-    expect(Entry.drop).toHaveBeenCalledOnceWith("blog-id", "/POSTS/a.md");
+    expect(Entry.drop).toHaveBeenCalledTimes(1);
+    expect(Entry.drop).toHaveBeenCalledWith("blog-id", "/POSTS/a.md");
   });
 
   it("does not move an entry onto a directory with the same name", async function () {
@@ -214,7 +218,8 @@ describe("sync/fix/entry-ghosts", function () {
     const { err } = await settle_fixEntryGhosts({ id: "blog-id" });
     expect(err).toBeNull();
     expect(Entry.set).not.toHaveBeenCalled();
-    expect(Entry.drop).toHaveBeenCalledOnceWith("blog-id", "/Notes.md");
+    expect(Entry.drop).toHaveBeenCalledTimes(1);
+    expect(Entry.drop).toHaveBeenCalledWith("blog-id", "/Notes.md");
   });
 
   it("refuses to drop a large share of a blog's entries in one run", async function () {
@@ -270,7 +275,8 @@ describe("sync/fix/entry-ghosts", function () {
     expect(err.report).toEqual([
       ["CASE", { oldPath: "/Foo.txt", path: "/foo.txt" }],
     ]);
-    expect(Entry.set).toHaveBeenCalledOnceWith("blog-id", "/Foo.txt", {
+    expect(Entry.set).toHaveBeenCalledTimes(1);
+    expect(Entry.set).toHaveBeenCalledWith("blog-id", "/Foo.txt", {
       path: "/foo.txt",
     });
     expect(Entry.drop).not.toHaveBeenCalled();
