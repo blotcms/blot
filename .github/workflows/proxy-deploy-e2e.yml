@@ -348,7 +348,7 @@ jobs:
           sudo tail -n 100 "$PROXY_LOG_DIR/error.log" 2>&1 || true
 
       - name: Port watch log
-        if: failure()
+        if: always()
         run: cat "$RUNNER_TEMP/port-watch.log" || true
 
   # blue-green.sh between two unit images, as every deploy does it (see
@@ -447,5 +447,5 @@ jobs:
           done
 
       - name: Port watch log
-        if: failure()
+        if: always()
         run: cat "$RUNNER_TEMP/port-watch.log" || true

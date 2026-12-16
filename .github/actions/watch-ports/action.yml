@@ -6,8 +6,7 @@ description: >
   "Address in use" (the port 443 flake in TODO) the job's failure step can
   show what held the port. The ephemeral range on the runners is 32768-60999,
   so an outgoing connection never takes 443; the holder is something else.
-  Call it right after checkout, and print $RUNNER_TEMP/port-watch.log in a
-  step with if: failure().
+  Call it right after checkout, and X  step with if: failure().
 runs:
   using: composite
   steps:

@@ -213,5 +213,5 @@ jobs:
             "$IMAGE_NAME:${{ github.sha }}-arm64"
 
       - name: Port watch log
-        if: failure()
+        if: always()
         run: cat "$RUNNER_TEMP/port-watch.log" || true

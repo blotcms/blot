@@ -261,7 +261,7 @@ jobs:
         run: docker logs proxy || true
 
       - name: Port watch log
-        if: failure()
+        if: always()
         run: cat "$RUNNER_TEMP/port-watch.log" || true
 
   # Both start their own containers on their own ports from the built image;
@@ -297,7 +297,7 @@ jobs:
         run: node proxy/e2e/request-matrix.js
 
       - name: Port watch log
-        if: failure()
+        if: always()
         run: cat "$RUNNER_TEMP/port-watch.log" || true
 
   proxy-parity:
@@ -335,7 +335,7 @@ jobs:
           node proxy/e2e/parity-checks.js
 
       - name: Port watch log
-        if: failure()
+        if: always()
         run: cat "$RUNNER_TEMP/port-watch.log" || true
 
   # On-demand certificate issuance for custom domains, end to end, against a
@@ -648,7 +648,7 @@ jobs:
           docker volume rm blot-acme-storage blot-acme-socket 2>/dev/null || true
 
       - name: Port watch log
-        if: failure()
+        if: always()
         run: cat "$RUNNER_TEMP/port-watch.log" || true
 
   # A blue/green handover: two proxy containers share :80/:443 via SO_REUSEPORT
@@ -797,5 +797,5 @@ jobs:
         run: docker rm -f zd-a zd-b stub f2b-proxy f2b-stub 2>/dev/null || true
 
       - name: Port watch log
-        if: failure()
+        if: always()
         run: cat "$RUNNER_TEMP/port-watch.log" || true
