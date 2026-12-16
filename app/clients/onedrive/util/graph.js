@@ -11,7 +11,7 @@ const API_TIMEOUT_MS = 2 * 60 * 1000;
 // An upload or download that moves no bytes for this long is abandoned
 const STALL_TIMEOUT_MS = 2 * 60 * 1000;
 
-const { Transform } = require("stream");
+const { Readable, Transform } = require("stream");
 
 function timeoutError(ms) {
   const err = new Error("Graph request timed out after " + ms + " ms");
@@ -134,6 +134,14 @@ async function toError(res, method) {
   if (res.status === 410) err.location = res.headers.get("location") || "";
 
   return err;
+}
+
+// A response body as a Node stream: fetch gives a web stream, or null for an
+// empty body
+function nodeBody(res) {
+  if (!res.body) return Readable.from([]);
+  if (typeof res.body.pipe === "function") return res.body;
+  return Readable.fromWeb(res.body);
 }
 
 function isStream(body) {
@@ -313,12 +321,12 @@ async function Graph(blogID, { signal } = {}) {
       res = await send("GET", location, { auth: false, stall: true });
     }
 
-    if (!res.stall) return res.body;
+    if (!res.stall) return nodeBody(res);
 
     // The timer keeps running while the caller reads: it stops when the
     // bytes stop
     const { activity, done } = res.stall;
-    const out = watch(res.body, activity);
+    const out = watch(nodeBody(res), activity);
     out.on("close", done);
     return out;
   }
