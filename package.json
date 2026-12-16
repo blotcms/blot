@@ -51,7 +51,7 @@
     "connect-redis": "10.0.0",
     "cookie-parser": "1.4.7",
     "debug": "3.1.0",
-    "dropbox": "10.66.0",
+    "dropbox": "10.34.0",
     "esbuild": "0.25.0",
     "eventsource": "2.0.2",
     "express": "5.3.0",
