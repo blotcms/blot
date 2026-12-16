@@ -434,4 +434,3 @@ async function create(blog, folder, { beforeSave } = {}) {
 
 module.exports = create;
 module.exports.assertEmpty = assertEmpty;
-module.exports._quote = quote;

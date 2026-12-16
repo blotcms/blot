@@ -277,7 +277,7 @@ async function acquire(blogID, options = {}) {
   // for the change as options.modified (see logLag).
   //
   // folder.signal aborts when seize() (./seize.js) wants the lock, e.g. for
-  // a disconnect: the client should stop at its next check
+  // a disconnect, or when the lock is lost (./hold.js): the client should stop at its next check
   // (signal.throwIfAborted()), and pass the signal into its requests. From
   // then on update() throws the signal's reason, status() does nothing, and
   // so do writes to the folder from inside sync()'s fn or folder.run()
@@ -423,7 +423,9 @@ async function acquire(blogID, options = {}) {
       // is set already (markTemplatesNeedBuild), so the next sync builds
       // them. A file it moved isn't paired up as a rename, so its entry
       // counts as new: only for a move in the seconds before a disconnect.
-      if (!signal.aborted) await beforeRelease();
+      // Run in the guard's context, so a renamed entry's save is refused
+      // if the lock is seized or lost meanwhile
+      if (!signal.aborted) await guard.run(blogID, signal, beforeRelease);
       else
         log(
           "Cancelled, skipping renames, templates, dependents and CDN manifests"
@@ -595,9 +597,10 @@ async function acquire(blogID, options = {}) {
             readAll ? {} : { only: touchedTemplates }
           )) || {};
 
-        if (!failed) {
+        // Not once the lock is lost: the key may be its new holder's
+        if (!failed && !signal.aborted) {
           await client.del(templateKey.needsBuild(blogID));
-        } else {
+        } else if (failed) {
           log("Could not read " + failed + " template(s), will build again");
         }
       } catch (buildError) {

@@ -265,10 +265,6 @@ class HotDocPoller {
     return `${serviceAccountId}:${blogID}:${fileId}`;
   }
 
-  getPollIntervalMs(ageSeconds) {
-    return tierIntervalMs(ageSeconds);
-  }
-
   fairIntervalMs(tierMs, countsByTier) {
     return fairIntervalMs(tierMs, countsByTier);
   }

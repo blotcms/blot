@@ -267,9 +267,5 @@ async function read(archive) {
 
 module.exports = {
   read,
-  cleanRedirects,
-  cleanNotFound,
-  folderEntries,
-  assetEntries,
   isObject,
 };

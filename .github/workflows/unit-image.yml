@@ -57,6 +57,7 @@ jobs:
           # time, recorded below, because the image is built without .git
           fetch-depth: 0
           filter: blob:none
+      - uses: ./.github/actions/watch-ports
 
       # The docs build in the image reads the demo folders (their trees and
       # ZIP hashes) from the build context; the image doesn't keep them
@@ -210,3 +211,7 @@ jobs:
           docker buildx imagetools create \
             -t "$IMAGE_NAME:${{ github.sha }}" \
             "$IMAGE_NAME:${{ github.sha }}-arm64"
+
+      - name: Port watch log
+        if: always()
+        run: cat "$RUNNER_TEMP/port-watch.log" || true

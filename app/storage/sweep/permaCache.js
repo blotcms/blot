@@ -595,7 +595,6 @@ function sortByName(entries) {
 
 module.exports = {
   root,
-  cachedBelow,
   removeBlog: async (blogID) => removeBlog(await root(), blogID),
   sweep,
   sweepEntry,

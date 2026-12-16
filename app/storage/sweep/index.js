@@ -541,9 +541,7 @@ module.exports = {
   start,
   STATE,
   LEASE,
-  GENERATED,
   FAILED,
   FULL_AFTER,
-  START_WINDOW,
   SECOND_PASS_DELAY,
 };

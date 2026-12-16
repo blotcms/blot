@@ -85,5 +85,4 @@ function fallbackMetadata(href) {
 module.exports = {
   fromExtracted,
   fallbackMetadata,
-  isGoogleDoc,
 };

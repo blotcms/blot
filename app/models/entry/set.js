@@ -21,6 +21,7 @@ const notifyDrafts = require("./_notifyDrafts");
 const assignToLists = require("./_assign");
 const { DELETED_ENTRY_TTL_SECONDS } = require("../entries/sweepExpiredDeleted");
 const serialByKey = require("../../helper/serialByKey");
+const guard = require("../../storage/folder/guard");
 
 // One blog's saves run one at a time in this process, each from its first
 // read to the last linked entry's backlinks. A save reads shared state and
@@ -56,8 +57,14 @@ async function set(blogID, path, updates) {
 
 // The save itself, run inside the blog's queue. It updates linked entries by
 // calling itself, not set(), which would wait for this save to finish.
+//
+// A save from a sync whose folder lock was seized or lost throws before it
+// writes anything (storage/folder/guard.js), so it can't overwrite what the
+// lock's new holder stores.
 async function save(blogID, path, updates) {
   const entryKey = key.entry(blogID, path);
+
+  guard.check(blogID);
 
   debug("set", blogID, path);
 
@@ -204,6 +211,9 @@ async function save(blogID, path, updates) {
 
   const json = JSON.stringify(entry);
   const value = codec.encode(entry);
+
+  // Again, as the lock may have been lost during the reads above
+  guard.check(blogID);
 
   // Store the entry
   if (entry.deleted) {

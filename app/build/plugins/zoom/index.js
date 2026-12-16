@@ -7,7 +7,7 @@ const fs = require("fs");
 // settings: the mark does nothing on its own, and whether a page loads the
 // zoom script is up to its template (blog/render/retrieve/helpers/
 // templatePlugins.js), which can differ between a blog's templates and its
-// previews. scripts/entry/mark-zoom-images.js marks posts built before this.
+// previews.
 async function render($) {
   $("img").each(function () {
     if (zoomable($, this)) $(this).attr("data-action", "zoom");

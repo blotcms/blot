@@ -98,4 +98,3 @@ async function main(outputDirectory, status, { host, reblogs = false } = {}) {
 
 module.exports = main;
 module.exports.parse = parse;
-module.exports.MAX_POSTS = MAX_POSTS;

@@ -33,21 +33,6 @@ const timedOut = (account, now = Date.now()) =>
   Boolean(account?.startedSetup) &&
   now - Number(account.startedSetup) > SETUP_TIMEOUT;
 
-// Before #2922 syncs ignored preparing, so a setup that never cleared it left
-// a blog that synced with its folder all the same. A lastSync after the setup
-// started shows that, but only for setups started before #2922 was deployed:
-// since then no sync runs while preparing. The hot doc poller stamped lastSync
-// before checking preparing until #2930, though, so a later setup's lastSync
-// isn't evidence its copy finished, and it always resumes the copy instead.
-// The deploy of #2922 restarted every setup with a folder, and only one blog
-// was in this state.
-const LEGACY_SETUP_BEFORE = Date.UTC(2026, 10, 22, 10, 19);
-
-const syncedSinceSetup = (account) =>
-  Boolean(account?.folderId) &&
-  Number(account.startedSetup) < LEGACY_SETUP_BEFORE &&
-  Number(account.lastSync) > Number(account.startedSetup);
-
 // Errors which mean this setup should stop and leave the account as it is:
 // someone changed the email or service account and a new setup has started,
 // they cancelled, or another process finished the setup. Writing anything
@@ -122,21 +107,6 @@ async function finishSetup(blog, drive, email, serviceAccountId) {
 
   try {
     const initial = await checkWeCanContinue();
-
-    if (syncedSinceSetup(initial)) {
-      console.log(
-        clfdate(),
-        "Google Drive Client",
-        "Setup left preparing on a blog that syncs, marking it connected",
-        blog.id
-      );
-      await storeIfAccountExists(blog.id, {
-        preparing: false,
-        nonEmptyFolderShared: false,
-        nonEditorPermissions: false,
-      });
-      return;
-    }
 
     // A setup whose copy was interrupted (a deploy, say) already has its
     // folder: it only needs the copy run again

@@ -36,9 +36,6 @@ module.exports = {
     return "domain:" + domain;
   },
 
-  // Integer which indicates the number of blogs that ever were
-  totalBlogs: "total:blogs",
-
   // Set which stores all the IDs of extant blogs
   ids: "blogs",
 

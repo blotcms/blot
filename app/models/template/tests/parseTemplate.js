@@ -360,4 +360,40 @@ describe("parseTemplate", function () {
     const result = parseTemplate(template);
     expect(result.retrieve.cdn).toEqual([]);
   });
+  it("does not fetch the tag listing for an entry's own {{#tagged.x}}", function () {
+    const loops = [
+      "{{#entries}}{{#tagged.journal}}J{{/tagged.journal}}{{/entries}}",
+      "{{#posts}}{{#tagged.journal}}J{{/tagged.journal}}{{/posts}}",
+      "{{#posts}}{{#tagged}}T{{/tagged}}{{/posts}}",
+      "{{#all_entries}}{{^tagged.journal}}J{{/tagged.journal}}{{/all_entries}}",
+      "{{#archives}}{{#months}}{{#entries}}{{#tagged.a}}A{{/tagged.a}}{{/entries}}{{/months}}{{/archives}}",
+      "{{#tagged}}{{#entries}}{{#tagged.a}}A{{/tagged.a}}{{/entries}}{{/tagged}}",
+      "{{#entry}}{{#tagged.journal}}J{{/tagged.journal}}{{/entry}}",
+    ];
+
+    loops.forEach(function (template) {
+      const { retrieve } = parseTemplate(template);
+      // The outer {{#tagged}} of one template is a real listing, so only
+      // check that nothing was recorded for the inner {{#tagged.a}}
+      if (template.indexOf("{{#tagged}}{{#entries}}") === 0) {
+        expect(retrieve.tagged.a).withContext(template).toBeUndefined();
+      } else {
+        expect(retrieve.tagged).withContext(template).toBeUndefined();
+      }
+    });
+  });
+
+  it("still fetches the tag listing inside an inverted entry section", function () {
+    const result = parseTemplate(
+      "{{^entry}}{{#tagged}}{{#entries}}{{title}}{{/entries}}{{/tagged}}{{/entry}}"
+    );
+    expect(result.retrieve.tagged).toBeDefined();
+  });
+
+  it("still fetches the tag listing for {{#tagged.x}} outside an entry loop", function () {
+    const result = parseTemplate(
+      "{{#tagged.journal}}J{{/tagged.journal}}{{#posts}}{{title}}{{/posts}}"
+    );
+    expect(result.retrieve.tagged).toEqual({ journal: true });
+  });
 });
