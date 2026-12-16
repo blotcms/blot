@@ -190,8 +190,8 @@ describe("accepting a site from another account", function () {
     });
 
     it("says nothing is there once the offer has expired or been cancelled", async function () {
-      await client.pExpire("transfer:" + this.token, 1);
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      // What expiry leaves: the offer's key gone
+      await client.del("transfer:" + this.token);
 
       expect(
         (await request("GET", "/sites/transfer/" + this.token)).status
