@@ -22,6 +22,13 @@ runs.
   jq -S -s '.[0] * .[1]' scripts/tests/ci/timings.json /tmp/new.json > /tmp/t.json
   mv /tmp/t.json scripts/tests/ci/timings.json
 
+Then drop the entries for spec files that no longer exist, and set each
+per-suite entry to the sum of its files' seconds, so a new file's fallback
+stays sensible. Every test job on a run without nyc prints its measured spec
+seconds against timings.json (drift.js) and warns when they differ by more
+than 15%, or when untimed files took more than 30s: that is the sign to
+refresh.
+
 `plan.js --check` (run by every test job) fails the job if a spec file isn't
 planned exactly once.
 
