@@ -6,7 +6,7 @@ describe("onedrive setup", function () {
     oauth: require.resolve("../util/oauth"),
     reset: require.resolve("../sync/reset-from-blot"),
     subscriptions: require.resolve("../subscriptions"),
-    fetch: require.resolve("node-fetch"),
+    fetch: require.resolve("../util/fetch"),
   };
 
   const originals = {};
