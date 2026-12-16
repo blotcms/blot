@@ -1,6 +1,6 @@
 const clfdate = require("../../helper/clfdate");
 const lock = require("../../helper/lock");
-const bunnyStorage = require("../../helper/bunnyStorage");
+const bunnyStorage = require("../bunnyStorage");
 const client = require("../../models/client");
 const Blog = require("../../models/blog");
 const blogKey = require("../../models/blog/key");

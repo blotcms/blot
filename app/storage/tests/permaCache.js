@@ -2,7 +2,7 @@ describe("storage/sweep/permaCache", function () {
   global.test.blog();
 
   const config = require("../../config");
-  const bunnyStorage = require("../../helper/bunnyStorage");
+  const bunnyStorage = require("../bunnyStorage");
   const assets = require("../assets");
   const folder = require("../folder");
   const contentVersion = require("../../helper/contentVersion");
