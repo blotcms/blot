@@ -1,4 +1,4 @@
-const Entries = require("models/entries");
+const Entries = require("../../models/entries");
 const retrieveTagged = require("../render/retrieve/tagged");
 
 describe("tags work on sites", function () {
@@ -90,6 +90,70 @@ describe("tags work on sites", function () {
 
     // A page past the last one of a view's own tagged list is a 404
     expect((await this.get(`/page/3`)).status).toBe(404);
+  });
+
+  it("does not 404 a page a view's tag list has when its other list ends sooner", async function () {
+    await this.publish({ path: "/first.txt", content: "Tags: B\n\nFoo" });
+    await this.publish({ path: "/second.txt", content: "Tags: B\n\nBar" });
+    await this.publish({ path: "/third.txt", content: "Tags: B\n\nBaz" });
+
+    // The sidebar {{#posts}} reads the same tag but pages by page_size,
+    // so it has one page where the tag list has three
+    await this.template(
+      {
+        "index.html":
+          "{{#tagged}}{{#entries}}{{title}}{{/entries}}{{/tagged}}|{{#posts}}{{title}}{{/posts}}",
+      },
+      {
+        views: {
+          "index.html": {
+            url: ["/", "/page/:page"],
+            locals: { tag: "b" },
+          },
+        },
+        locals: { page_size: 3, tagged_page_size: 1 },
+      }
+    );
+
+    const page3 = await this.get(`/page/3`);
+    expect(page3.status).toBe(200);
+    expect(await page3.text()).toEqual("first|");
+
+    // Past the end of both lists
+    expect((await this.get(`/page/4`)).status).toBe(404);
+  });
+
+  it("decides entries.html's last page by its posts, not a tag list beside them", async function () {
+    await this.publish({ path: "/first.txt", content: "Tags: B\n\nFoo" });
+    await this.publish({ path: "/second.txt", content: "Tags: B\n\nBar" });
+
+    await this.template(
+      {
+        "entries.html":
+          "{{#posts}}{{title}}{{/posts}}|{{#tagged}}{{#entries}}{{title}}{{/entries}}{{/tagged}}",
+      },
+      { locals: { tag: "b", page_size: 1, tagged_page_size: 5 } }
+    );
+
+    const page2 = await this.get(`/page/2`);
+    expect(page2.status).toBe(200);
+    expect(await page2.text()).toEqual("first|");
+
+    expect((await this.get(`/page/3`)).status).toBe(404);
+  });
+
+  it("gives a view without posts no pagination from an untagged tag list", async function () {
+    await this.publish({ path: "/first.txt", content: "Tags: Journal\n\nFoo" });
+
+    await this.template(
+      {
+        "index.html":
+          "{{#tagged.journal}}J{{/tagged.journal}}[{{#pagination}}P{{/pagination}}]",
+      },
+      { views: { "index.html": { url: ["/"] } } }
+    );
+
+    expect(await this.text(`/`)).toEqual("[]");
   });
 
   it("excludes entries without tags from tagged feeds", async function () {

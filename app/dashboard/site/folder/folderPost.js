@@ -1,11 +1,11 @@
 const path = require("path");
 const basename = path.basename;
-const Entry = require("models/entry");
+const Entry = require("../../../models/entry");
 const moment = require("moment");
-const folder = require("storage/folder");
-const pathNormalize = require("helper/pathNormalizer");
+const folder = require("../../../storage/folder");
+const pathNormalize = require("../../../helper/pathNormalizer");
 const Stat = require("./stat");
-const Build = require("build");
+const Build = require("../../../build");
 
 require("moment-timezone");
 
@@ -241,4 +241,3 @@ function isSyntheticDependency(dependency) {
 }
 
 module.exports = getFolderPost;
-module.exports.folderPostInfoFor = folderPostInfoFor;

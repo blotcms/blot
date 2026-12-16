@@ -15,10 +15,10 @@
 // list prints the posts newest first, with their IDs; --all includes the
 // ones hidden while their site is excluded or the post isn't published.
 
-const Blog = require("models/blog");
-const Entry = require("models/entry");
-const Discover = require("models/discover");
-const blogForHost = require("documentation/featured/blogForHost");
+const Blog = require("../../app/models/blog");
+const Entry = require("../../app/models/entry");
+const Discover = require("../../app/models/discover");
+const blogForHost = require("../../app/documentation/featured/blogForHost");
 
 function usage(message) {
   if (message) console.error(message + "\n");

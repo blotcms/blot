@@ -1,11 +1,11 @@
-const config = require("config");
-const stripe = require("helper/stripe");
-const User = require("models/user");
-const prettyPrice = require("helper/prettyPrice");
-const emailRecovered = require("models/user/emailRecovered");
+const config = require("../../config");
+const stripe = require("../../helper/stripe");
+const User = require("../../models/user");
+const prettyPrice = require("../../helper/prettyPrice");
+const emailRecovered = require("../../models/user/emailRecovered");
 const cardPayment = require("./util/cardPayment");
-const syncPaymentMethods = require("models/user/syncPaymentMethods");
-const markPaymentMethodExpiry = require("models/user/paymentMethodExpiry");
+const syncPaymentMethods = require("../../models/user/syncPaymentMethods");
+const markPaymentMethodExpiry = require("../../models/user/paymentMethodExpiry");
 const Express = require("express");
 const PaySubscription = new Express.Router();
 

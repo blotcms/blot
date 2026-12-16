@@ -32,8 +32,8 @@
 //   [git-store-served] blog=<id> op=push outcome=ok|refused|failed|unknown|...
 //     ms=... bytesUp=... objects=... basesFetched=...
 const zlib = require("zlib");
-const clfdate = require("helper/clfdate");
-const config = require("config");
+const clfdate = require("../../../helper/clfdate");
+const config = require("../../../config");
 const receivePack = require("../receivePack");
 const limiter = require("../limiter");
 const receive = require("../store/receive");

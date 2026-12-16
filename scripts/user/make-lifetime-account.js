@@ -1,6 +1,6 @@
 const from = process.argv[2];
-const stripe = require("helper/stripe");
-const User = require("models/user");
+const stripe = require("../../app/helper/stripe");
+const User = require("../../app/models/user");
 
 async function main() {
   let user;

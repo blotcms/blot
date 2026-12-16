@@ -1,4 +1,4 @@
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const { isRedisUnavailableError } = require("../../../helper/redisUnavailable");
 
 const RETRY_AFTER_SECONDS = 10;
 

@@ -1,6 +1,6 @@
-const guard = require("storage/folder/guard");
-const storage = require("storage/folder");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const guard = require("../../storage/folder/guard");
+const storage = require("../../storage/folder");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 const commitChanges = require("./commit");
 
 // Writes many files from disk (an import, say) as one commit, then copies

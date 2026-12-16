@@ -1,7 +1,7 @@
 module.exports = function () {
-  const folder = require("storage/folder");
-  const eachLimit = require("helper/eachLimit");
-  const build = require("build");
+  const folder = require("../../../storage/folder");
+  const eachLimit = require("../../../helper/eachLimit");
+  const build = require("../../../build");
   const get = require("../get");
   const set = require("../set");
   const search = require("../search");

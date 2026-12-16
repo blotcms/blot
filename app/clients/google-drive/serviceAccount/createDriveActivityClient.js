@@ -2,7 +2,7 @@ const {
   driveactivity,
   auth: googleAuth,
 } = require("@googleapis/driveactivity");
-const config = require("config");
+const config = require("../../../config");
 const cachedAuth = require("./cachedAuth");
 
 module.exports = async (serviceAccountId) => {

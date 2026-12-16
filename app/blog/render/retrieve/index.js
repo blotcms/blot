@@ -1,5 +1,7 @@
-const ensure = require("helper/ensure");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const ensure = require("../../../helper/ensure");
+const { isRedisUnavailableError } = require("../../../helper/redisUnavailable");
+const { pageNotFoundError } = require("../../lib/pageNotFound");
+const { LISTING_RETRIEVE } = require("../listingViews");
 
 const all_entries = require("./all_entries");
 const all_tags = require("./all_tags");
@@ -54,6 +56,7 @@ module.exports = async function retrieve(req, res, needed) {
 
   const locals = {};
   req.retrieve = needed;
+  req.listingPages = {};
 
   await Promise.all(
     Object.keys(needed).map(async (localName) => {
@@ -95,8 +98,27 @@ module.exports = async function retrieve(req, res, needed) {
   );
 
   req.log("Retrieved all locals");
+  assertListingsInRange(req, res);
   return locals;
 };
+
+// A page past the last one is a 404 (page 1 never is), but only by the
+// view's main listing: {{#posts}} on entries.html, {{#tagged}} on
+// tagged.html. A view without one, such as a custom view with a :page URL,
+// is a 404 only when every listing it shows is past its last page, so a
+// sidebar {{#posts}}, or a tag list with its own tagged_page_size, never
+// hides a page its other listing still has. Not while the error page itself
+// renders, since its own listings read the same page number.
+function assertListingsInRange(req, res) {
+  if (res && res.locals && res.locals.error) return;
+
+  const pages = req.listingPages || {};
+  const main = LISTING_RETRIEVE[req.viewName];
+  const deciding =
+    main && pages[main] !== undefined ? [pages[main]] : Object.values(pages);
+
+  if (deciding.length && deciding.every(Boolean)) throw pageNotFoundError();
+}
 
 // Every name (canonical + alias) blot knows how to fetch. Exposed so
 // models/template can tell a real retrieve dependency from stale metadata.

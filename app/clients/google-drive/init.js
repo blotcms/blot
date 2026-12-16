@@ -1,7 +1,7 @@
-const config = require("config");
-const clfdate = require("helper/clfdate");
-const lock = require("helper/lock");
-const drain = require("helper/drain");
+const config = require("../../config");
+const clfdate = require("../../helper/clfdate");
+const lock = require("../../helper/lock");
+const drain = require("../../helper/drain");
 const prefix = () => `${clfdate()} Google Drive client:`;
 const createDriveActivityClient = require("./serviceAccount/createDriveActivityClient");
 const refreshServiceAccounts = require("./serviceAccount/refreshServiceAccounts");
@@ -14,8 +14,8 @@ const createDriveClient = require("./serviceAccount/createDriveClient");
 const hotDocPoller = require("./serviceAccount/hotDocPoller");
 const { restartSetupProcesses } = require("./routes/setup");
 const scheduleValidation = require("./validate");
-const { exclusive, schedule } = require("clients/util/scheduleExclusive");
-const onceAtStartup = require("clients/util/onceAtStartup");
+const { exclusive, schedule } = require("../util/scheduleExclusive");
+const onceAtStartup = require("../util/onceAtStartup");
 
 const TEN_MINUTES_IN_MS = 10 * 60 * 1000;
 

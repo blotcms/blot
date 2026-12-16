@@ -1,7 +1,7 @@
 describe("google drive database.channel", function () {
-  const database = require("clients/google-drive/database");
-  const client = require("models/client");
-  const prefix = require("clients/google-drive/database/prefix");
+  const database = require("..");
+  const client = require("../../../../models/client");
+  const prefix = require("../prefix");
 
   const channel = database.channel;
 
@@ -86,115 +86,6 @@ describe("google drive database.channel", function () {
         "type and serviceAccountId are required to associate a channel."
       );
     }
-  });
-
-  it("can iterate over all channels associated with a serviceAccountId and fileId", async function () {
-    const serviceAccountId = "service_account_1";
-    const fileId = "file_1";
-
-    // Create channels associated with the service account and file
-    const channelId1 = "channel_" + Date.now().toString();
-    const resourceId1 = "resource_" + Date.now().toString();
-    const channelId2 = "channel_" + (Date.now() + 1).toString();
-    const resourceId2 = "resource_" + (Date.now() + 1).toString();
-
-    await channel.store(channelId1, {
-      type: "files.watch",
-      serviceAccountId,
-      fileId,
-      resourceId: resourceId1,
-      url: "https://example1.com",
-    });
-    await channel.store(channelId2, {
-      type: "files.watch",
-      serviceAccountId,
-      fileId,
-      resourceId: resourceId2,
-      url: "https://example2.com",
-    });
-
-    // Iterate over all channels associated with the service account and file
-    const result = [];
-    await channel.iterateByFile(serviceAccountId, fileId, (data) => {
-      result.push(data);
-    });
-
-    // Expected result
-    const expected = [
-      {
-        type: "files.watch",
-        serviceAccountId,
-        fileId,
-        resourceId: resourceId1,
-        url: "https://example1.com",
-      },
-      {
-        type: "files.watch",
-        serviceAccountId,
-        fileId,
-        resourceId: resourceId2,
-        url: "https://example2.com",
-      },
-    ];
-
-    // Sort by resourceId for consistent comparison
-    result.sort((a, b) => a.resourceId.localeCompare(b.resourceId));
-    expected.sort((a, b) => a.resourceId.localeCompare(b.resourceId));
-
-    expect(result).toEqual(expected);
-  });
-
-  it("can iterate over all channels associated with a serviceAccountId", async function () {
-    const serviceAccountId = "service_account_1";
-
-    // Create channels associated with the service account
-    const channelId1 = "channel_" + Date.now().toString();
-    const resourceId1 = "resource_" + Date.now().toString();
-    const channelId2 = "channel_" + (Date.now() + 1).toString();
-    const resourceId2 = "resource_" + (Date.now() + 1).toString();
-
-    await channel.store(channelId1, {
-      type: "changes.watch",
-      serviceAccountId,
-      resourceId: resourceId1,
-      url: "https://example1.com",
-    });
-    await channel.store(channelId2, {
-      type: "files.watch",
-      serviceAccountId,
-      fileId: "file_1",
-      resourceId: resourceId2,
-      url: "https://example2.com",
-    });
-
-    // Iterate over all channels associated with the service account
-    const result = [];
-    await channel.iterateByServiceAccount(serviceAccountId, (data) => {
-      result.push(data);
-    });
-
-    // Expected result
-    const expected = [
-      {
-        type: "changes.watch",
-        serviceAccountId,
-        resourceId: resourceId1,
-        url: "https://example1.com",
-      },
-      {
-        type: "files.watch",
-        serviceAccountId,
-        fileId: "file_1",
-        resourceId: resourceId2,
-        url: "https://example2.com",
-      },
-    ];
-
-    // Sort by resourceId for consistent comparison
-    result.sort((a, b) => a.resourceId.localeCompare(b.resourceId));
-    expected.sort((a, b) => a.resourceId.localeCompare(b.resourceId));
-
-    expect(result).toEqual(expected);
   });
 
   it("can list all channels globally", async function () {
@@ -322,53 +213,6 @@ describe("google drive database.channel", function () {
     // Ensure the channel is no longer associated with the file
     const fileChannels = await channel.listByFile(serviceAccountId, fileId);
     expect(fileChannels).not.toContain(channelId);
-  });
-
-  it("can iterate over all channels globally", async function () {
-    const channelId1 = "channel_" + Date.now().toString();
-    const resourceId1 = "resource_" + Date.now().toString();
-    const channelId2 = "channel_" + (Date.now() + 1).toString();
-    const resourceId2 = "resource_" + (Date.now() + 1).toString();
-
-    await channel.store(channelId1, {
-      type: "changes.watch",
-      serviceAccountId: "service_account_1",
-      resourceId: resourceId1,
-      url: "https://example1.com",
-    });
-    await channel.store(channelId2, {
-      type: "files.watch",
-      serviceAccountId: "service_account_2",
-      fileId: "file_1",
-      resourceId: resourceId2,
-      url: "https://example2.com",
-    });
-
-    const result = [];
-    await channel.iterate((data) => {
-      result.push(data);
-    });
-
-    result.sort((a, b) => a.serviceAccountId.localeCompare(b.serviceAccountId));
-    const expected = [
-      {
-        type: "changes.watch",
-        serviceAccountId: "service_account_1",
-        resourceId: resourceId1,
-        url: "https://example1.com",
-      },
-      {
-        type: "files.watch",
-        serviceAccountId: "service_account_2",
-        fileId: "file_1",
-        resourceId: resourceId2,
-        url: "https://example2.com",
-      },
-    ];
-    expected.sort((a, b) =>
-      a.serviceAccountId.localeCompare(b.serviceAccountId)
-    );
-    expect(result).toEqual(expected);
   });
 
   it("propagates client promise failures", async function () {

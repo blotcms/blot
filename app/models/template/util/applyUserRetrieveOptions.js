@@ -1,5 +1,5 @@
-const extend = require("helper/extend");
-const type = require("helper/type");
+const extend = require("../../../helper/extend");
+const type = require("../../../helper/type");
 const parseTemplate = require("../parseTemplate");
 
 // The parser is the source of truth for retrieve locals it can see in a view's

@@ -1,9 +1,9 @@
 describe("github resync", function () {
   const nock = require("nock");
-  const database = require("clients/github/database");
-  const resync = require("clients/github/resync");
-  const api = require("clients/github/api");
-  const hashes = require("clients/github/util/hashes");
+  const database = require("../database");
+  const resync = require("../resync");
+  const api = require("../api");
+  const hashes = require("../util/hashes");
 
   global.test.blog();
 
@@ -37,7 +37,7 @@ describe("github resync", function () {
   });
 
   it("refuses a site whose setup is unfinished or failed", async function () {
-    const storage = require("storage/folder");
+    const storage = require("../../../storage/folder");
     await storage.write(this.blog.id, "/a.md", "a");
     spyOn(api, "installationToken").and.returnValue(Promise.resolve("t"));
 
@@ -109,8 +109,8 @@ describe("github resync", function () {
     await database.drop(this.blog.id);
   });
   it("builds each changed file once it is in the folder", async function () {
-    const storage = require("storage/folder");
-    const blobSha = require("clients/github/util/blobSha");
+    const storage = require("../../../storage/folder");
+    const blobSha = require("../util/blobSha");
     const repoId = 1e6 + Math.floor(Math.random() * 1e9);
     const blogID = this.blog.id;
     spyOn(api, "installationToken").and.returnValue(Promise.resolve("t"));

@@ -1,8 +1,9 @@
-const Blog = require("models/blog");
+const Blog = require("../../../app/models/blog");
 const randomString = require("./randomString");
-const folder = require("storage/folder");
+const folder = require("../../../app/storage/folder");
 const { promisify } = require("util");
-const rebuild = require("sync/rebuild");
+const rebuild = require("../../../app/sync/rebuild");
+const sync = require("../../../app/sync");
 const checkEntry = require("./checkEntry");
 
 // Blog.create() reads the owning user's `blogs` array, appends the new id,
@@ -64,10 +65,15 @@ function attempt(context, attemptIndex, done) {
 
       if (context.remove === undefined) context.remove = context.blog.remove;
 
+      // Syncs just the file written, as a client's change would. It used to
+      // rebuild the whole folder, so a spec publishing n files built
+      // n(n+1)/2 of them and ran past Jasmine's timeout on a busy runner.
       if (context.publish === undefined)
         context.publish = async ({ path, content }) => {
-          await context.blog.write({ path, content });
-          await context.blog.rebuild();
+          await sync(context.blog.id, async (blogFolder) => {
+            await context.blog.write({ path, content });
+            await blogFolder.update(path);
+          });
         };
 
       done(null);

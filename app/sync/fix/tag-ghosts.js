@@ -1,7 +1,7 @@
-const Tags = require("models/tags");
-const Entry = require("models/entry");
-const client = require("models/client");
-const entryKey = require("models/entry/key").entry;
+const Tags = require("../../models/tags");
+const Entry = require("../../models/entry");
+const client = require("../../models/client");
+const entryKey = require("../../models/entry/key").entry;
 
 // Resolves when the commands queued on multi have run. They are sent as a
 // pipeline, not wrapped in MULTI/EXEC, as they always were: this used to pass

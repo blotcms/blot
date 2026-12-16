@@ -1,7 +1,7 @@
 const key = require("./key");
-const client = require("models/client");
+const client = require("../client");
 const { parse } = require("url");
-const urlNormalizer = require("helper/urlNormalizer");
+const urlNormalizer = require("../../helper/urlNormalizer");
 const { parseViewPatterns, resolveView } = require("./viewURLPatterns");
 
 /**

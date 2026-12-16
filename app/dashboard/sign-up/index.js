@@ -15,20 +15,20 @@ const ERRORS = {
 };
 
 const Express = require("express");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
-const config = require("config");
-const cardPayment = require("dashboard/account/util/cardPayment");
-const User = require("models/user");
-const authenticate = require("dashboard/log-in/authenticate");
-const Template = require("models/template");
+const { isRedisUnavailableError } = require("../../helper/redisUnavailable");
+const config = require("../../config");
+const cardPayment = require("../account/util/cardPayment");
+const User = require("../../models/user");
+const authenticate = require("../log-in/authenticate");
+const Template = require("../../models/template");
 const signupSteps = require("./steps");
-const plans = require("models/plans");
-const stripe = require("helper/stripe");
+const plans = require("../../models/plans");
+const stripe = require("../../helper/stripe");
 const currency = require("./currency");
 const {
   emailIsTooLong,
   passwordIsTooLong,
-} = require("models/user/auth-limits");
+} = require("../../models/user/auth-limits");
 const signup = Express.Router();
 
 signup.use(function (req, res, next) {
@@ -444,7 +444,7 @@ passwordForm.post(async function (req, res, next) {
 });
 
 // Redis unreachable: 503 rather than echoing the error in the form
-signup.use(require("helper/redisUnavailable").redisUnavailableHandler);
+signup.use(require("../../helper/redisUnavailable").redisUnavailableHandler);
 
 // A step that failed goes back to its form, which shows the message once
 // (sign-up/index.html, password.html, paid.html). PayPal's errors go to

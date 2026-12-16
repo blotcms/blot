@@ -1,7 +1,7 @@
 describe("wikilinks byFilename: which folder wins", function () {
-  const folder = require("storage/folder");
-  const Entry = require("models/entry");
-  const byFilename = require("build/plugins/wikilinks/byFilename");
+  const folder = require("../../../storage/folder");
+  const Entry = require("../../../models/entry");
+  const byFilename = require("../../plugins/wikilinks/byFilename");
 
   // Directories and what each lists, in the order given; a name ending in /
   // is a folder

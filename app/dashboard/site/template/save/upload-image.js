@@ -1,20 +1,20 @@
 const { basename } = require("path");
-const assets = require("storage/assets");
-const Template = require("models/template");
-const client = require("models/client");
-const templateKey = require("models/template/key");
-const clfdate = require("helper/clfdate");
+const assets = require("../../../../storage/assets");
+const Template = require("../../../../models/template");
+const client = require("../../../../models/client");
+const templateKey = require("../../../../models/template/key");
+const clfdate = require("../../../../helper/clfdate");
 const cleanupFiles = require("./cleanup-files");
 const { createFavicon } = require("./upload-favicon");
 const writeChangeToFolder = require("./writeChangeToFolder");
-const previewReload = require("helper/publishPreviewReload");
+const previewReload = require("../../../../helper/publishPreviewReload");
 const { isAjaxRequest } = require("./ajax-response");
 const {
   generate,
   regenerate,
   normalizeShape,
 } = require("../../../../build/thumbnail/template-image");
-const { normalizedCrop } = require("sandbox/jobs/crop");
+const { normalizedCrop } = require("../../../../sandbox/jobs/crop");
 
 const ASSETS = "_template_assets";
 const directory = (blog) => assets.path(blog.id, ASSETS);

@@ -1,5 +1,5 @@
-const client = require("models/client");
-const clfdate = require("helper/clfdate");
+const client = require("../models/client");
+const clfdate = require("../helper/clfdate");
 
 // How far along a blog's sync is, for the status pill on every site page and
 // in the Sites list. A small hash, replaced as the work moves on:

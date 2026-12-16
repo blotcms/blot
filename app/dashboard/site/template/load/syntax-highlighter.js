@@ -1,4 +1,4 @@
-const Themes = require("blog/static/syntax-highlighter");
+const Themes = require("../../../../blog/static/syntax-highlighter");
 const font = require("./util/font");
 
 module.exports = function (req, res, next) {

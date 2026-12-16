@@ -15,9 +15,9 @@
 // otherwise send an email every ten minutes they keep at it. The file's
 // build flag tells them.
 
-const config = require("config");
-const clfdate = require("helper/clfdate");
-const logContext = require("helper/logContext");
+const config = require("../config");
+const clfdate = require("../helper/clfdate");
+const logContext = require("../helper/logContext");
 
 const INTERVAL_MS = 10 * 60 * 1000;
 const REPEAT_MS = 24 * 60 * 60 * 1000;
@@ -70,7 +70,7 @@ function send() {
   if (config.preview) return;
   // Required here: helper/email requires models, which require this module's
   // callers
-  require("helper/email").SANDBOX_ALERT(null, {
+  require("../helper/email").SANDBOX_ALERT(null, {
     container: config.container,
     lines: lines.join("\n"),
   });
@@ -137,4 +137,4 @@ function reset() {
   lastSent = 0;
 }
 
-module.exports = { jobFailed, reset, REPORTED };
+module.exports = { jobFailed, reset };

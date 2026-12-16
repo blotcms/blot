@@ -1,5 +1,5 @@
-const config = require("config");
-const User = require("models/user");
+const config = require("../../app/config");
+const User = require("../../app/models/user");
 
 async function main(uid, paypalId) {
   if (!uid) {

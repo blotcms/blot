@@ -1,5 +1,5 @@
-const redis = require("models/client");
-const clfdate = require("helper/clfdate");
+const redis = require("../client");
+const clfdate = require("../../helper/clfdate");
 const entryKey = require("../entry/key").entry;
 
 // A deleted entry keeps its key for this long (models/entry/set.js) so a

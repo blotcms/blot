@@ -1,17 +1,17 @@
 const Express = require("express");
 const news = new Express.Router();
-const Email = require("helper/email");
-const parse = require("helper/bodyParser").urlencoded({ extended: false });
+const Email = require("../helper/email");
+const parse = require("../helper/bodyParser").urlencoded({ extended: false });
 const { v4: uuid } = require("uuid");
-const config = require("config");
-const client = require("models/client");
+const config = require("../config");
+const client = require("../models/client");
 const gitCommits = require("./tools/git-commits").middleware;
 const todo = require("./tools/todo");
 const newsletter = require("./newsletter");
 const listKey = newsletter.LIST;
 const moment = require("moment");
 const TTL = 60 * 60 * 24; // 1 day in seconds
-const astro = require("helper/astro");
+const astro = require("../helper/astro");
 const { sidebar } = require("./about");
 
 // calculate the date of the next newsletter
@@ -76,12 +76,6 @@ function confirmationKey(guid) {
   return "newsletter:confirm:" + guid;
 }
 
-// Links in cancellation emails sent before each subscriber had a token
-// lasted a day (TTL). Remove this once they have all expired.
-function cancellationKey(guid) {
-  return "newsletter:cancel:" + guid;
-}
-
 // Anyone can ask us to email any address from these forms, so each
 // address gets at most one email of each kind per EMAIL_COOLDOWN seconds.
 // A throttled request looks the same as a sent one.
@@ -136,10 +130,7 @@ news.post("/cancel", parse, async function (req, res, next) {
 });
 
 async function emailForCancelLink(guid) {
-  return (
-    (await newsletter.emailFor(guid)) ||
-    (await client.get(cancellationKey(guid)))
-  );
+  return newsletter.emailFor(guid);
 }
 
 // Opening the link only asks: mail scanners follow links in emails, and
@@ -167,7 +158,6 @@ news.post("/cancel/:guid", parse, async function (req, res, next) {
     }
 
     const removed = await newsletter.unsubscribe(email);
-    await client.del(cancellationKey(guid));
 
     if (removed) {
       // Not awaited: the email function logs a failed send

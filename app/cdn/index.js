@@ -1,21 +1,21 @@
-const config = require("config");
-const cdnURL = require("documentation/tools/cdn-url-helper");
+const config = require("../config");
+const cdnURL = require("../documentation/tools/cdn-url-helper");
 const express = require("express");
 const fs = require("fs");
 const cdn = new express.Router();
 const mime = require("mime-types");
 
-const client = require("models/client");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
-const key = require("models/template/key");
-const assets = require("storage/assets");
-const folder = require("storage/folder");
-const sendObject = require("storage/sendObject");
-const publishZip = require("templates/demo/publishZip");
+const client = require("../models/client");
+const { isRedisUnavailableError } = require("../helper/redisUnavailable");
+const key = require("../models/template/key");
+const assets = require("../storage/assets");
+const folder = require("../storage/folder");
+const sendObject = require("../storage/sendObject");
+const publishZip = require("../templates/demo/publishZip");
 const {
   getStat,
   PENDING_VERSION,
-} = require("blog/render/replaceFolderLinks/folderFile");
+} = require("../blog/render/replaceFolderLinks/folderFile");
 
 const GLOBAL_STATIC_FILES = config.blot_directory + "/app/blog/static";
 

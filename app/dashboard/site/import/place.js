@@ -1,13 +1,13 @@
 const crypto = require("crypto");
 const fs = require("fs-extra");
 const { join, relative, sep, posix } = require("path");
-const client = require("models/client");
-const Entry = require("models/entry");
-const folder = require("storage/folder");
-const blogFolder = require("clients/folder");
-const sync = require("sync");
-const urlNormalizer = require("helper/urlNormalizer");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const client = require("../../../models/client");
+const Entry = require("../../../models/entry");
+const folder = require("../../../storage/folder");
+const blogFolder = require("../../../clients/folder");
+const sync = require("../../../sync");
+const urlNormalizer = require("../../../helper/urlNormalizer");
+const shouldIgnoreFile = require("../../../clients/util/shouldIgnoreFile");
 const lifecycle = require("./lifecycle");
 const destinations = require("./destination");
 
@@ -690,7 +690,6 @@ module.exports = {
   readConflicts,
   readSkipped,
   manifest,
-  survey,
   PlaceError,
   MARKER,
 };

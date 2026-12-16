@@ -1,8 +1,8 @@
-const blogScheme = require("models/blog/scheme");
-const pluginList = require("build/plugins").list;
+const blogScheme = require("../../models/blog/scheme");
+const pluginList = require("../../build/plugins").list;
 const { pluginsOnFlagsPage } = require("./load/plugins");
-const blogDefaults = require("models/blog/defaults");
-const cdnSpike = require("helper/cdnSpike");
+const blogDefaults = require("../../models/blog/defaults");
+const cdnSpike = require("../../helper/cdnSpike");
 
 const flagKeys = Object.keys(blogScheme.TYPE.flags || {});
 const defaultFlags = blogDefaults.flags || {};

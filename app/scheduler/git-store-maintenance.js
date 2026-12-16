@@ -8,8 +8,8 @@
 // It does nothing unless there is a storage bucket. The scheduler runs it in
 // one process (lock.cron). Emails the admin once, with every finding, only if
 // something was found.
-const config = require("config");
-const clfdate = require("helper/clfdate");
+const config = require("../config");
+const clfdate = require("../helper/clfdate");
 
 const NAME = "git-store-maintenance";
 
@@ -18,7 +18,7 @@ async function run(options = {}) {
   if (!(config.storage && config.storage.bucket))
     return { skipped: true, sent: false };
 
-  const maintenance = require("clients/git/served/maintenance");
+  const maintenance = require("../clients/git/served/maintenance");
 
   if (!maintenance.configured()) return { skipped: true, sent: false };
 
@@ -98,7 +98,7 @@ function view(report) {
 
 // What the scheduler calls when the job fires (a property, so specs can spy)
 async function job() {
-  const email = require("helper/email");
+  const email = require("../helper/email");
 
   const { sent, skipped } = await module.exports.run({
     sendEmail: (locals) => email.GIT_STORE_ALERT(null, locals),

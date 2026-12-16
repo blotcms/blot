@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../config");
 const fs = require("fs-extra");
 const crypto = require("crypto");
 const { pipeline, Transform } = require("stream");
@@ -743,7 +743,6 @@ module.exports = {
   get,
   open,
   listEntries,
-  listScopePrefixes,
   listScope,
   remove,
   removePrefix,

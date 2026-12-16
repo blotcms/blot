@@ -1,8 +1,8 @@
-const urlNormalizer = require("helper/urlNormalizer");
+const urlNormalizer = require("../../../helper/urlNormalizer");
 
 async function byURL(blogID, href) {
   const normalizedHref = urlNormalizer(href);
-  const { getByUrl } = require("models/entry");
+  const { getByUrl } = require("../../../models/entry");
   let entry;
 
   // A failed lookup is the same as no entry

@@ -1,7 +1,7 @@
 const path = require("path");
-const storage = require("storage/folder"); // reads only
-const blogFolder = require("clients/folder");
-const establishSyncLock = require("sync/establishSyncLock");
+const storage = require("../../../storage/folder"); // reads only
+const blogFolder = require("../../../clients/folder");
+const establishSyncLock = require("../../../sync/establishSyncLock");
 const folderMiddleware = require("./index");
 
 const isAbsolutePathAttempt = (inputPath = "") => {

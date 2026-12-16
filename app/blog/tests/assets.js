@@ -1,10 +1,10 @@
 require("../../cdn");
 
 describe("asset middleware", function () {
-  const config = require("config");
+  const config = require("../../config");
   const fs = require("fs-extra");
-  const assets = require("storage/assets");
-  const folder = require("storage/folder");
+  const assets = require("../../storage/assets");
+  const folder = require("../../storage/folder");
 
   require("./util/setup")();
 
@@ -121,7 +121,9 @@ describe("asset middleware", function () {
       for (const path of ["/Big Fête.pdf", "/Videos/clip.MP4"]) {
         const res = await writeAndGet(this, path, big);
         const stat = await folder.stat(this.blog.id, path);
-        const version = require("helper/contentVersion").fromFolderStat(stat);
+        const version = require("../../helper/contentVersion").fromFolderStat(
+          stat
+        );
         const encoded = path.split("/").map(encodeURIComponent).join("/");
 
         expect(res.status).toEqual(302);
@@ -438,7 +440,9 @@ describe("asset middleware", function () {
       const res = await this.get(file.path);
       expect(res.headers.get("content-type")).toContain(file.type);
     }
-  });
+    // Seven syncs, and the sandbox's image conversion of the fake .webp
+    // alone has taken 5 s on a busy runner
+  }, 20000);
 
   it("resolves a relative link to a local file even when the post's URL differs from its folder location", async function () {
     await this.template({ "entry.html": "{{{entry.html}}}" });

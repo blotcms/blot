@@ -4,7 +4,7 @@ const overdueSince = require("./overdueSince");
 const providerCheck = require("./providerCheck");
 const getById = require("./getById");
 const key = require("./key");
-const client = require("models/client");
+const client = require("../client");
 const deletionWarning = require("./deletionWarning");
 
 // True when Stripe reports the subscription's collection is paused (e.g. an
@@ -216,7 +216,7 @@ async function confirmRemoval(uid) {
 async function deleteAccount(user) {
   // Required here rather than at the top: the dashboard module loads
   // models/user, which this file must not depend on at load time.
-  const Delete = require("dashboard/account/delete");
+  const Delete = require("../../dashboard/account/delete");
 
   // deleteSubscription calls ensureIssueDeletionRefund, which returns at
   // once when this flag is set
@@ -238,7 +238,7 @@ async function deleteAccount(user) {
   // The account is gone, so the email takes the address from the user object
   // rather than a uid. A failed send is logged and doesn't undo the removal.
   try {
-    await require("helper/email").ACCOUNT_REMOVED("", user);
+    await require("../../helper/email").ACCOUNT_REMOVED("", user);
   } catch (err) {
     console.log(
       "Could not email",

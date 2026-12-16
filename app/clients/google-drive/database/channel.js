@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../../../models/client");
 
 const PREFIX = require("./prefix");
 
@@ -101,63 +101,6 @@ const channel = {
   async listByFile(serviceAccountId, fileId) {
     const fileKey = this._fileKey(serviceAccountId, fileId);
     return await client.sMembers(fileKey);
-  },
-
-  // Iterate over all channels globally
-  async iterate(visit) {
-    const globalSetKey = this._globalSetKey();
-    let cursor = "0";
-    do {
-      const { cursor: nextCursor, members: channelIds } = await client.sScan(
-        globalSetKey,
-        cursor
-      );
-      for (const channelId of channelIds) {
-        const data = await this.get(channelId);
-        if (data && Object.keys(data).length) {
-          await visit(data);
-        }
-      }
-      cursor = nextCursor;
-    } while (cursor !== "0");
-  },
-
-  // Iterate over all channels associated with a serviceAccountId
-  async iterateByServiceAccount(serviceAccountId, visit) {
-    const serviceAccountKey = this._serviceAccountKey(serviceAccountId);
-    let cursor = "0";
-    do {
-      const { cursor: nextCursor, members: channelIds } = await client.sScan(
-        serviceAccountKey,
-        cursor
-      );
-      for (const channelId of channelIds) {
-        const data = await this.get(channelId);
-        if (data && Object.keys(data).length) {
-          await visit(data);
-        }
-      }
-      cursor = nextCursor;
-    } while (cursor !== "0");
-  },
-
-  // Iterate over all channels associated with a serviceAccountId and fileId
-  async iterateByFile(serviceAccountId, fileId, visit) {
-    const fileKey = this._fileKey(serviceAccountId, fileId);
-    let cursor = "0";
-    do {
-      const { cursor: nextCursor, members: channelIds } = await client.sScan(
-        fileKey,
-        cursor
-      );
-      for (const channelId of channelIds) {
-        const data = await this.get(channelId);
-        if (data && Object.keys(data).length) {
-          await visit(data);
-        }
-      }
-      cursor = nextCursor;
-    } while (cursor !== "0");
   },
 };
 

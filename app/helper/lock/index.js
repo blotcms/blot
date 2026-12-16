@@ -1,7 +1,7 @@
-const client = require("models/client");
+const client = require("../../models/client");
 const { randomUUID } = require("crypto");
 const scheduler = require("node-schedule");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../clfdate");
 
 // Redis-based coordination primitives for running any number of identical
 // processes. Keys passed in are used verbatim (callers namespace them), except
@@ -355,7 +355,7 @@ const registry = new Map();
 
 function isDraining() {
   // Lazy: helper/drain requires sync/lock, which must not load with this file
-  return require("helper/drain").isDraining();
+  return require("../drain").isDraining();
 }
 
 function inProgressMember(name, fireDate, scope) {

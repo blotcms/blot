@@ -10,7 +10,7 @@ const checkTotp = require("./checkTotp");
 const rateLimitTotp = require("./rateLimitTotp");
 const pendingTotp = require("./pendingTotp");
 const errorHandler = require("./errorHandler");
-const { redisUnavailableHandler } = require("helper/redisUnavailable");
+const { redisUnavailableHandler } = require("../../helper/redisUnavailable");
 const redirect = require("./redirect");
 
 const form = new Express.Router();
@@ -19,10 +19,6 @@ const form = new Express.Router();
 // E.g. please log in to access the Services page
 const DASHBOARD_PAGE_DESCRIPTION = {
   "/questions/ask": "ask a question",
-  "/settings/urls/redirects": "set up redirects on your dashboard",
-  "/settings/404s": "view 404s on your dashboard",
-  "/settings/permalinks": "set the link format on your dashboard",
-  "/settings/links": "edit the links on your dashboard",
   "/sites/default/settings/redirects": "set up redirects on your dashboard",
   "/sites/default/settings/redirects/404s": "view 404s on your dashboard",
   "/sites/default/settings/links": "edit the links on your dashboard",

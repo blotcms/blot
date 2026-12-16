@@ -1,4 +1,4 @@
-const markdownToHTML = require("dashboard/site/import/helper/markdown_to_html");
+const markdownToHTML = require("../../helper/markdown_to_html");
 
 // Write.as and every WriteFreely instance export the same JSON (the export
 // page's "User + Blogs + Posts" row, from compileFullExport in WriteFreely's

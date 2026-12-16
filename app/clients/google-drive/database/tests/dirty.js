@@ -1,6 +1,6 @@
 describe("google drive dirty directories", function () {
-  const client = require("models/client");
-  const dirty = require("clients/google-drive/database/dirty");
+  const client = require("../../../../models/client");
+  const dirty = require("../dirty");
 
   const BLOG = "blog_dirty_test";
 

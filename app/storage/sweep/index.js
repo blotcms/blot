@@ -1,9 +1,9 @@
-const clfdate = require("helper/clfdate");
-const lock = require("helper/lock");
-const bunnyStorage = require("helper/bunnyStorage");
-const client = require("models/client");
-const Blog = require("models/blog");
-const blogKey = require("models/blog/key");
+const clfdate = require("../../helper/clfdate");
+const lock = require("../../helper/lock");
+const bunnyStorage = require("../../helper/bunnyStorage");
+const client = require("../../models/client");
+const Blog = require("../../models/blog");
+const blogKey = require("../../models/blog/key");
 const permaCache = require("./permaCache");
 const generated = require("./generated");
 const bucket = require("./s3");
@@ -541,9 +541,7 @@ module.exports = {
   start,
   STATE,
   LEASE,
-  GENERATED,
   FAILED,
   FULL_AFTER,
-  START_WINDOW,
   SECOND_PASS_DELAY,
 };

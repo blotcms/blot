@@ -1,5 +1,5 @@
-const guard = require("storage/folder/guard");
-const storage = require("storage/folder");
+const guard = require("../../storage/folder/guard");
+const storage = require("../../storage/folder");
 const commitChanges = require("./commit");
 
 // Commits the removal of a file Blot removes from the site's folder in its

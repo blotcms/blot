@@ -71,6 +71,12 @@ function legacyRules(css) {
   return rules.join("");
 }
 
+// A display equation wider than the page scrolls on its own instead of
+// pushing the page sideways. The padding keeps tall glyphs and descenders
+// inside the box, so overflow-y: hidden doesn't clip them.
+const DISPLAY_OVERFLOW =
+  ".katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}";
+
 function build() {
   const css = fs.readFileSync(
     require.resolve("katex/dist/katex.min.css"),
@@ -80,7 +86,10 @@ function build() {
   if (!legacy) throw new Error("No renamed KaTeX classes found");
 
   for (const [file, fonts, perLine] of OUTPUTS) {
-    let out = (css.trim() + legacy).replace(/url\(fonts\//g, "url(" + fonts);
+    let out = (css.trim() + legacy + DISPLAY_OVERFLOW).replace(
+      /url\(fonts\//g,
+      "url(" + fonts
+    );
     if (perLine) out = out.replace(/\}/g, "}\n");
     fs.writeFileSync(path.join(ROOT, file), out);
   }
@@ -88,4 +97,4 @@ function build() {
 
 if (require.main === module) build();
 
-module.exports = { build, legacyRules, RENAMED };
+module.exports = { build, legacyRules, RENAMED, DISPLAY_OVERFLOW };

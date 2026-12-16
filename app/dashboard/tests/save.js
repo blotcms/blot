@@ -1,5 +1,5 @@
 describe("dashboard site settings save", function () {
-  const Blog = require("models/blog");
+  const Blog = require("../../models/blog");
 
   global.test.site({ login: true });
 
@@ -40,8 +40,8 @@ describe("dashboard site settings save", function () {
   // The resave is queued in Redis (sync/pendingRebuilds), so a deploy which
   // kills the process running it doesn't leave the blog half saved
   it("queues a resave of every entry when the link format changes", async function () {
-    const pendingRebuilds = require("sync/pendingRebuilds");
-    const linkFormat = require("dashboard/site/link-format");
+    const pendingRebuilds = require("../../sync/pendingRebuilds");
+    const linkFormat = require("../site/link-format");
 
     spyOn(pendingRebuilds, "request").and.returnValue(Promise.resolve());
 

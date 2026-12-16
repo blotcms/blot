@@ -8,7 +8,7 @@
 // figure isn't growing or would take more than a year to reach its limit.
 // Readings in bytes survive a resize of the volume, which percentages don't.
 // A different `scope` (the Redis host's name) starts the history afresh.
-const prettySize = require("helper/prettySize");
+const prettySize = require("../../helper/prettySize");
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;

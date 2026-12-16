@@ -25,8 +25,8 @@
 // Dry run by default. Pass --apply to write.
 // Usage: node scripts/stripe/backfill-subscriptions.js [--apply] [--from uid]
 
-const User = require("models/user");
-const stripe = require("helper/stripe");
+const User = require("../../app/models/user");
+const stripe = require("../../app/helper/stripe");
 
 // Stripe allows 100 requests a second in live mode; stay well under it so
 // the dashboard and webhooks keep their share.

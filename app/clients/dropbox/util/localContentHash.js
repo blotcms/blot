@@ -1,4 +1,4 @@
-const storage = require("storage/folder");
+const storage = require("../../../storage/folder");
 const hashes = require("./hashes");
 
 // The hash of a file in the blog's folder, in the form of Dropbox's

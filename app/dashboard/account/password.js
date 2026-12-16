@@ -1,10 +1,10 @@
 const Express = require("express");
 const Password = new Express.Router();
-const User = require("models/user");
-const regenerateSession = require("dashboard/util/regenerate-session");
+const User = require("../../models/user");
+const regenerateSession = require("../util/regenerate-session");
 const checkPassword = require("./util/checkPassword");
 const passwordLimit = require("./util/passwordLimit");
-const { passwordIsTooLong } = require("models/user/auth-limits");
+const { passwordIsTooLong } = require("../../models/user/auth-limits");
 
 Password.route("/")
 

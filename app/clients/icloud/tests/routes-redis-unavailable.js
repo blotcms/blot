@@ -4,12 +4,12 @@ describe("iCloud macserver routes when Redis is unavailable", function () {
   // route which could not update the database answers with an error AND
   // leaves the blog folder looking unchanged, otherwise the retry finds the
   // change already on disk and does nothing.
-  const folder = require("storage/folder");
-  const Entry = require("models/entry");
-  const Blog = require("models/blog");
+  const folder = require("../../../storage/folder");
+  const Entry = require("../../../models/entry");
+  const Blog = require("../../../models/blog");
   const database = require("../database");
   const { SimpleError } = require("redis");
-  const buildQueue = require("sync/buildQueue");
+  const buildQueue = require("../../../sync/buildQueue");
   const upload = require("../routes/site/upload");
   const remove = require("../routes/site/delete");
   const mkdir = require("../routes/site/mkdir");

@@ -6,7 +6,7 @@ const {
   CLIP_PATHS,
   normalizeShape,
   applyShape,
-} = require("sandbox/jobs/image-mask");
+} = require("../../../sandbox/jobs/image-mask");
 
 describe("profile photo shapes", function () {
   it("defaults to square and rejects unknown shapes", function () {

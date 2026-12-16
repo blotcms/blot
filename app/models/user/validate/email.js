@@ -1,4 +1,4 @@
-const ensure = require("helper/ensure");
+const ensure = require("../../../helper/ensure");
 const getByEmail = require("../getByEmail");
 const { emailIsTooLong } = require("../auth-limits");
 

@@ -1,7 +1,7 @@
 // A closed account logs in until Blot deletes it, but may only restart,
 // export or delete: everything else stays locked
 describe("dashboard closed account", function () {
-  const closedAccount = require("dashboard/util/closed-account");
+  const closedAccount = require("../closed-account");
   const DAY = 24 * 60 * 60 * 1000;
 
   function req(url) {

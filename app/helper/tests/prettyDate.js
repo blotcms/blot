@@ -1,5 +1,5 @@
 describe("prettyDate", function () {
-  const prettyDate = require("helper/prettyDate");
+  const prettyDate = require("../prettyDate");
 
   it("formats a date object", function () {
     const date = new Date(2023, 0, 15);

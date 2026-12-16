@@ -79,7 +79,7 @@ describe("zoom plugin", function () {
   });
 
   it("gives new blogs no zoom setting of their own", () => {
-    const { defaultList } = require("build/plugins");
+    const { defaultList } = require("..");
     expect(defaultList.zoom).toBeUndefined();
   });
 

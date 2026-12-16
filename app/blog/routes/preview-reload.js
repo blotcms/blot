@@ -1,6 +1,6 @@
-const previewReload = require("helper/publishPreviewReload");
+const previewReload = require("../../helper/publishPreviewReload");
 
-const sse = require("helper/sse")({
+const sse = require("../../helper/sse")({
   channel: (req) => previewReload.channel(req.blog.id),
 });
 

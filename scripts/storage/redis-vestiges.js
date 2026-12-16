@@ -71,9 +71,6 @@
 //                    set is not touched, its ID is printed for review
 //   all              every subcommand above in turn
 //
-// The keys of removed features are not here: run remove-ignored-files.js on
-// its own, it paces itself and handles the folder lock.
-//
 // --only <x> narrows a subcommand to one blog ID, account ID, share ID, hash
 // or domain: the part of the key pattern which would be a * (for tests, and
 // for trying a run on one blog).
@@ -83,14 +80,14 @@
 // high; deleting is idempotent. Writes go in multi()s of a few hundred
 // commands.
 
-const config = require("config");
-const client = require("models/client");
-const Blog = require("models/blog");
-const entryKey = require("models/entry/key");
-const templateKey = require("models/template/key");
-const userKey = require("models/user/key");
-const folderLock = require("sync/lock");
-const { expiryOf } = require("scheduler/check-ssl-certificates");
+const config = require("../../app/config");
+const client = require("../../app/models/client");
+const Blog = require("../../app/models/blog");
+const entryKey = require("../../app/models/entry/key");
+const templateKey = require("../../app/models/template/key");
+const userKey = require("../../app/models/user/key");
+const folderLock = require("../../app/sync/lock");
+const { expiryOf } = require("../../app/scheduler/check-ssl-certificates");
 
 const SCAN_COUNT = 100;
 const PAGE_PAUSE_MS = 5;

@@ -1,6 +1,6 @@
 const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
 const { RedisStore } = require("rate-limit-redis");
-const createRedisClient = require("models/redis");
+const createRedisClient = require("../../models/redis");
 const pendingTotp = require("./pendingTotp");
 const LogInError = require("./logInError");
 

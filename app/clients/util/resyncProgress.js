@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../storage/folder");
 const statusPath = require("./statusPath");
 
 // The number of files (not directories) in a folder of the blog. Rejects if

@@ -4,7 +4,7 @@ const MAX_POST_REQUEST_SIZE = "5mb";
 
 // helper/bodyParser keeps req.body as {} when a request has no form body
 // (body-parser 2 leaves it undefined) and the handlers read req.body.x
-module.exports = require("helper/bodyParser").urlencoded({
+module.exports = require("../../helper/bodyParser").urlencoded({
   extended: false,
   limit: MAX_POST_REQUEST_SIZE,
 });

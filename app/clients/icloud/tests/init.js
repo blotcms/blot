@@ -4,21 +4,21 @@
 // sends.
 describe("icloud init validateAllBlogs", function () {
   const paths = {
-    blog: require.resolve("models/blog"),
-    entries: require.resolve("models/entries"),
+    blog: require.resolve("../../../models/blog"),
+    entries: require.resolve("../../../models/entries"),
     database: require.resolve("../database"),
     fromiCloud: require.resolve("../sync/fromiCloud"),
-    lock: require.resolve("sync/establishSyncLock"),
-    folderLock: require.resolve("sync/lock"),
-    fix: require.resolve("sync/fix"),
-    email: require.resolve("helper/email"),
+    lock: require.resolve("../../../sync/establishSyncLock"),
+    folderLock: require.resolve("../../../sync/lock"),
+    fix: require.resolve("../../../sync/fix"),
+    email: require.resolve("../../../helper/email"),
     getHealth: require.resolve("../getHealth"),
-    redis: require.resolve("models/client"),
+    redis: require.resolve("../../../models/client"),
     validateBlog: require.resolve("../sync/validateBlog"),
     init: require.resolve("../init"),
     macServerDown: require.resolve("../util/macServerDown"),
-    lockHelper: require.resolve("helper/lock"),
-    scheduleExclusive: require.resolve("clients/util/scheduleExclusive"),
+    lockHelper: require.resolve("../../../helper/lock"),
+    scheduleExclusive: require.resolve("../../util/scheduleExclusive"),
   };
   const originals = {};
   const HOUR = 60 * 60 * 1000;
@@ -141,7 +141,7 @@ describe("icloud init validateAllBlogs", function () {
       return behavior.fixReport || {};
     });
     stub("getHealth", async function (blogID) {
-      const health = require("clients/health");
+      const health = require("../../health");
       const { resolveIssue } = require("../error");
       let result = behaviors[blogID].health;
       healthReads[blogID] = (healthReads[blogID] || 0) + 1;
@@ -534,7 +534,7 @@ describe("icloud init validateAllBlogs", function () {
   });
 
   describe("what the user is free to do", function () {
-    const health = require("clients/health");
+    const health = require("../../health");
 
     it("skips and never reports a blog whose folder was deleted or storage is full, even with a stuck lock", async function () {
       const { init, sentEmails, calls } = setup({

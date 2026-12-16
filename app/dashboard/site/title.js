@@ -1,6 +1,6 @@
 const express = require("express");
 
-const updateBlog = require("dashboard/util/update-blog");
+const updateBlog = require("../util/update-blog");
 const title = express.Router();
 
 // The Title page, linked from the summary card on the site's page. A save

@@ -7,10 +7,10 @@ describe("icloud toiCloud empty files and placeholders", function () {
     remoteDelete: require.resolve("../util/remoteDelete"),
     localReaddir: require.resolve("../util/localReaddir"),
     remoteReaddir: require.resolve("../util/remoteReaddir"),
-    folder: require.resolve("storage/folder"),
-    resyncProgress: require.resolve("clients/util/resyncProgress"),
+    folder: require.resolve("../../../../storage/folder"),
+    resyncProgress: require.resolve("../../../util/resyncProgress"),
   };
-  const { createProgress } = require("clients/util/resyncProgress");
+  const { createProgress } = require("../../../util/resyncProgress");
   const originals = new Map();
   let uploads;
   let messages;

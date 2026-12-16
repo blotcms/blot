@@ -1,5 +1,5 @@
 const comparePaths = require("./util/comparePaths");
-const folder = require("storage/folder");
+const folder = require("../../../storage/folder");
 const { join, dirname, basename } = require("path");
 const database = require("../database");
 const { forgetFolder } = require("../forget");
@@ -16,14 +16,14 @@ const { markBuilt } = require("../util/fetchDoc");
 const hashes = require("../util/hashes");
 const createDriveClient = require("../serviceAccount/createDriveClient");
 const CheckWeCanContinue = require("../util/checkWeCanContinue");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
-const modifiedSince = require("clients/util/modifiedSince");
-const localDescendants = require("clients/util/localDescendants");
-const statusPath = require("clients/util/statusPath");
+const shouldIgnoreFile = require("../../util/shouldIgnoreFile");
+const modifiedSince = require("../../util/modifiedSince");
+const localDescendants = require("../../util/localDescendants");
+const statusPath = require("../../util/statusPath");
 const {
   countLocalFiles,
   createProgress,
-} = require("clients/util/resyncProgress");
+} = require("../../util/resyncProgress");
 
 const driveReaddir = require("./util/driveReaddir");
 const localReaddir = require("./util/localReaddir");

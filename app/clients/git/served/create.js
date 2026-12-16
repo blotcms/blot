@@ -36,10 +36,10 @@ const fs = require("fs-extra");
 const path = require("path");
 // Called through the module, so a spec can make one command fail
 const childProcess = require("child_process");
-const config = require("config");
-const clfdate = require("helper/clfdate");
-const storage = require("storage/folder");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const config = require("../../../config");
+const clfdate = require("../../../helper/clfdate");
+const storage = require("../../../storage/folder");
+const shouldIgnoreFile = require("../../util/shouldIgnoreFile");
 const limiter = require("../limiter");
 const importRepo = require("../store/import");
 const { SETUP_TOUCH_MS } = require("../store/leftovers");
@@ -434,4 +434,3 @@ async function create(blog, folder, { beforeSave } = {}) {
 
 module.exports = create;
 module.exports.assertEmpty = assertEmpty;
-module.exports._quote = quote;

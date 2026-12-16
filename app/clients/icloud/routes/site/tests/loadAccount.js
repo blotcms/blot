@@ -1,6 +1,6 @@
 const loadAccountPath = require.resolve("../middleware/loadAccount");
 const databasePath = require.resolve("../../../database");
-const blogPath = require.resolve("models/blog");
+const blogPath = require.resolve("../../../../../models/blog");
 
 describe("icloud loadAccount middleware", function () {
   const originals = new Map();

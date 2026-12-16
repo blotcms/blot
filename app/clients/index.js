@@ -1,6 +1,6 @@
 let client;
-const config = require("config");
-const ensure = require("helper/ensure");
+const config = require("../config");
+const ensure = require("../helper/ensure");
 const names = require("./names");
 
 // Register new clients here

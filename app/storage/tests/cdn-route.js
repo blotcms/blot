@@ -4,15 +4,15 @@ describe("cdn serving a blog's assets", function () {
   const Express = require("express");
   const http = require("http");
   const fetch = require("node-fetch");
-  const assets = require("storage/assets");
-  const config = require("config");
-  const s3 = require("storage/s3");
+  const assets = require("../assets");
+  const config = require("../../config");
+  const s3 = require("../s3");
   const { PutObjectCommand } = require("@aws-sdk/client-s3");
   let server, origin;
 
   beforeEach(function (done) {
     const app = Express();
-    app.use(require("cdn"));
+    app.use(require("../../cdn"));
     server = app.listen(0, function () {
       origin = "http://127.0.0.1:" + server.address().port;
       done();

@@ -1,4 +1,4 @@
-const blogScheme = require("models/blog/scheme");
+const blogScheme = require("../../../models/blog/scheme");
 
 const flagKeys = Object.keys(blogScheme.TYPE.flags || {});
 

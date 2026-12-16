@@ -2,14 +2,14 @@ describe("updateCdnManifest folder files", function () {
   require("./setup")({ createTemplate: true });
 
   const crypto = require("crypto");
-  const client = require("models/client");
-  const Blog = require("models/blog");
+  const client = require("../../client");
+  const Blog = require("../../blog");
   const Template = require("../index");
   const key = require("../key");
   const updateCdnManifest = require("../util/updateCdnManifest");
-  const rebuildDependents = require("sync/update/rebuildDependents");
-  const renderView = require("blog/render/view");
-  const config = require("config");
+  const rebuildDependents = require("../../../sync/update/rebuildDependents");
+  const renderView = require("../../../blog/render/view");
+  const config = require("../../../config");
 
   const getMetadata = Template.getMetadata;
   const dropTemplate = Template.drop;
@@ -524,7 +524,9 @@ describe("updateCdnManifest folder files", function () {
 
   describe("when a file in the blog's folder changes", function () {
     const regenerateTemplateManifests = (blogID, log) =>
-      require("sync/update/regenerateTemplateManifests")(blogID, { log });
+      require("../../../sync/update/regenerateTemplateManifests")(blogID, {
+        log,
+      });
     const pending = (blogID) =>
       client.sMembers(key.templateManifestsPending(blogID));
 

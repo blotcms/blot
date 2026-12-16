@@ -1,7 +1,7 @@
 describe("template", function () {
   require("./setup")();
 
-  const config = require("config");
+  const config = require("../../../config");
   const generateCdnUrl = require("../util/generateCdnUrl");
 
   it("generates a CDN URL for a simple view", function () {

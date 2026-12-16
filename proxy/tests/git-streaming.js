@@ -2,7 +2,7 @@ const fs = require("fs");
 const http = require("http");
 const path = require("path");
 const mustache = require("mustache");
-const config = require("config");
+const config = require("../../app/config");
 const setup = require("./util/setup");
 const { container } = require("../build/locals");
 

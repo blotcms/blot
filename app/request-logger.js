@@ -1,7 +1,7 @@
-const clfdate = require("helper/clfdate");
+const clfdate = require("./helper/clfdate");
 const { performance } = require("perf_hooks");
-const config = require("config");
-const logContext = require("helper/logContext");
+const config = require("./config");
+const logContext = require("./helper/logContext");
 
 const DEVELOPMENT = config.environment === "development";
 // A response this slow (in seconds), or a 5xx, prints its steps

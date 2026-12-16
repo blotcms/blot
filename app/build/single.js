@@ -2,12 +2,12 @@ const debug = require("debug")("blot:build:single");
 const Metadata = require("./metadata");
 const Dependencies = require("./dependencies");
 const Plugins = require("./plugins").convert;
-const ensure = require("helper/ensure");
+const ensure = require("../helper/ensure");
 const enabledConverters = require("./converters/enabled");
 const cheerio = require("cheerio");
 const wikilinks = require("./plugins/wikilinks");
 const bakeHTML = require("./plugins/folderAssets").bakeHTML;
-const metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
+const metadataCaseInsensitive = require("../helper/metadataCaseInsensitive");
 const isCameraDefault = require("./converters/img/markdown").isCameraDefault;
 
 // Resolves to [html, metadata, stat, dependencies, extras].

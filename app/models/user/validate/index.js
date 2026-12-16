@@ -1,7 +1,7 @@
-const ensure = require("helper/ensure");
+const ensure = require("../../../helper/ensure");
 
 const MODEL = require("../model");
-const toStored = require("helper/stripe").toStored;
+const toStored = require("../../../helper/stripe").toStored;
 
 const validators = {
   email: require("./email"),
@@ -49,6 +49,8 @@ module.exports = async function validate(user, updates) {
   // their next save, rather than through a backfill
   if (user.paymentMethodsSyncedAt === undefined)
     user.paymentMethodsSyncedAt = 0;
+
+  if (user.paypalPrevious === undefined) user.paypalPrevious = [];
 
   // Check user properties are correct type
   ensure(user, MODEL, true);

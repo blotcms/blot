@@ -1,6 +1,6 @@
 describe("built-in templates", function () {
-  const Template = require("models/template");
-  const templates = require("templates");
+  const Template = require("../../models/template");
+  const templates = require("..");
   const fs = require("fs-extra");
 
   // Template names are the folders of app/templates/source

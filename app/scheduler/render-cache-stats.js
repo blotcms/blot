@@ -1,6 +1,6 @@
-const clfdate = require("helper/clfdate");
-const heapStats = require("helper/heapStats");
-const heapEstimate = require("models/cache/heapEstimate");
+const clfdate = require("../helper/clfdate");
+const heapStats = require("../helper/heapStats");
+const heapEstimate = require("../models/cache/heapEstimate");
 
 // Counts garbage collections from boot, since setup requires this module then
 heapStats.start();
@@ -12,15 +12,15 @@ heapStats.start();
 // Not every cache has every counter: Mustache's template cache is read by
 // Mustache, not through fetchCached, so only its evictions are counted.
 const caches = [
-  require("blog/render/main")._stats,
-  require("models/template/fullViewCache")._stats,
-  require("models/entries/cachedPage")._stats,
-  require("blog/render/retrieve/archives")._stats,
-  require("models/tags/cachedList")._stats,
-  require("models/tags/cachedTagged")._stats,
-  require("models/entries/cachedRecent")._stats,
-  require("blog/render/retrieve/all_entries")._stats,
-  require("models/entries/catalog")._stats,
+  require("../blog/render/main")._stats,
+  require("../models/template/fullViewCache")._stats,
+  require("../models/entries/cachedPage")._stats,
+  require("../blog/render/retrieve/archives")._stats,
+  require("../models/tags/cachedList")._stats,
+  require("../models/tags/cachedTagged")._stats,
+  require("../models/entries/cachedRecent")._stats,
+  require("../blog/render/retrieve/all_entries")._stats,
+  require("../models/entries/catalog")._stats,
 ];
 
 // The evictIdle and hitAge counters are bucketed by time: under 1s, 1m, 10m,

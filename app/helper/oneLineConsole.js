@@ -1,5 +1,5 @@
 const util = require("util");
-const logContext = require("helper/logContext");
+const logContext = require("./logContext");
 
 // Makes each console call one line of output, so a grep for a blog, sync or
 // request id finds the whole entry: an error prints as its name, message,

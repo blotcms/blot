@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../client");
 const key = require("./key");
 
 // A customer who deletes a site from the dashboard has their Stripe

@@ -1,9 +1,9 @@
 const chokidar = require("chokidar");
-const Blog = require("models/blog");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const Blog = require("../../models/blog");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 // Called as sync.establishSyncLock so specs can stub it
-const sync = require("sync");
-const clfdate = require("helper/clfdate");
+const sync = require("../../sync");
+const clfdate = require("../../helper/clfdate");
 const { syncPath } = require("./sync");
 const source = require("./source");
 const prefix = () => clfdate() + " Local folder client:";
@@ -65,22 +65,25 @@ async function watch(blogID, dir) {
     let batchError;
 
     try {
-      for (const path of paths) {
-        try {
-          const removed = [];
+      // In the guard's context, so the writes stop if the lock is lost
+      await folder.run(async () => {
+        for (const path of paths) {
           try {
-            await syncPath(blogID, dir, path, removed);
-          } finally {
-            // Entries of what was removed along with a directory
-            for (const child of removed) await folder.update(child);
+            const removed = [];
+            try {
+              await syncPath(blogID, dir, path, removed);
+            } finally {
+              // Entries of what was removed along with a directory
+              for (const child of removed) await folder.update(child);
+            }
+            // Always, even when nothing changed: Blot wrote a file to both
+            // places itself (write.js) and the entry still has to be built
+            await folder.update(path);
+          } catch (err) {
+            if (!batchError) batchError = err;
           }
-          // Always, even when nothing changed: Blot wrote a file to both
-          // places itself (write.js) and the entry still has to be built
-          await folder.update(path);
-        } catch (err) {
-          if (!batchError) batchError = err;
         }
-      }
+      });
     } finally {
       await done(batchError || null);
     }

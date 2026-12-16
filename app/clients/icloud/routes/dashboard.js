@@ -4,17 +4,20 @@ const express = require("express");
 const fetch = require("../util/rateLimitedFetchWithRetriesAndTimeout");
 const normalizeSharingLink = require("../util/normalizeSharingLink");
 const setupState = require("../util/setupState");
+const setupUnavailable = require("../util/setupUnavailable");
 const initialTransfer = require("../sync/initialTransfer");
 const dashboard = new express.Router();
-const parseBody = require("helper/bodyParser").urlencoded({ extended: false });
-const config = require("config"); // For accessing configuration values
-const establishSyncLock = require("sync/establishSyncLock");
-const seize = require("sync/seize");
+const parseBody = require("../../../helper/bodyParser").urlencoded({
+  extended: false,
+});
+const config = require("../../../config"); // For accessing configuration values
+const establishSyncLock = require("../../../sync/establishSyncLock");
+const seize = require("../../../sync/seize");
 const { handleSyncLockError } = require("./lock");
-const setClient = require("clients/util/setClient");
-const health = require("clients/health");
-const { SETUP_FAILED, isSetupInProgress } = require("../error");
-const storageFolder = require("storage/folder");
+const setClient = require("../../util/setClient");
+const health = require("../../health");
+const { SETUP_FAILED, isSetupInProgress, isSetupError } = require("../error");
+const storageFolder = require("../../../storage/folder");
 
 const VIEWS = require("path").resolve(__dirname + "/../views") + "/";
 
@@ -40,13 +43,19 @@ dashboard.use(async function (req, res, next) {
 
 // The iCloud page: a checklist while setting up (util/setupState.js), the
 // folder's status once it is done. options as for setupState.
-const render = (req, res, options = {}) => {
+const render = async (req, res, options = {}) => {
   const account = res.locals.account || null;
+
+  // Only the page that offers the link form needs to know
+  const unavailable =
+    !account || !account.sharingLink || options.share || isSetupError(account)
+      ? await setupUnavailable()
+      : false;
 
   res.locals.blotiCloudAccount = config.icloud.email;
   res.locals.setup = setupState(
     account,
-    Object.assign({ email: config.icloud.email }, options)
+    Object.assign({ email: config.icloud.email, unavailable }, options)
   );
 
   // The health read before this route ran may predate the write that began
@@ -63,8 +72,12 @@ const render = (req, res, options = {}) => {
   res.render(VIEWS + "index");
 };
 
-dashboard.get("/", function (req, res) {
-  render(req, res);
+dashboard.get("/", async function (req, res, next) {
+  try {
+    await render(req, res);
+  } catch (error) {
+    next(error);
+  }
 });
 
 // Older links: the checklist starts on the page itself now
@@ -74,8 +87,12 @@ dashboard.get("/connect", function (req, res) {
 
 // Steps 1 and 2 again: to retry, to share a new folder after the old one went
 // missing, or to change the folder
-dashboard.get("/setup", function (req, res) {
-  render(req, res, { share: true });
+dashboard.get("/setup", async function (req, res, next) {
+  try {
+    await render(req, res, { share: true });
+  } catch (error) {
+    next(error);
+  }
 });
 
 dashboard
@@ -130,14 +147,14 @@ dashboard
       // pasted text still in it
       if (!pasted.trim()) {
         res.status(400);
-        return render(req, res, { linkError: "empty", sharingLink: "" });
+        return await render(req, res, { linkError: "empty", sharingLink: "" });
       }
 
       const sharingLink = normalizeSharingLink(pasted);
 
       if (!sharingLink) {
         res.status(400);
-        return render(req, res, {
+        return await render(req, res, {
           linkError: "format",
           sharingLink: pasted.trim(),
         });

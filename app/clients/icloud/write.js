@@ -1,9 +1,9 @@
-const folder = require("storage/folder");
+const folder = require("../../storage/folder");
 const remoteUpload = require("./sync/util/remoteUpload");
 const database = require("./database");
 const health = require("../health");
 const { classify } = require("./error");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 
 async function write(blogID, path, contents) {
   if (shouldIgnoreFile(path)) {

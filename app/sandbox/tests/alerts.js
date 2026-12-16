@@ -1,6 +1,6 @@
 describe("sandbox alerts", function () {
-  const email = require("helper/email");
-  const config = require("config");
+  const email = require("../../helper/email");
+  const config = require("../../config");
   const alerts = require("../alerts");
 
   const error = (code) => Object.assign(new Error(code), { code });
@@ -37,7 +37,7 @@ describe("sandbox alerts", function () {
   });
 
   it("emails a blog's failure once a day, and logs it again in between", async function () {
-    const logContext = require("helper/logContext");
+    const logContext = require("../../helper/logContext");
     spyOn(console, "log");
 
     await logContext.run({ blog: "blog_a" }, async () => {

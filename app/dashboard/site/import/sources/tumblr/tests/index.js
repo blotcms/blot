@@ -164,7 +164,7 @@ describe("Tumblr importer", function () {
     });
 
     it("is used, 20 posts a page, when there is a consumer key", async function () {
-      const config = require("config");
+      const config = require("../../../../../../config");
       const output = await fs.mkdtemp(path.join(os.tmpdir(), "tumblr-v2-"));
       const key = config.tumblr.key;
       config.tumblr.key = "test-key";
@@ -203,7 +203,7 @@ describe("Tumblr importer", function () {
   describe("import", function () {
     let output;
 
-    const config = require("config");
+    const config = require("../../../../../../config");
     let key;
 
     // These read the keyless v1 API

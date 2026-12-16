@@ -1,6 +1,6 @@
-const Plugins = require("build/plugins");
-const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
-const { staticVersion } = require("blog/lib/staticVersion");
+const Plugins = require("..");
+const BLOT_CDN_TOKEN = require("../../../blog/render/replaceFolderLinks/cdnToken");
+const { staticVersion } = require("../../../blog/lib/staticVersion");
 
 describe("plugin public CSS", function () {
   it("points links to Blot's global static files at the CDN, versioned", function () {

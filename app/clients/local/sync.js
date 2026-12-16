@@ -6,8 +6,8 @@
 const fs = require("fs-extra");
 const crypto = require("crypto");
 const { dirname } = require("path");
-const folder = require("storage/folder");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const folder = require("../../storage/folder");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 const { absolute } = require("./source");
 
 // storage/folder stores names in NFC, so names are compared that way. A
@@ -192,4 +192,4 @@ async function seed(blogID, dir) {
   return count;
 }
 
-module.exports = { syncPath, reconcile, seed, listSource };
+module.exports = { syncPath, reconcile, seed };

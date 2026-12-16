@@ -2,7 +2,7 @@ describe("Blog.remove", function () {
   const create = require("../create");
   const remove = require("../remove");
   const getAllIDs = require("../getAllIDs");
-  const redisSearch = require("helper/redisSearch");
+  const redisSearch = require("../../../helper/redisSearch");
 
   // Create a test user and blog before each spec
   global.test.user();
@@ -21,7 +21,7 @@ describe("Blog.remove", function () {
   });
 
   it("removes the keys of its former handles and other hosts, and no others", async function () {
-    const client = require("models/client");
+    const client = require("../../client");
     const set = require("../set");
 
     await set(this.blog.id, { handle: "exampleblogrenamed" });
@@ -45,7 +45,7 @@ describe("Blog.remove", function () {
   });
 
   it("removes the blog's folder and nothing beside it", async function () {
-    const folder = require("storage/folder");
+    const folder = require("../../../storage/folder");
     const otherID = this.blog.id + "0";
 
     await Promise.all([
@@ -71,8 +71,28 @@ describe("Blog.remove", function () {
   });
 
   it("removes a blog which has no folder", async function () {
-    await require("storage/folder").removeAll(this.blog.id);
+    await require("../../../storage/folder").removeAll(this.blog.id);
     await remove(this.blog.id);
+  });
+
+  it("removes a blog with more keys than one batch deletes", async function () {
+    const client = require("../../client");
+    const count = remove.UNLINK_SIZE * 2 + 10;
+    const multi = client.multi();
+    const unlink = spyOn(client, "unlink").and.callThrough();
+
+    for (let i = 0; i < count; i++)
+      multi.set("blog:" + this.blog.id + ":extra:" + i, "x");
+    await multi.exec();
+
+    await remove(this.blog.id);
+
+    expect(await redisSearch(this.blog.id)).toEqual([]);
+    expect(await getAllIDs()).not.toContain(this.blog.id);
+    expect(unlink.calls.count()).toBeGreaterThan(2);
+    unlink.calls.allArgs().forEach(function ([keys]) {
+      expect(keys.length).toBeLessThanOrEqual(remove.UNLINK_SIZE);
+    });
   });
 
   it("removes a blog from list of all blogs", async function () {
@@ -82,7 +102,7 @@ describe("Blog.remove", function () {
   });
 
   it("leaves the folder lock to a sync which still holds it", async function () {
-    const folderLock = require("sync/lock");
+    const folderLock = require("../../../sync/lock");
     const blogID = this.blog.id;
     const lost = jasmine.createSpy("onCompromised");
     const held = await folderLock.lock(blogID, { onCompromised: lost });
@@ -98,8 +118,8 @@ describe("Blog.remove", function () {
   });
 
   it("leaves the keys a disconnect's seize left behind", async function () {
-    const folderLock = require("sync/lock");
-    const client = require("models/client");
+    const folderLock = require("../../../sync/lock");
+    const client = require("../../client");
     const blogID = this.blog.id;
 
     await client.set(folderLock.seizedKey(blogID), "1", { PX: 30000 });
@@ -111,10 +131,32 @@ describe("Blog.remove", function () {
     await client.del(folderLock.seizedKey(blogID));
   });
 
+  it("disconnects a disabled blog's client without enabling it", async function () {
+    const Blog = require("../index");
+    const clients = require("../../../clients");
+    const set = require("../set");
+    const seen = [];
+    const disconnect = clients.git.disconnect;
+
+    await set(this.blog.id, { client: "git", isDisabled: true });
+
+    spyOn(clients.git, "disconnect").and.callFake(async function (blogID) {
+      seen.push((await Blog.get({ id: blogID })).isDisabled);
+      await disconnect(blogID);
+      seen.push((await Blog.get({ id: blogID })).isDisabled);
+    });
+
+    await remove(this.blog.id);
+
+    expect(clients.git.disconnect).toHaveBeenCalledWith(this.blog.id);
+    expect(seen).toEqual([true, true]);
+    expect(await getAllIDs()).not.toContain(this.blog.id);
+  });
+
   describe("templates", function () {
-    const client = require("models/client");
-    const Template = require("models/template");
-    const templateKey = require("models/template/key");
+    const client = require("../../client");
+    const Template = require("../../template");
+    const templateKey = require("../../template/key");
 
     async function createTemplate(blogID, name, hash) {
       const template = await Template.create(blogID, name, {});
@@ -128,7 +170,10 @@ describe("Blog.remove", function () {
     }
 
     it("drops the blog's templates: their rendered outputs go and their purges are queued", async function () {
-      const purge = spyOn(require("cdn/purgeQueue"), "add").and.callThrough();
+      const purge = spyOn(
+        require("../../../cdn/purgeQueue"),
+        "add"
+      ).and.callThrough();
       const hash = "a1b2c3d4e5f6a7b8";
 
       await createTemplate(this.blog.id, "mine", hash);
@@ -159,7 +204,7 @@ describe("Blog.remove", function () {
 
       // Template.drop's last step; the first template's drop throws
       spyOn(
-        require("models/template/util/cacheID"),
+        require("../../template/util/cacheID"),
         "bumpBlogIfInstalled"
       ).and.callFake(async function () {
         calls++;
@@ -178,11 +223,11 @@ describe("Blog.remove", function () {
   });
 
   describe("when interrupted", function () {
-    const client = require("models/client");
+    const client = require("../../client");
     const key = require("../key");
     const Blog = require("../index");
-    const User = require("models/user");
-    const discover = require("models/discover");
+    const User = require("../../user");
+    const discover = require("../../discover");
 
     // Fails the step after the user is updated, as a kill there would
     function interrupt() {
@@ -194,7 +239,7 @@ describe("Blog.remove", function () {
     // An interrupted removal keeps the handle claimed, so finish it or the
     // next spec can't create its blog
     afterEach(async function () {
-      const purgeQueue = require("cdn/purgeQueue");
+      const purgeQueue = require("../../../cdn/purgeQueue");
       [discover.removeBlog, purgeQueue.blog].forEach(function (fn) {
         if (jasmine.isSpy(fn)) fn.and.callThrough();
       });
@@ -230,7 +275,7 @@ describe("Blog.remove", function () {
     });
 
     it("finishes a blog the owner no longer lists and discover has dropped", async function () {
-      const folder = require("storage/folder");
+      const folder = require("../../../storage/folder");
 
       await folder.write(this.blog.id, "/a.txt", "Hello");
       interrupt();
@@ -252,7 +297,7 @@ describe("Blog.remove", function () {
     });
 
     it("finishes a removal whose blog record is already deleted", async function () {
-      const purgeQueue = require("cdn/purgeQueue");
+      const purgeQueue = require("../../../cdn/purgeQueue");
       const purge = spyOn(purgeQueue, "blog").and.callFake(() =>
         Promise.reject(new Error("killed"))
       );

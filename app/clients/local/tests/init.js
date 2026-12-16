@@ -1,8 +1,8 @@
 describe("local client init", function () {
-  const initPath = require.resolve("clients/local/init");
-  const subscriberPath = require.resolve("helper/redisSubscriber");
-  const setupPath = require.resolve("clients/local/setup");
-  const blogPath = require.resolve("models/blog");
+  const initPath = require.resolve("../init");
+  const subscriberPath = require.resolve("../../../helper/redisSubscriber");
+  const setupPath = require.resolve("../setup");
+  const blogPath = require.resolve("../../../models/blog");
 
   let originals;
   let addedListeners;
@@ -76,7 +76,7 @@ describe("local client init", function () {
     };
     delete require.cache[initPath];
 
-    await require("clients/local/init")();
+    await require("../init")();
 
     expect(captured.channel).toBe("clients:local:new-folder");
     captured.onMessage(JSON.stringify({ blogID: "blog_1" }), captured.channel);

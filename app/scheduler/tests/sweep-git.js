@@ -1,6 +1,6 @@
 describe("scheduler sweep-git", function () {
   const sweepGit = require("../sweep-git");
-  const stuckProcesses = require("clients/git/stuckProcesses");
+  const stuckProcesses = require("../../clients/git/stuckProcesses");
 
   // `ps -eo pid=,etime=,rss=,args=` in the procps form
   const PS = [

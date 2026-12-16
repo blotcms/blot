@@ -1,8 +1,8 @@
 const fs = require("fs-extra");
-const Blog = require("models/blog");
-const User = require("models/user");
-const config = require("config");
-const flush = require("documentation/tools/flush-cache");
+const Blog = require("../../models/blog");
+const User = require("../../models/user");
+const config = require("../../config");
+const flush = require("../tools/flush-cache");
 
 const verifySiteIsOnline = require("./verifySiteIsOnline");
 

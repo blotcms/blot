@@ -1,11 +1,11 @@
 // Development only (see README): sets up a blog on the Local client.
 const fs = require("fs-extra");
-const Blog = require("models/blog");
-const config = require("config");
-const Fix = require("sync/fix");
-const syncReport = require("clients/util/syncReport");
-const establishSyncLock = require("sync/establishSyncLock");
-const clfdate = require("helper/clfdate");
+const Blog = require("../../models/blog");
+const config = require("../../config");
+const Fix = require("../../sync/fix");
+const syncReport = require("../util/syncReport");
+const establishSyncLock = require("../../sync/establishSyncLock");
+const clfdate = require("../../helper/clfdate");
 const source = require("./source");
 const { reconcile, seed } = require("./sync");
 const watch = require("./watch");
@@ -38,20 +38,23 @@ async function reconcileSource(blogID, dir) {
   let failure;
 
   try {
-    try {
-      await reconcile(blogID, dir, changed);
-    } catch (err) {
-      failure = err;
-    }
-
-    // Even after a failure, whatever was applied gets its entries updated
-    for (const path of new Set(changed)) {
+    // In the guard's context, so the writes stop if the lock is lost
+    await folder.run(async () => {
       try {
-        await folder.update(path);
+        await reconcile(blogID, dir, changed);
       } catch (err) {
-        if (!failure) failure = err;
+        failure = err;
       }
-    }
+
+      // Even after a failure, whatever was applied gets its entries updated
+      for (const path of new Set(changed)) {
+        try {
+          await folder.update(path);
+        } catch (err) {
+          if (!failure) failure = err;
+        }
+      }
+    });
   } finally {
     await done(failure || null);
   }

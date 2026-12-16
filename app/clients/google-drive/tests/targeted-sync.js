@@ -65,7 +65,10 @@ function harness({
   const pending = [];
 
   const stubs = {
-    "storage/folder": { remove: async () => {}, mkdir: async () => {} },
+    "../../../storage/folder": {
+      remove: async () => {},
+      mkdir: async () => {},
+    },
     "../database": {
       blog: {
         get: async () => ({
@@ -121,10 +124,10 @@ function harness({
       files: { get: async () => ({ data: { name: "root" } }) },
     }),
     "../util/checkWeCanContinue": () => async () => {},
-    "clients/util/shouldIgnoreFile": () => false,
-    "clients/util/modifiedSince": require("../../util/modifiedSince"),
-    "clients/util/localDescendants": async () => [],
-    "clients/util/resyncProgress": {
+    "../../util/shouldIgnoreFile": () => false,
+    "../../util/modifiedSince": require("../../util/modifiedSince"),
+    "../../util/localDescendants": async () => [],
+    "../../util/resyncProgress": {
       countLocalFiles: async () => 0,
       createProgress: () => ({
         publish() {},

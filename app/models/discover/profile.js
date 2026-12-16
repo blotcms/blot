@@ -1,9 +1,9 @@
 const crypto = require("crypto");
 const sharp = require("sharp");
-const config = require("config");
-const client = require("models/client");
-const assets = require("storage/assets");
-const ensure = require("helper/ensure");
+const config = require("../../config");
+const client = require("../client");
+const assets = require("../../storage/assets");
+const ensure = require("../../helper/ensure");
 const key = require("./key");
 
 // What Discover shows for a site in place of its blog's title, avatar and
@@ -160,12 +160,12 @@ async function readImage(url) {
     return assets.read(match[1], match[2]);
   }
 
-  const blogForHost = require("documentation/featured/blogForHost");
+  const blogForHost = require("../../documentation/featured/blogForHost");
   const blog = await blogForHost(parsed.host);
 
   if (!blog) throw new Error("Not a Blot site: " + parsed.host);
 
-  return require("storage/folder").read(blog.id, path);
+  return require("../../storage/folder").read(blog.id, path);
 }
 
 // Stores the image at a URL on Blot (see readImage) as the site's avatar

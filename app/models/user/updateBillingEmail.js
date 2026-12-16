@@ -1,4 +1,4 @@
-const stripe = require("helper/stripe");
+const stripe = require("../../helper/stripe");
 
 // This function is reponsible for updating the billing email
 // address of the customer at the payment processor. Right

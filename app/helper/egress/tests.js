@@ -1,6 +1,6 @@
 describe("helper/egress", function () {
-  const config = require("config");
-  const egressPath = require.resolve("helper/egress");
+  const config = require("../../config");
+  const egressPath = require.resolve(".");
 
   const original = {
     required: config.egress.required,
@@ -13,7 +13,7 @@ describe("helper/egress", function () {
     config.egress.required = !!required;
     config.sandbox.browser = !!browser;
     delete require.cache[egressPath];
-    return require("helper/egress");
+    return require(".");
   };
 
   afterEach(function () {

@@ -10,9 +10,9 @@
 // domain must already be a CNAME to that name: the certificate is issued
 // over HTTP. A root domain can't be a CNAME without its DNS provider's ALIAS
 // or flattening, so it is refused here.
-const config = require("config");
-const client = require("models/client");
-const flushProxies = require("helper/flushProxies");
+const config = require("../../config");
+const client = require("../../models/client");
+const flushProxies = require("../flushProxies");
 const api = require("./api");
 const site = require("./site");
 const dns = require("./dns");
@@ -94,7 +94,7 @@ async function setup({
   // A password-protected site's readers must reach the proxy, which only
   // works through the record setup makes (lifecycle.js)
   if (!pointDNS) {
-    const blog = await require("models/blog/get")({ id: blogID });
+    const blog = await require("../../models/blog/get")({ id: blogID });
     if (blog && blog.accessVersion)
       throw new Error("the site is password protected: set it up with DNS");
   }

@@ -1,4 +1,4 @@
-const makeSlug = require("helper/makeSlug");
+const makeSlug = require("../../../helper/makeSlug");
 const {
   MAX_DEDUPLICATION_ATTEMPTS,
 } = require("../../../dashboard/site/template/save/constants");

@@ -1,11 +1,11 @@
-const Blog = require("models/blog");
-const Entry = require("models/entry");
-const Entries = require("models/entries");
-const Template = require("models/template");
-const Tags = require("models/tags");
-const Redirects = require("models/redirects");
-const User = require("models/user");
-const { stackWithFallback } = require("blog/static/fonts/fallback");
+const Blog = require("../../models/blog");
+const Entry = require("../../models/entry");
+const Entries = require("../../models/entries");
+const Template = require("../../models/template");
+const Tags = require("../../models/tags");
+const Redirects = require("../../models/redirects");
+const User = require("../../models/user");
+const { stackWithFallback } = require("../static/fonts/fallback");
 
 // All adapters look up the model method at call time so Jasmine spies
 // (and other runtime replacements) still take effect.

@@ -212,7 +212,7 @@ describe("template", function () {
   });
 
   it("stores cloned template CDN output in Redis with correct hashes", async function () {
-    const client = require("models/client");
+    const client = require("../../client");
     const key = require("../key");
     const sourceTemplate = await create(this.blog.id, "templatename", {});
 

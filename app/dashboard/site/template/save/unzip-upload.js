@@ -1,4 +1,4 @@
-const sandbox = require("sandbox");
+const sandbox = require("../../../../sandbox");
 const UploadValidationError = require("./upload-validation-error");
 const { UPLOAD_MAX_RAW_FILES, UPLOAD_MAX_TOTAL_BYTES } = require("./constants");
 

@@ -69,12 +69,12 @@
  */
 const Bottleneck = require("bottleneck");
 const { dirname } = require("path");
-const client = require("models/client");
-const alarm = require("helper/alarm");
-const drain = require("helper/drain");
-const clfdate = require("helper/clfdate");
-const folderLock = require("sync/lock");
-const followUpSync = require("clients/util/followUpSync");
+const client = require("../../../models/client");
+const alarm = require("../../../helper/alarm");
+const drain = require("../../../helper/drain");
+const clfdate = require("../../../helper/clfdate");
+const folderLock = require("../../../sync/lock");
+const followUpSync = require("../../util/followUpSync");
 const syncOrThrow = require("../sync/syncOrThrow");
 const createDocsClient = require("./createDocsClient");
 const database = require("../database");
@@ -263,10 +263,6 @@ class HotDocPoller {
 
   idFor(serviceAccountId, blogID, fileId) {
     return `${serviceAccountId}:${blogID}:${fileId}`;
-  }
-
-  getPollIntervalMs(ageSeconds) {
-    return tierIntervalMs(ageSeconds);
   }
 
   fairIntervalMs(tierMs, countsByTier) {

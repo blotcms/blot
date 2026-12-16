@@ -1,8 +1,8 @@
 describe("password protected sites", function () {
   require("./util/setup")();
 
-  const Blog = require("models/blog");
-  const client = require("models/client");
+  const Blog = require("../../models/blog");
+  const client = require("../../models/client");
 
   const form = (fields) => ({
     method: "POST",

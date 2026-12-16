@@ -1,5 +1,5 @@
 const Password = require("../password");
-const User = require("models/user");
+const User = require("../../../models/user");
 
 // A session as express-session gives one: regenerate swaps in an empty
 // session, as a new session ID would
@@ -96,7 +96,7 @@ describe("password setting authorization", function () {
   });
 
   it("rejects a new password that exceeds the bcrypt byte limit", async function () {
-    const { MAX_PASSWORD_LENGTH } = require("models/user/auth-limits");
+    const { MAX_PASSWORD_LENGTH } = require("../../../models/user/auth-limits");
     const tooLong = "a".repeat(MAX_PASSWORD_LENGTH + 1);
     const req = {
       method: "POST",

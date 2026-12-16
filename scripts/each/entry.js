@@ -1,4 +1,4 @@
-const Entries = require("models/entries");
+const Entries = require("../../app/models/entries");
 const eachBlog = require("./blog");
 const progress = require("./progress");
 

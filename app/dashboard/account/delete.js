@@ -1,16 +1,16 @@
 const Express = require("express");
 const Delete = new Express.Router();
-const User = require("models/user");
-const Email = require("helper/email");
+const User = require("../../models/user");
+const Email = require("../../helper/email");
 const checkPassword = require("./util/checkPassword");
 const passwordLimit = require("./util/passwordLimit");
 const logout = require("./util/logout");
 
-const Blog = require("models/blog");
-const config = require("config");
-const prettyPrice = require("helper/prettyPrice");
+const Blog = require("../../models/blog");
+const config = require("../../config");
+const prettyPrice = require("../../helper/prettyPrice");
 
-const stripe = require("helper/stripe");
+const stripe = require("../../helper/stripe");
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -62,7 +62,7 @@ function middleware(step) {
 // fails or a deploy cuts the request short, the reduction is still owed. Until
 // this runs the scheduler skips the cancelled subscription anyway.
 async function clearRemovalBilling(req) {
-  await require("models/blog/removalBilling").clearForUser(req.user.uid);
+  await require("../../models/blog/removalBilling").clearForUser(req.user.uid);
 }
 
 async function emailUser(req) {
@@ -86,28 +86,33 @@ async function emailUser(req) {
   }
 }
 
+// One blog at a time: the daily job removes accounts unattended, and a removal
+// scans the keyspace. A blog which fails doesn't stop the others; the first
+// error is thrown once they have all been tried, as before.
 async function deleteBlogs(req) {
-  await Promise.all(
-    (req.user.blogs || []).map(async function (blogID) {
-      try {
-        await Blog.remove(blogID);
-      } catch (err) {
-        if (
-          err &&
-          (err.message === "No blog" || err.message === "Invalid blog id")
-        ) {
-          console.warn("Blog cleanup anomaly; continuing account deletion", {
-            uid: req.user && req.user.uid,
-            blogID,
-            reason: err.message,
-          });
-          return;
-        }
+  let firstError = null;
 
-        throw err;
+  for (const blogID of req.user.blogs || []) {
+    try {
+      await Blog.remove(blogID);
+    } catch (err) {
+      if (
+        err &&
+        (err.message === "No blog" || err.message === "Invalid blog id")
+      ) {
+        console.warn("Blog cleanup anomaly; continuing account deletion", {
+          uid: req.user && req.user.uid,
+          blogID,
+          reason: err.message,
+        });
+        continue;
       }
-    })
-  );
+
+      if (!firstError) firstError = err;
+    }
+  }
+
+  if (firstError) throw firstError;
 }
 
 async function deleteUser(req) {

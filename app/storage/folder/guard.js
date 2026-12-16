@@ -1,11 +1,13 @@
 const { AsyncLocalStorage } = require("async_hooks");
 
 // Refuses writes to a blog's folder from a sync whose lock was seized
-// (sync/seize.js). sync() and hold() run their function inside run(), with
-// the lock's AbortSignal; the folder's write methods (./index.js) call
-// check() first, which throws the signal's reason once it has aborted. So a
-// sync that disconnect has cancelled can't change the folder afterwards,
-// whichever client code it is in.
+// (sync/seize.js) or lost (sync/hold.js). sync() and hold() run their
+// function inside run(), with the lock's AbortSignal; the folder's write
+// methods (./index.js) call check() first, which throws the signal's reason
+// once it has aborted. So a sync that disconnect has cancelled, or that lost
+// its lock to another process, can't change the folder afterwards,
+// whichever client code it is in. The blog's entries (models/entry/set.js)
+// and generated assets (storage/assets.js) call check() too.
 //
 // Only code started inside the function sees the signal. A caller of
 // establishSyncLock, which carries on outside the function that took the

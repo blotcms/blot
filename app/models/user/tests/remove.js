@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../../client");
 const key = require("../key");
 const User = require("../index");
 const remove = User.remove;

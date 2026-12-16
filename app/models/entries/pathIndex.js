@@ -1,5 +1,5 @@
-const ensure = require("helper/ensure");
-const redis = require("models/client");
+const ensure = require("../../helper/ensure");
+const redis = require("../client");
 
 function entriesKey(blogID) {
   return "blog:" + blogID + ":entries";

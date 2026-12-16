@@ -1,9 +1,9 @@
 const fs = require("fs-extra");
-const download = require("dashboard/site/import/helper/download");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const lifecycle = require("dashboard/site/import/lifecycle");
-const htmlAssets = require("dashboard/site/import/helper/html_assets");
-const config = require("config");
+const download = require("../../helper/download");
+const importEntries = require("../../helper/import_entries");
+const lifecycle = require("../../lifecycle");
+const htmlAssets = require("../../helper/html_assets");
+const config = require("../../../../../config");
 const parse = require("./parse");
 const v2 = require("./v2");
 
@@ -98,4 +98,3 @@ async function main(outputDirectory, status, { host, reblogs = false } = {}) {
 
 module.exports = main;
 module.exports.parse = parse;
-module.exports.MAX_POSTS = MAX_POSTS;

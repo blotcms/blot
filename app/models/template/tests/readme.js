@@ -3,7 +3,7 @@ describe("template README", function () {
 
   const Template = require("../index");
   const isReadme = require("../util/isReadme");
-  const client = require("models/client");
+  const client = require("../../client");
   const key = require("../key");
 
   it("recognises README, readme.txt and README.md in any case", function () {

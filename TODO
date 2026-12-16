@@ -1,3 +1,7 @@
+Check the OneDrive poller's speed and throttling
+- From #3372 (deployed 16 Dec 2026). The poller (`app/clients/onedrive/poll.js`) started at 15 seconds between rounds and takes a second off every ten minutes without throttling, down to 5 seconds. It was at 11 seconds an hour after the deploy.
+- On or after 23 Dec, read the `OneDrive poll:` lines in the app log (`scripts/prod/read.sh app-log`) and the `clients:onedrive:poll` hash in Redis. Check whether Microsoft throttled it ("Throttled by Microsoft"), what gap it settled at, how long a round takes as more sites connect, and whether any site logged "Sync left changes behind".
+
 Email customers interested in password protection for their sites
 
 Monthly rehearsal of offsite backup restore for January
@@ -7,27 +11,12 @@ Monthly rehearsal of offsite backup restore for January
 Email the customers whose iCloud folders were disconnected
 - Reminder for the maintainer (21 Nov 2026): send the two drafted emails to the customers whose iCloud folders were shared with Blot "View only" and were disconnected during the #2874 migration (the blog IDs are in the gitignored `data/icloud-readonly-shares-2026-11-20.txt`; the drafts were written on 21 Nov).
 
-Check the next two weekly cleanups of stale data
-- Stale data sweep (#2745, #2760, closed): check the next two weekly runs
-- **Run of about 25 Nov** (a run now starts in the 02:00-05:00 UTC window once seven days have passed since the last finished, 17 Nov 06:23; the second pass follows six hours after the main pass). It is a full run: the 16 Nov run was started by code before #2769, so it recorded no `previousStartedAt`. Check `perma-cache:sweep` once it has finished: `finishedAt` set, `error` empty, `failed` 0, `generatedFailed` 0, `skippedUnchanged` 0, `lastFullAt` and `previousStartedAt` now set; the app log's `Sweep: apply` line; how long the main pass and second pass took (expect a few hours and well under an hour); and that `deletedDirs` is small (a week's garbage, not the backlog). Spot-check a few blogs the second pass deleted from (their live pages and generated files load).
-- **Run of about 2 Dec**: also the first since #2995, which dropped the builds' bucket check for thumbnails and the image cache. Check `missingDirs` and `rebuildsQueued` in the `Sweep: apply` totals are small (a handful of blogs, not hundreds), and that the `Pending rebuild: ... N paths` runs they queue finish. Many would mean files are being lost outside the routine removals: find how before relying on the sweep alone.
-- **Run of about 2 Dec**: the first to skip unchanged blogs. Check `skippedUnchanged` is most blogs (about four in five changed nothing in a week), `failed` 0, the set `perma-cache:sweep:failed` is empty or small, and the run is much shorter. Check the units' CPU and memory while it runs (`scripts/prod/read.sh stats`).
-- Also confirm CloudWatch's BucketSizeBytes for 18 Nov shows the bucket about a quarter smaller than on 15 Nov, as #2760 reports.
-
-Check that Google Drive folder records are cleaned up
-- Google Drive orphaned folder records, from #2961 (24 Nov 2026): on or after 1 Dec, run `scripts/google-drive/purge-orphan-folders.js` in a unit without `--apply`. It should list close to nothing; anything it does list is a leak #2961 missed, so find which path cleared a folderId without forgetting the folder.
-
-Check the template pages on blot.im stay quick to load
-- `blot.im/templates/<name>` pages block the event loop: `/templates/album` took 12.7s with `elu=1.00` on green node-a a minute after the 20 Nov 11:50 deploy, so every Redis call on that process timed out (6s socket timeout), its alarms reported Redis unavailable and it lost its leases; `/templates/portfolio` 4.4s and `/templates/studio` 4.1s the same morning. Again on 21 Nov at 05:47, two minutes after the deploy of 85db1b92d: `/templates/portfolio` took 7.2s with `elu=0.94` on blue node-a, a 6.5s loop block, so its Redis calls timed out and it dropped every Google Drive lease (the other process took them over). And on 21 Nov, hours after the 14:47 deploy of 03c1aa624, so not only cold after a deploy: `/templates/portfolio` 5.2s and `/templates/keynote` 4.2s on blue node-a (16:52-16:53), `/templates/studio` 4.1s and `/templates/magazine` 4.6s on green node-a (17:23, 17:47), each with `elu=1.00` and a matching 4-5s `[EVENT LOOP]` lag; each was that page's only request in 3 hours, so it looks like a first render per page per process. Again on 22 Nov, 2.5 h after the 11:03 deploy of 6dada2803: `/templates/portfolio` 4.7s (13:28) and `/templates/studio` 4.1s (13:29) on blue node-a, `elu=1.00`, with 4.7s and 4.1s `[EVENT LOOP]` lags. Not seen since: from 23 to 26 Nov no `/templates/<name>` request took over 1s (slowest 0.85s, most about 0.2s at `elu` above 0.9). Nothing changed those pages; #2945 (23 Nov) stopped production syncing the demo blogs at boot in node-a, which may have been what blocked it. If it comes back, find the synchronous work in the page's render. Remove this entry if it hasn't recurred by 10 Dec. (20 Nov 2026, checked 26 Nov for #2990)
-
-Check a Dropbox site finished its first transfer
-- Noticed while flagging the existing placeholders, 12 Nov 2026 (#2675). The resync failed for a few blogs, every time
-- One Dropbox blog never finished its initial transfer, so its reset refuses to run. The startup job now resumes every pending transfer (#2923): check after the next deploy that it finished, and if not, why.
-
 Check which Google Drive change sources ever see a change first
 - From #2847 (closed 14 Dec 2026). The plan was to read back a week of logs from 27 Nov to see whether the webhook's full walk or the Drive Activity poller ever sees a change before every other source; that never happened, and app logs are kept only 14 days. #2879's logging still runs (`trigger=activity|hotdoc|queued` on walks, the directories each apply brought up to date, plus the `Google Drive changes:` and search lines).
 - On or after 28 Dec, take every change a sync applied in the last 14 days and find which source saw its directory first in the 120s before (`changes.list`, search, recent folder poller, a walk by trigger, the hot doc poller), with the margin over the next source. The live line's `seen_by=` gives a quick first view.
 - The maintainer's bar: drop a source only if not one change would have gone live sooner because of it. A drivetest trial on 20 Nov already saw the webhook's walk win twice (a new folder 0.19s and its subfolder 1.09s ahead), so expect to keep the walk; the question is mainly the Activity poller.
+- Interim reading, 16 Dec 2026, over 2-16 Dec (14 days, 39 blogs): the source that first saw each live file was the hot doc poller for 73%, the recent folder poller 15%, `changes.list` 7%, search 4%, walks and recent-directory checks the rest. The Drive Activity poller found something only 13 times, but it was first for at least six changes: three files by 34-175 ms over the recent folder poller, two folder events by 8-42 ms, and one bulk change by about 2.4 s over `changes.list`. By the bar above it stays for now, and every other source leads for some directories too.
+- `seen_by` keeps only the first source. Logging the second source's time on the live line would make the margin a direct read for the re-run.
 
 Dismiss three code scanning alerts already checked
 - Reminder for the maintainer (21 Nov 2026): dismiss CodeQL alerts 1018, 1053 and 1054 (triaged in the iCloud session on 21 Nov).
@@ -52,15 +41,8 @@ Follow sensible SOC 2 practices
 
 ---
 
-Stop Fix() unpublishing posts whose folder case differs on disk
-- 15 Nov 2026 (triage-sync-fix-repair incident log): entry-ghosts dropped every older published post on a blog because the entries' paths had a lowercase top folder while the folder on disk is capitalised. `resolvePath` in `app/sync/fix/entry-ghosts.js` only tries lowercased candidates, so an entry whose stored path is lower case than the file on disk is treated as missing. Fix() runs hourly for Dropbox, iCloud and Google Drive, so any blog with this path shape is exposed at its next run.
-- Fix: match case-insensitively (report and rewrite the path, never drop on a case mismatch), and refuse to drop more than a small share of a blog's entries in one run. Ship with a spec in `app/sync/fix/tests` for both. Found in the CI and test harness audit (16 Dec 2026).
-
 Keep long documents from slowing down other sites
 - Builds that block the event loop (26 Nov 2026: a long .docx, #2988, crashed a unit process every minute for 2.5h). `sync/update/stalledBuilds.js` now skips a file after two builds that crashed or stalled, but each of those two still blocks a process for as long as the build takes. Run builds off the main thread, and check the other converters for per-element whole-document queries like the one #2988 fixed.
-
-Stop one slow sync from crashing the server
-- Abort the sync instead of crashing when a folder lock's lease is lost (30 Nov 2026, from #2990 item 3): today a lost lease that wasn't seized crashes the process, because the holder could still write. A seize already aborts just that sync and refuses its folder writes (`storage/folder/guard.js`). If the guard can cover every write, Redis entry writes included, a lost lease could do the same, so a slow build fails only its own blog. Not verified to be safe.
 
 Don't lose work when Blot restarts during a deploy
 - Restart resilience, left over from #2918 (22 Nov 2026). A deploy gives each process 25s to drain, then kills it; these still lose or stall work when that lands mid-task
@@ -78,12 +60,8 @@ Protect sites from floods of requests to their tag pages
 Find why a deploy sometimes fails the custom domain certificate check
 - Deploy: on 20 Nov 2026 00:17 UTC (run https://github.com/blotcms/blot/actions/runs/44643019427, 2e49c7493) replacing blot-green failed the custom-domain certificate sweep (`cert_sweep` in proxy/deploy/common.sh): 69 domains in a row, all starting with "n", came back with no certificate, so a stretch of the 16-way `openssl s_client` handshakes timed out together for ~20 s. Blue had passed the same sweep on the same image two minutes before, there was no memory pressure, and a re-run passed. Find what stalls the handshakes (a new unit's auto-ssl lookups while its cache warms? Redis?), or retry a domain that times out once before counting it as changed.
 
-Stop long production scripts restarting every few minutes
-- Script runner (21 Nov 2026): `scripts/prod/run-script.js` starts its container from the app image without `--no-healthcheck`. The image's health check asks OpenResty, which the runner doesn't run, so the container goes unhealthy and `config/host/scripts/check_docker_health.sh` restarts it every 3 minutes (seen with render probes on 21 Nov, which now pass `--no-healthcheck`, #2904). A runner script longer than a few minutes is restarted from the start each time. Add `--no-healthcheck` to its `docker run`, and check its README's note on long backfills.
-
 Finish the host cycle follow-ups
 - Host cycle follow-ups, from the live cycle onto a 30 GB root on 6 Nov 2026 (#2552)
-- Check the daily email of 7 Nov: the first offsite (B2) sync from the new host runs at 02:10 UTC. Overdue or failed means the `blot-b2-storage` profile or `/etc/blot/storage-offsite-bucket` did not reach it at `app`.
 - The final data-volume snapshot (tagged `purpose=final-before-removal`) is the last cost left from the volume: move it to the archive tier around 20 Nov, or delete it once S3 plus B2 have run for a while. The maintainer decides.
 - `launch.sh` connects with `StrictHostKeyChecking=no` and keeps no key: have it read the ED25519 fingerprint from `get-console-output`, check it, and write a known_hosts line for `<new>` (the README says how to do it by hand).
 - Time each step of `switch` inside the freeze. Writes were frozen 110 s live against 41 s in the drill, with no failed requests; probably ssh round trips through `ProxyJump` from the maintainer's Mac, unmeasured. Then decide whether to run the in-freeze steps from the new host instead.
@@ -95,19 +73,6 @@ Keep iCloud sync running when the Mac's host has an outage
 - Look into a cheap standby Mac at a second provider. HostMyApple's Mac VPS (Cloud Lite at $24.99/mo, 3 GB, 4 vCPU, 60 GB, macOS 26, dedicated IP; Cloud Basic at $34.99/mo, 4 GB, 80 GB) is the best candidate. Its pages don't say whether iCloud Drive sign-in works. On Apple silicon an Apple ID only works in a VM installed fresh from macOS 15+ on a macOS 15+ host (Apple support article 120468), so ask whether the VM is a fresh 15+ install, and whether `brctl`, admin/SSH, launch daemons and an inbound port on the dedicated IP are allowed. Ask through its support ticket form, then trial one month: sign into the iCloud account, check the shared blog folders appear, and run the macserver passively for a few days.
 - Other options: a Mac mini we own on a separate network (the most independent, for the one-off cost of a base Mac mini), Mac Mini Vault's rented Mac mini (whole machine, from about $85/mo), MacinCloud's Dedicated plan. Avoid macOS VPSs on non-Apple hardware (ishosting, UltaHost, SolidVPS), which break Apple's licence.
 - Then design the switch-over: one macserver active at a time (two would push every change twice), a runbook to point `BLOT_ICLOUD_SERVER_ADDRESS` at the standby and deploy, and practise it once. Automatic failover only if outages turn out to be frequent.
-
-Stop blaming the link when iCloud setup can't run
-- 6 Dec 2026: every iCloud setup failed from 2 Dec to 6 Dec because node on the macserver had lost its macOS Automation and Accessibility permissions (see "After upgrading node" in the macserver README). The dashboard told people "iCloud took too long. Check the link". The admin is now emailed for each failed setup (`ICLOUD_SETUP_FAILED`) and when the macserver's AppleScript check fails (`ICLOUD_MACSERVER_APPLESCRIPT`).
-- While the check fails (`apple_events.state` in the macserver's `/stats`), the iCloud setup page could say setup is unavailable for now instead of letting people paste links that can't work. Ask the maintainer before changing the flow.
-
-Stop removing a closed site from briefly republishing it
-- From the review of the automatic account removal (1 Dec 2026). `models/blog/remove.js` sets `isDisabled: false` on a disabled blog with a sync client so it can disconnect it, so every closed account's site is public again for the length of the Dropbox or Drive disconnect, and longer if a deploy kills the process in that gap (until `resume-blog-removal` finishes it). Disconnect without re-enabling the blog.
-
-Stop syncing disabled sites that still have a Google Drive account
-- Seen 4 Dec 2026 while running the Drive folder access backfill (#3153). Drive's change webhook (`routes/site.js`) syncs every blog on the service account, including a disabled blog whose Drive account was never removed. Each of those syncs fails in `sync/index.js` acquire with "Cannot sync blog", and its follow-up retries until "Follow-up sync keeps failing, leaving it to the next change" (also on 2 and 3 Dec). Skip disabled blogs in the webhook and in `syncChanges`, and work out why the disabled blog still has a Drive account (a removal or disable that didn't disconnect).
-
-Delete a removed site's Redis keys in batches
-- From the same review. `deleteKeys` in `models/blog/remove.js` collects every `blog:<id>:*` key into one array and sends one `DEL`, which blocks Redis for every unit on a very large blog, and `deleteLookups` scans the keyspace twice per blog. Use `UNLINK` in batches. `dashboard/account/delete.js` also removes all of an account's blogs at once with `Promise.all`; one at a time would be gentler now that the daily job removes accounts unattended.
 
 ---
 
@@ -126,12 +91,6 @@ Make the importers handle larger and less common exports
 Stop typeset turning "--" in a bare link into an en dash
 - Noticed on #1075 (1 Dec 2026): `https://www.youtube.com/watch?v=-2--8j4JRcI` on its own line rendered as `<a href="...-2--8j4JRcI">...-2–8j4JRcI</a>`: the typeset plugin changed the link's text, so the text no longer matches the URL. Readers who copy the text get a broken URL, and plugins that need text = href (link cards, likely video embeds, which left that link as a plain link) skip it. Typeset should leave text that is a URL alone.
 
-Keep past PayPal payments listed after a PayPal subscription restarts
-- From Codex on #3370 (15 Dec 2026). Restarting a cancelled PayPal subscription (`dashboard/account/restart-paypal`) replaces `user.paypal` with the new subscription, and the Payments page (`dashboard/account/util/paymentHistory.js`, `loadPayPal`) only fetches transactions for the current `paypal.id`, so payments made on the old subscription no longer show. Keep the replaced subscription ids on the account and load their transactions too.
-
-Fix pages that wrongly show “not found” past a list's last page
-- Listing 404s past the last page (30 Nov 2026, from the tagged no-tag fix after #2734): (1) the template parser records a top-level `tagged` retrieve for `{{#tagged.x}}` inside an entry loop (`{{#entries}}`/`{{#posts}}`), where `tagged` is always the entry's own map, so every such view fetches a tag list it never shows. Stop recording it there (stored retrieves then need a re-parse). (2) Only a view's main listing should 404 past its last page: a sidebar `{{#posts}}` on a custom `:page` view, or a template `tag` local with a different `tagged_page_size`, can still 404 a page that exists. (3) tagged.js fills `res.locals.pagination` from an empty-tag list on views with no `posts`.
-
 Polish syncing from Google Docs
 - Google Docs (#2975 follow-ups): (1) every apply of a hot Doc runs the sync's preamble, counting the blog's whole folder (countLocalFiles) and loading its hashes; trim it for targeted applies on large blogs. (2) A Doc image with no contentUri makes fetchDoc throw ("Failed to parse URL from undefined") and fall back to the zip export; treat it as unsupported up front. (3) Check whether Docs' "Replace image" keeps the inline object id; if it does, a same-size replacement keeps the old file (fetchDoc's objectKey). (4) The hot doc's live line measures lag_ms from Drive's lagging modifiedTime; measure from the poller's detection instead.
 
@@ -145,11 +104,7 @@ Make syncing faster
 - Sync latency follow-ups from #2814 (20 Nov 2026)
 - Check after 20 Nov's deploys (#2838-#2846): Dropbox download times (`Downloading` to `Downloaded to folder successfully`) were p50 0.86s before keep-alive; compare after a day. The one blog whose orphaned templates were rebuilt and deleted on every sync (#2838) should log "removing template" for them once, at its next template build, and never again. (The walk-time part is confirmed: walks take seconds since #2844 and #2960.)
 - Retry builds that fail for temporary reasons (a sandbox job killed or timed out, a fetch that failed) once or twice where they happen, and keep a per-blog set of paths whose build still failed, rebuilt by the next sync or Fix() and shown on the dashboard. Today such an entry stays built without the failed part (no thumbnail, an unoptimised image) until something rebuilds it.
-- Sandbox `fetch` jobs are almost all (~96%) the featured-sites check: `app/setup.js:277` runs `documentation/featured/check` on every process start (about 70 fetches, one at a time, ~30s), and `lock.cron("check-featured-sites")` runs it daily at 08:00. None run in sync. Skip the startup check when `featured.json` is less than a day old, so deploys don't fill the sandbox's fetch queue. Separately, `app/build/plugins/videoEmbeds/bandcamp.js:43` fetches each Bandcamp link on every build with no cache (unused in the last day): cache by URL with a TTL.
 - Nothing warms the cache after a change goes live, so the first reader (usually the author) gets a cold render. Covered by the pre-building work in #2476; don't build a separate warmer.
-
-Stop wide equations pushing pages sideways
-- KaTeX plugin (20 Nov 2026): a very wide display equation pushes the page sideways on narrow templates (torture's `/markdown-edge-cases` on wireframe). Add `.katex-display { overflow-x: auto; }` to the plugin's CSS (`app/build/plugins/katex`) so every template gets it.
 
 Fix small caps and hanging punctuation in fonts
 - Fonts, found reviewing #2770: `.small-caps` (`font-family: <name>small-caps`) is a global class like `.pull-double`, so a title or code font that has small caps overrides the body font's (4 fonts generate it). Also, with "punctuation" off and "hanging punctuation" on, the typographer pulls straight quotes, which now get the curly quote's width (in Computer Modern 0.33em instead of 0.5em). (17 Nov 2026)
@@ -172,11 +127,15 @@ Bring the last sign-up pages in line with the new form
 Close card accounts on the date the overdue emails give
 - Billing plan (#3096), 4 Dec 2026. A Stripe subscription that stays `past_due` for more than 30 days, because Stripe keeps retrying, closes later than the overdue emails say. The safe direction (the customer keeps their sites longer), but the dates should agree: close on the date given, or give the date Blot will act on.
 
-Fix sitemap addresses in the bundled templates
-- Seen on a hand import (7 Dec 2026): `sitemap.xml` in the bundled templates (blog, album, cv, documentation, gallery, event, index, journal, hypertext, keynote and others under `app/templates/source/`) writes `<loc>{{siteURL}}</loc>` with double braces, so the slashes come out escaped (`https:&#x2F;&#x2F;example.blot.im`), and each entry's `<loc>{{{absoluteURL}}}/</loc>` adds a trailing slash, so it differs from the post's canonical address. Use `{{{siteURL}}}` and drop the slash.
+Lift the GitHub sync client's known limits
+- 16 Dec 2026, left over from #3357 (plan issue #3354). Each is rare; fix when someone hits one.
+- Files Blot overwrites in a repository lose their executable bit (`app/clients/github/commit.js` writes mode 100644).
+- A file near GitHub's 100 MB blob limit is held in memory while it uploads; stream it instead.
+- A repository too big for one tree listing fails with `GITHUB_TREE_TRUNCATED`; walk the tree folder by folder instead.
+- Removing a template from the folder still makes one commit per file; batch it the way writing a template is batched (`app/models/template/writeToFolder.js`).
 
-Stop binary files in a template folder being corrupted
-- Seen on a hand import (7 Dec 2026): a template kept in the blog's folder (`Templates/<name>/`) is read as UTF-8 text, so a `.png` or `.woff2` in it is served with its bytes mangled (a 15 KB PNG came back as 27 KB starting `efbfbd`). Images and fonts work as ordinary folder files. Either keep binary files out of template views and serve them as files, or say in the template docs that they can't go there.
+Keep draft previews when a site's files are copied to GitHub
+- 16 Dec 2026, found testing the GitHub client in production: "Use the files on Blot" at setup leaves draft previews out of its commit on purpose (`blotFiles` in `app/clients/github/setup/files.js`, "Blot makes those, and makes them again"), but the follow-up sync then deletes Blot's copies too, since GitHub has none, and nothing builds them again until the draft is edited. Either rebuild drafts after the transfer or include their previews in the commit.
 
 Explain what to do when a sign-in to Microsoft or Dropbox takes too long
 - Found 15 Dec 2026 while testing OneDrive (#3366). The cookie naming the site to connect lasts 15 minutes, so someone who takes longer on Microsoft's or Dropbox's sign-in page comes back to a bare 500 "No blog to authenticate" (`routes/site.js` in both clients). Send them to their sites with a note to start the connection again instead.
@@ -214,9 +173,6 @@ Run builds in isolated workers
 Consider moving from Redis to a relational database
 - Switch from redis to relational db?
 - Per-blog SQLite on object storage
-
-Stop retrying bookmark screenshots of sites whose HTTPS is broken
-- 2 Dec 2026, seen after the #3062 deploys: `net::ERR_SSL_UNRECOGNIZED_NAME_ALERT` (and similar TLS handshake errors) isn't in `PERMANENT_NAVIGATION_ERROR` (`app/helper/screenshot/index.js`), so the failed-screenshot cache (#3064) doesn't remember it and every rebuild of that bookmark tries again. Check the app log for which `net::ERR_*` codes recur, and add the ones that are as final as a bad certificate.
 
 ---
 
@@ -280,9 +236,6 @@ Gather configuration in one place
 Use one ID generator instead of four
 - Why does helper/ have four ID generators? can we consolidate under one, using a backfill?
 
-Stop the folder template migration running out of memory
-- `scripts/template/migrate-folder-legacy.js` runs out of memory without blog handles: it reads every file of every locally edited template on every blog (images included) before checking whether the template uses `folder`. Plan folder files only for templates with a view to change, before step 12 of #2693 reuses it. (15 Nov 2026)
-
 Finish setting up the demo sites
 - Demo folders, left over from #2940 (23 Nov 2026)
 - Sync: rebuild each dependent entry once per sync, not once per changed file, and tell a busy sync from a hung one in the stuck-lock alert. Plan: #2978.
@@ -337,10 +290,7 @@ Fix problems found by the linter
 
 Check the render and cache changes are working
 - Render and client-side cache follow-ups (#2390, #2401, #2420, #2426, #2434)
-- Post-deploy check of #2434 (deployed 3 Nov 2026, 11:21 UTC): node-a's [STATS] show `redis_cache_maxEntries=10000` and `redis_cache_<class>_evictions` for the capped classes, and node-a's render p95 (`metrics:render-time:p95:<unit>/node-a`, read as scripts/render-time-chart does) matches the previous 24 hours, about 13 ms
-- From 4 Nov 2026, a day after #2434's deploy (3 Nov, 11:21 UTC): in node-a's [STATS] in both units, check the client-side cache's `redis_cache_evictionCount` against the sum of the `redis_cache_<class>_evictions`. A cache-wide count above that sum means blog keys no longer fit: raise `maxEntries` in app/models/redis.js. Also check `redis_cache_entryCount` against the 10000 cap, and each capped class's evictions against its `CLASS_CAPS` share (app/models/redis-cache.js)
-- In the same lines, check the `redis_cache_session_*` and `redis_cache_user_*` hit rates. Every process starts with 63 `user` misses, one read of a batch of users at boot: find what reads them, and whether it needs to
-- From 10 Nov 2026, a week after #2426: no reports of early logouts, and `sess:*` TTLs stay at or under 30 days (disableTouch plus a fixed ttl, app/dashboard/util/session.js)
+- In node-a's [STATS] lines, check the `redis_cache_session_*` and `redis_cache_user_*` hit rates. Every process starts with 63 `user` misses, one read of a batch of users at boot: find what reads them, and whether it needs to
 - Then tune the render cache caps (#2795)
 - Run the mega benchmark (scripts/benchmarks/mega) twice before merging any render or client-side cache change
 
@@ -354,18 +304,16 @@ Give each unit a guaranteed memory cap, then lower it
 Consider new SSH keys at the next host cycle
 - when we next cycle hosts, should we cycle the ssh key pair too?
 
-Check everything after the move to the new host
-- 3 Nov 2026, after 03:05 UTC (#2261): the first daily Redis backup from the new host is in S3 and B2, and no stale-offsite email was sent
-- 8 Nov 2026, after 03:35 UTC (#2261): the first `weekly/` Redis dump from the new host is in S3 (`aws s3 ls s3://blot-redis-backups/weekly/`). On 3 Nov there was no `weekly/` prefix at all: no weekly dump had reached S3 since #2055 set them up on 7 Oct (the lifecycle rules only expire weeklies after 30 days, so they weren't swept), leaving only 7 days of dailies to restore a deleted blog from. If it is missing, read `~/backup.log` on the host and fix it before the next Sunday
+Check the last items from the move to the new host
 - Next wildcard certificate renewal (#2261): it works with the new `blot` key; its Route 53 access wasn't tested
-- For a week or two after the 2 Nov move (#2261): watch `[LOCK] slow heartbeat` lines and the Redis slowlog. If they appear, pin Redis to one core and limit the units to the rest
-- Cycle the production host (#2377) onto the 30 GB root disk, since a root volume can't shrink in place. Rehearse `config/host/cycle.sh` with `--drill` first: it has no `data` phase now, and `switch` freezes the app itself
-- Mid-Nov 2026 (#2261, #2107): buy the m6gd.xlarge reservation, since the host runs on-demand until then. First run `unit-mem-summary.sh` on the host over a stretch that includes a deploy, to confirm the 3300m unit limits and 6gb Redis maxmemory fit the size
-Git store (#2259 follow-up): a warm push still makes one avoidable round trip, the manifest read that the advertisement already did
-Git store (#2259 follow-up): show push progress through the proxy
-Git sync (#2259 PR 7): when the last applied commit is gone from the git store (a force push, then a rewrite), a sync compares from the empty tree: it writes every file but removes none, so files the rewrite deleted stay in the blog folder until a resync
-Git (#2259 PR 6 follow-ups): a branch other than master that an earlier push got in (the bypass) can't be deleted by its owner, since every non-master branch ref is refused, deletions included
-Git sync (#2259 PR 4): a sync interrupted part way leaves already-applied paths ahead of the recorded commit, so a later push that restores such a file to the recorded commit's contents shows no diff and the entry stays stale until a resync. Since the materializer (PR 7) the file in the folder stays stale too, because nothing resets the folder. Needs a crash or Redis outage, no retry, and that exact revert
+- Buy the m6gd.xlarge reservation, since the host runs on-demand until then. First run `unit-mem-summary.sh` on the host over a stretch that includes a deploy, to confirm the 3300m unit limits and 6gb Redis maxmemory fit the size
+
+Finish the Git store follow-ups
+- Git store (#2259 follow-up): a warm push still makes one avoidable round trip, the manifest read that the advertisement already did
+- Git store (#2259 follow-up): show push progress through the proxy
+- Git sync (#2259 PR 7): when the last applied commit is gone from the git store (a force push, then a rewrite), a sync compares from the empty tree: it writes every file but removes none, so files the rewrite deleted stay in the blog folder until a resync
+- Git (#2259 PR 6 follow-ups): a branch other than master that an earlier push got in (the bypass) can't be deleted by its owner, since every non-master branch ref is refused, deletions included
+- Git sync (#2259 PR 4): a sync interrupted part way leaves already-applied paths ahead of the recorded commit, so a later push that restores such a file to the recorded commit's contents shows no diff and the entry stays stale until a resync. Since the materializer (PR 7) the file in the folder stays stale too, because nothing resets the folder. Needs a crash or Redis outage, no retry, and that exact revert
 
 Speed up CI and simplify the proxy and end-to-end tests
 - Speed up ci / simplify proxy and e2e testing slightly
@@ -1667,17 +1615,13 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the built-in templates rebuild spec timing out
+- 16 Dec 2026: `app/templates/tests/skip-unchanged.js`, "built-in templates keep their cacheID and views when built again unchanged", timed out after 5000 ms, then failed with "Build failure" from `checkForExtinctTemplates` (`app/templates/index.js:628`) via `buildPass` and `buildLocked`. Failed in test 1 (app/templates 1/2) on #3391 at 2954811b5 (pane QA workflow triggers only): https://github.com/blotcms/blot/actions/runs/49802304611/job/153439345668
+- Investigate: whether building every built-in template twice fits in 5000 ms on a busy lane, and what `checkForExtinctTemplates` failed on when the first build was still running.
+
 Fix the storage bucket specs timing out connecting to Redis
 - 16 Dec 2026: the `config/storage-bucket` process failed before running a spec with `ConnectionTimeoutError: Connection timeout` from `@redis/client`. Failed in test 3 on a manual coverage run (nyc) of claude/ci-phase1-measurement at 3830f8ddd (#3379, CI timing and coverage changes only); the re-run passed: https://github.com/blotcms/blot/actions/runs/49767738659/job/153318371647
 - Investigate: whether the lane's Redis was starved by heavy suites sharing the runner under nyc (scripts/tests/ci/README, CPU_WEIGHT), and whether the test Redis client's connect timeout should be longer in CI.
-
-Fix the wikilinks path lookup spec timing out
-- 16 Dec 2026: `app/blog/tests/wikilinks.js`, "wikilinks resolves wikilinks by path for relative, absolute, and parent lookups", timed out after 10000 ms (Jasmine's async timeout). Failed in test 4 (app/blog shard) on master at 464ce9a9e (#3371, PayPal restart email only), which stopped its deploy; the re-run passed: https://github.com/blotcms/blot/actions/runs/49741750864/job/153231839426
-- Investigate: whether its blog setup or sync waits on the same lock left behind as the overlapping tag feeds and special MIME types entries.
-
-Fix the special MIME types spec failing to sync its blog
-- 14 Dec 2026: `app/blog/tests/assets.js`, "asset middleware handles files with special MIME types correctly", timed out after 5000 ms, then saw `text/html` instead of `video/mp4` and failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`. Failed in test 4 (app/blog shard) on #3347 at cbfd67c7a (site transfer, no asset changes); the re-run passed: https://github.com/blotcms/blot/actions/runs/49324563634/job/151777364002
-- Investigate: the same lock-left-behind pattern as the overlapping tag feeds and unicode backlinks entries below.
 
 Fix the screenshot memory watchdog spec missing its reading
 - 10 Dec 2026: `app/sandbox/tests/screenshot-memory.js`, "sandbox screenshot memory watchdog watch skips a reading that fails", expected `[150]` but saw `[]`. Failed in test 3 (app/sandbox shard) on #3330 at 5628e864a (status page logo, no sandbox changes): https://github.com/blotcms/blot/actions/runs/48586062366/job/149292719578
@@ -1694,15 +1638,6 @@ Fix the end-to-end check that a blog's second visit is cached
 - 15 Dec 2026: the same, on master at 44ac224f9 (#3349, template files only), which stopped its deploy: https://github.com/blotcms/blot/actions/runs/49531994089/job/152502391983
 - Investigate: whether the first response is still being written to the disk cache when the second request arrives, so the check needs to wait or retry before expecting a HIT.
 
-Fix the overlapping tag feeds spec failing to sync its blog
-- 9 Dec 2026: `app/blog/tests` "tags work on sites renders overlapping tag feeds independently" timed out after 5000 ms and then failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`. Failed in test 3 (app/blog shard) on #3310 at its first commit, which only changes the LinkedIn import spec: https://github.com/blotcms/blot/actions/runs/48371782498/job/148545665379
-- 15 Dec 2026: six "tags work on sites" specs in `app/blog/tests/tagged.js` (page sizes, filtering, case, untagged feeds) timed out the same way, with "Cannot sync blog" from `sharedSetup.js` template(), and `app/models/entry` "entry.get rejects with the error if any batch fails" timed out in the same job. Failed in test 3 on #3357 at 98f4ba776 (a Google Drive spec fix only): https://github.com/blotcms/blot/actions/runs/49647734499
-- Investigate: the same pattern as the unicode backlinks entry below (a sync lock still held from a timed-out write), so one fix in the app/blog shared setup may cover both.
-
-Fix the unicode backlinks spec failing to sync its blog
-- 9 Dec 2026: `app/blog/tests/backlinks.js`, "backlinks edge cases normalizes unicode backlink targets across formats and excludes near-misses", timed out after 5000 ms and then failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`, while writing in `sharedSetup.js`. Failed in test 3 (app/blog shard) on #3291 at 6cabdbf4a, which only changes documentation pages: https://github.com/blotcms/blot/actions/runs/48361460949/job/148509202015
-- Investigate: whether the previous spec's sync still held the blog's lock when this one started (a timed-out write leaving the lock behind), and whether the spec needs a longer timeout for its many formats.
-
 Stop four test shards failing together in one CI job
 - 9 Dec 2026: in test 3 of `node` on master at 11a7f37f9 (#3278, which only changes the CDN prototype), the app/export, app/sandbox, proxy and app/sync shards all failed at once. app/export's `app/export/tests/restore.js`, "restore brings a site back as it was", timed out after 15000 ms ("Async callback was not invoked"). The re-run of the failed job passed: https://github.com/blotcms/blot/actions/runs/48300899424/job/148292590839
 - Investigate: whether the runner was starved (four unrelated shards failing in one job points at the machine, not the specs), and what the other three shards' first failures were in attempt 1's logs.
@@ -1716,6 +1651,7 @@ Fix the multiple-source build specs timing out
 - Investigate: which conversion in those specs is slow (Pandoc or the KaTeX plugin under load), and whether the shard's parallel lanes push them past the default timeout.
 
 Stop app-e2e failing when port 443 is taken on the runner
+- 16 Dec 2026: the same in app-e2e on #3390 at ebd7ff73e (Fix() entry-ghosts only): https://github.com/blotcms/blot/actions/runs/49813905778/job/153478004103
 - 15 Dec 2026: the same on #3357 at eb7a88745 (the GitHub client integration PR, no proxy or CI changes): https://github.com/blotcms/blot/actions/runs/49567609323/job/152624042356
 - 8 Dec 2026: the proxy-e2e proxy container exited at start with "bind() to 0.0.0.0:443 failed (98: Address in use)", so no test ran. Failed on #3252 at d0f46f18f, which doesn't touch the proxy or CI: https://github.com/blotcms/blot/actions/runs/48046206927/job/147407921962
 - 10 Dec 2026: the same error in `unit-deploy-e2e`, step "blue-green starts both units when none is running" ("blot-blue did not become ready in 40s"). Failed on master at 5fccb93f1 (#3331), which passed the same job on its PR, and so blocked that commit's deploy: https://github.com/blotcms/blot/actions/runs/48623705612
@@ -1729,7 +1665,8 @@ Stop app-e2e failing when port 443 is taken on the runner
 - 16 Dec 2026: again in `unit-deploy-e2e` (same step) on #3378 at 250ef40b6, which only rewrites require paths and passed the same job at its previous head: https://github.com/blotcms/blot/actions/runs/49779076909/job/153357283023. The same head also failed `unit` ("still could not bind()"): https://github.com/blotcms/blot/actions/runs/49779076848/job/153357280018. At its next head, a9913330e, `unit-swap-load-e2e` (step "Deploy under load, back, again, again onto itself, and a deploy that fails") failed the same way: https://github.com/blotcms/blot/actions/runs/49783181289/job/153371422218
 - 16 Dec 2026: app-e2e's app container exited at start because its OpenResty logged "still could not bind()" and the supervisor stopped the unit, on master at 07761da9c (#3384, docs only), which stopped its deploy: https://github.com/blotcms/blot/actions/runs/49778893670/job/153356647749
 - 16 Dec 2026: the `unit-deploy-e2e` failures from 10 Dec on are not all :443: the 16 Dec log shows OpenResty's "bind() to 198.51.100.7:8077 failed (99: Address not available)" (the test address for the health port is not on the runner at that moment), a different cause for that step.
-- Investigate: app-e2e's start step (`proxy/e2e/start-stack.sh`) now waits for :80 and :443 to be free, prints what holds them, every container's state and logs on failure, and retries once, so the next failure names the holder (the runner image, a leftover container or something in the job). The collisions in `unit-image`, `unit-deploy-e2e` and `unit-swap-load-e2e` need the same print in their own workflows. Nothing on the runner's own 443 is confirmed yet: the logs the earlier failures kept don't name the holder. The e2e compose files use the host network and the proxy config fixes :443, so a free port would change what the checks verify.
+- 16 Dec 2026: ruled out an outgoing connection holding 443 as its source port: the runners' ephemeral range is 32768-60999 (#3404). Each affected job now records every change to the sockets on 80 and 443 with the owning process (`.github/actions/watch-ports`) and prints it in a "Port watch log" step at the end of every run. app-e2e's start step (`proxy/e2e/start-stack.sh`) also prints every container's state and logs when the stack fails to start, and tries once more.
+- Investigate: on the next failure, read the "Port watch log" step to see what held :443, then fix that.
 
 Fix the restore spec timing out when run again from any step
 - 11 Dec 2026: `app/export/tests/restore.js`, "restore can run again from any step without harm", timed out after 15000 ms ("Async callback was not invoked"). Failed in test 1 on master at 84f3b5d74 (#3334, which only removes CDN rule migrations): https://github.com/blotcms/blot/actions/runs/48772798947/job/149940980265

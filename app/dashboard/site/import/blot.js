@@ -1,9 +1,9 @@
 const express = require("express");
-const Blog = require("models/blog");
-const imports = require("export/imports");
-const exportJob = require("export/job");
-const restoreJob = require("export/restore/job");
-const { isEmpty } = require("export/restore");
+const Blog = require("../../../models/blog");
+const imports = require("../../../export/imports");
+const exportJob = require("../../../export/job");
+const restoreJob = require("../../../export/restore/job");
+const { isEmpty } = require("../../../export/restore");
 const uploadsRouter = require("./helper/uploads_router");
 
 // Restoring a Blot export (app/export) into a site, #3034. The zip is
@@ -222,4 +222,3 @@ Importer.post("/blot/:uploadID/restore", async function (req, res, next) {
 });
 
 module.exports = Importer;
-module.exports.CLIENT_NAMES = CLIENT_NAMES;

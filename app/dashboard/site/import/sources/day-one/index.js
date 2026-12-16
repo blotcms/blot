@@ -1,11 +1,8 @@
 const fs = require("fs-extra");
 const { posix } = require("path");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const {
-  batched,
-  load,
-} = require("dashboard/site/import/helper/archive_images");
-const lifecycle = require("dashboard/site/import/lifecycle");
+const importEntries = require("../../helper/import_entries");
+const { batched, load } = require("../../helper/archive_images");
+const lifecycle = require("../../lifecycle");
 
 // A Day One JSON export (File → Export → JSON, in the Mac or iOS app) is a
 // zip of

@@ -1,10 +1,10 @@
-const config = require("config");
+const config = require("../../config");
 const express = require("express");
 const Export = express.Router();
 const { pipeline } = require("stream/promises");
-const job = require("export/job");
+const job = require("../../export/job");
 const moment = require("moment");
-const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+const BLOT_CDN_TOKEN = require("../../blog/render/replaceFolderLinks/cdnToken");
 
 const READABLE_PHASES = {
   settings: "Reading settings",
@@ -126,7 +126,7 @@ Export.get("/download/:exportID", async function (req, res, next) {
   }
 });
 
-const Entries = require("models/entries");
+const Entries = require("../../models/entries");
 const mustache = require("mustache");
 
 require("moment-timezone");

@@ -1,8 +1,10 @@
-const Blog = require("models/blog");
-const formJSON = require("helper/formJSON");
-const extend = require("helper/extend");
-const normalizeImageExif = require("models/blog/util/imageExif").normalize;
-const normalizeConverters = require("models/blog/util/converters").normalize;
+const Blog = require("../../../models/blog");
+const formJSON = require("../../../helper/formJSON");
+const extend = require("../../../helper/extend");
+const normalizeImageExif =
+  require("../../../models/blog/util/imageExif").normalize;
+const normalizeConverters =
+  require("../../../models/blog/util/converters").normalize;
 
 const WRITEABLE_SCHEME = {};
 
@@ -73,17 +75,7 @@ module.exports = function (req, res, next) {
   }
 
   if (Object.prototype.hasOwnProperty.call(req.updates, "converters")) {
-    const converterUpdates = req.updates.converters;
-
-    if (
-      converterUpdates &&
-      typeof converterUpdates.img === "object" &&
-      Object.prototype.hasOwnProperty.call(converterUpdates.img, "enabled")
-    ) {
-      converterUpdates.img = converterUpdates.img.enabled;
-    }
-
-    req.updates.converters = normalizeConverters(converterUpdates, {
+    req.updates.converters = normalizeConverters(req.updates.converters, {
       fallback:
         req.blog && req.blog.converters ? req.blog.converters : undefined,
     });

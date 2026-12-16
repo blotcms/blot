@@ -1,6 +1,6 @@
 const crypto = require("crypto");
-const client = require("models/client");
-const ensure = require("helper/ensure");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
 const key = require("./key");
 
 // An "Add to Discover" link in the maintainer's daily email lasts a day

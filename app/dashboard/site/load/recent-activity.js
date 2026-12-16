@@ -1,4 +1,4 @@
-const Blog = require("models/blog");
+const Blog = require("../../../models/blog");
 const moment = require("moment");
 const Path = require("path");
 const { LRUCache } = require("lru-cache");
@@ -180,5 +180,3 @@ module.exports = async function (req, res, next) {
 
   next();
 };
-
-module.exports.parseFileStatus = parseFileStatus;

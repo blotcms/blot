@@ -1,17 +1,15 @@
 describe("git store: warming the cache on start", function () {
   // A blog on the git client with a clone, a memory store per blog, and the
   // store's log lines kept
-  require("clients/git/tests/setup")({
+  require("../../tests/setup")({
     clone: false,
     client: true,
     lines: true,
   });
 
-  const fs = require("fs");
   const path = require("path");
-  const config = require("config");
-  const warm = require("clients/git/served/warm");
-  const context = require("clients/git/served/context");
+  const warm = require("../warm");
+  const context = require("../context");
 
   beforeEach(async function () {
     await this.local.writeAndPush("/a.txt", "A");
@@ -59,28 +57,10 @@ describe("git store: warming the cache on start", function () {
     expect(result.reason).toBe("locked");
   });
 
-  it("removes the per-process caches which came before the shared one, once idle", async function () {
-    const root = config.git_store.cache_directory;
-    const old = path.join(root, "blot-blue-1");
-    const busy = path.join(root, "blot-green-1");
-    fs.mkdirSync(path.join(old, "entries"), { recursive: true });
-    fs.mkdirSync(path.join(busy, "tmp"), { recursive: true });
-    const hoursAgo = (Date.now() - 2 * 60 * 60 * 1000) / 1000;
-    fs.utimesSync(old, hoursAgo, hoursAgo);
-
-    await context.cache().ready();
-    const removed = await warm.removeLegacy();
-
-    expect(removed).toEqual(["blot-blue-1"]);
-    expect(fs.existsSync(old)).toBe(false);
-    expect(fs.existsSync(busy)).toBe(true);
-    expect(fs.existsSync(context.cacheDirectory())).toBe(true);
-  });
-
   describe("the packs", function () {
-    const Client = require("clients/git/tests/setup/client");
+    const Client = require("../../tests/setup/client");
     const Readable = require("stream").Readable;
-    const packcache = require("clients/git/store/packcache");
+    const packcache = require("../../store/packcache");
 
     // A store which is only packs of the given sizes, to see the order and the
     // threshold without a repository
@@ -197,7 +177,7 @@ describe("git store: warming the cache on start", function () {
       };
 
       try {
-        const outcome = await require("clients/git/store/warm").warmPack({
+        const outcome = await require("../../store/warm").warmPack({
           store: store,
           cache: cache,
           pack: pack(1, 100, 1),
@@ -212,7 +192,7 @@ describe("git store: warming the cache on start", function () {
 
     it("takes no place in the git limiter, so a Blot commit is not delayed by it", async function () {
       await context.cache().clear();
-      const limiter = require("clients/git/limiter");
+      const limiter = require("../../limiter");
       const log = [];
       const slow = repo("slow", 1, [pack(1, 100, 2), pack(2, 100, 1)], log);
       const stream = slow.store.stream;

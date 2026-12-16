@@ -201,7 +201,7 @@ describe("dropbox delta relative path normalization", function () {
 
 describe("dropbox delta case-only renames", function () {
   const Delta = require("../delta");
-  const folder = require("storage/folder");
+  const folder = require("../../../storage/folder");
 
   const blogID = "blog_deltacaseonly" + Date.now();
 

@@ -1,9 +1,9 @@
 describe("folderAssets plugin", function () {
   const build = require("../../../index");
   const fs = require("fs-extra");
-  const folder = require("storage/folder");
+  const folder = require("../../../../storage/folder");
   const os = require("os");
-  const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+  const BLOT_CDN_TOKEN = require("../../../../blog/render/replaceFolderLinks/cdnToken");
 
   global.test.blog();
 
@@ -190,7 +190,7 @@ describe("folderAssets plugin", function () {
     ["a file above the hashing limit", 6 * 1024 * 1024],
   ].forEach(function ([label, size]) {
     it("bakes the version contentVersion gives " + label, async function () {
-      const contentVersion = require("helper/contentVersion");
+      const contentVersion = require("../../../../helper/contentVersion");
       const blog = this.blog;
 
       await folder.write(blog.id, "/Hello.txt", "![Image](photo.jpg)");
@@ -252,7 +252,7 @@ describe("folderAssets plugin", function () {
 
     const entry = await buildEntry(this.blog, path);
 
-    const version = require("blog/lib/staticVersion").staticVersion(
+    const version = require("../../../../blog/lib/staticVersion").staticVersion(
       "/icons/search.svg"
     );
 
@@ -338,7 +338,7 @@ describe("folderAssets plugin", function () {
   });
 
   it("bakes absolute URLs on the blog's own host, and leaves other hosts alone", async function () {
-    const config = require("config");
+    const config = require("../../../../config");
     const path = "/Hello.txt";
     const own = `https://${this.blog.handle}.${config.host}`;
     const contents = `![Own](${own}/photo.jpg) ![Other](https://example.org/photo.jpg)`;
@@ -538,7 +538,9 @@ describe("folderAssets plugin", function () {
   });
 
   it("percent-encodes the baked path so a space doesn't split a srcset candidate", async function () {
-    const { parseSrcset } = require("blog/render/replaceFolderLinks/shared");
+    const {
+      parseSrcset,
+    } = require("../../../../blog/render/replaceFolderLinks/shared");
     const path = "/Hello.txt";
     const contents =
       '<img src="/my pic.jpg" srcset="/my%20pic.jpg 1x, /big%20pic.jpg 2x">';

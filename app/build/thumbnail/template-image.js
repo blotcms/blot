@@ -2,15 +2,15 @@ const fs = require("fs-extra");
 const os = require("os");
 const { join } = require("path");
 const { v4: uuid } = require("uuid");
-const sandbox = require("sandbox");
-const { MAX_PIXELS, SOURCE_MAX } = require("sandbox/jobs/template-image");
+const sandbox = require("../../sandbox");
+const { MAX_PIXELS, SOURCE_MAX } = require("../../sandbox/jobs/template-image");
 const { THUMBNAILS } = require("./config");
-const { normalizeShape } = require("sandbox/jobs/image-mask");
+const { normalizeShape } = require("../../sandbox/jobs/image-mask");
 const {
   parseCrop,
   normalizedCrop,
   orientedDimensions: dimensions,
-} = require("sandbox/jobs/crop");
+} = require("../../sandbox/jobs/crop");
 
 const SUPPORTED = new Set([
   "jpeg",

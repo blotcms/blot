@@ -1,6 +1,6 @@
 describe("errors", function () {
-  const config = require("config");
-  const { set } = require("models/redirects");
+  const config = require("../../config");
+  const { set } = require("../../models/redirects");
 
   require("./util/setup")();
 

@@ -1,5 +1,5 @@
-const client = require("models/client");
-const database = require("clients/icloud/database");
+const client = require("../../../models/client");
+const database = require("../database");
 
 describe("icloud database", function () {
   global.test.blog();

@@ -1,4 +1,4 @@
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 const createDriveClient = require("./createDriveClient");
 
 // Takes the service account off a folder's sharing, so a folder whose blog
@@ -12,8 +12,7 @@ const createDriveClient = require("./createDriveClient");
 // drive's membership or a shared parent folder rather than from the folder
 // itself, and answers 404 when the folder is gone or no longer shared.
 //
-// Resolves to "removed", "gone" (the 404) or "failed", which
-// scripts/google-drive/remove-unused-folder-access.js counts.
+// Resolves to "removed", "gone" (the 404) or "failed".
 async function removeFolderAccess({ folderId, serviceAccountId }) {
   if (!folderId || !serviceAccountId) return "failed";
 

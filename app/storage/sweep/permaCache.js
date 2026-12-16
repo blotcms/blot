@@ -1,18 +1,18 @@
 const crypto = require("crypto");
 const fs = require("fs-extra");
-const config = require("config");
-const clfdate = require("helper/clfdate");
-const bunnyStorage = require("helper/bunnyStorage");
-const purgeCdnUrls = require("helper/purgeCdnUrls");
-const contentVersion = require("helper/contentVersion");
-const client = require("models/client");
-const blogKey = require("models/blog/key");
-const templateKey = require("models/template/key");
+const config = require("../../config");
+const clfdate = require("../../helper/clfdate");
+const bunnyStorage = require("../../helper/bunnyStorage");
+const purgeCdnUrls = require("../../helper/purgeCdnUrls");
+const contentVersion = require("../../helper/contentVersion");
+const client = require("../../models/client");
+const blogKey = require("../../models/blog/key");
+const templateKey = require("../../models/template/key");
 const {
   GLOBAL_STATIC_DIR,
   GLOBAL_STATIC_SUBDIRECTORIES,
-} = require("blog/lib/staticPaths");
-const documentationURL = require("documentation/tools/cdn-url-helper");
+} = require("../../blog/lib/staticPaths");
+const documentationURL = require("../../documentation/tools/cdn-url-helper");
 
 // Bunny's Perma-Cache keeps a copy of every CDN response in a storage zone,
 // at its request path, and serves it without asking the origin. A purge of
@@ -113,7 +113,7 @@ function urlOf(path) {
 // Required when used: replaceFolderLinks/shared requires helper/contentVersion,
 // which requires storage/folder
 function shared() {
-  return require("blog/render/replaceFolderLinks/shared");
+  return require("../../blog/render/replaceFolderLinks/shared");
 }
 
 async function blogExists(blogID) {
@@ -124,7 +124,7 @@ async function blogExists(blogID) {
 // build and templates link it, and its size and mtime token, as the blog's
 // large-file redirect does (blog/routes/assets.js). Empty if it isn't a file.
 async function currentVersions(blogID, path) {
-  const folder = require("storage/folder");
+  const folder = require("../folder");
   let stat;
 
   try {
@@ -222,7 +222,7 @@ async function* staleForBlog(base, blogID, files) {
 
 // relPath -> last modified (ms) of every generated file in the bucket
 async function generatedFiles(blogID) {
-  const assets = require("storage/assets");
+  const assets = require("../assets");
   const files = new Map();
 
   for await (const { relPath, modified } of assets.walkEntries(blogID))
@@ -595,7 +595,6 @@ function sortByName(entries) {
 
 module.exports = {
   root,
-  cachedBelow,
   removeBlog: async (blogID) => removeBlog(await root(), blogID),
   sweep,
   sweepEntry,

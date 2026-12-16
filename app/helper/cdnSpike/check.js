@@ -21,8 +21,8 @@
 // Print the report without sending email, in a unit:
 //   node app/helper/cdnSpike/check.js
 const tls = require("tls");
-const config = require("config");
-const client = require("models/client");
+const config = require("../../config");
+const client = require("../../models/client");
 const api = require("./api");
 const site = require("./site");
 const dns = require("./dns");
@@ -88,7 +88,7 @@ async function checkSite(blogID) {
   const problems = [];
   const stored = await site.stored(blogID);
   if (!stored) return problems;
-  const blog = await require("models/blog/get")({ id: blogID });
+  const blog = await require("../../models/blog/get")({ id: blogID });
   if (!blog) return ["the site no longer exists, but its CDN settings do"];
 
   let zone;

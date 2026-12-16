@@ -1,6 +1,6 @@
 const hashPassword = require("../hashPassword");
 const checkPassword = require("../checkPassword");
-const client = require("models/client");
+const client = require("../../client");
 const key = require("../key");
 
 describe("user hashPassword", function () {

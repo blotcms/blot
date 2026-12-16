@@ -217,7 +217,7 @@ describe("link cards plugin", function () {
   });
 
   it("is enabled by default for new blogs", function () {
-    const { defaultList } = require("build/plugins");
+    const { defaultList } = require("../../plugins");
     expect(defaultList.linkCards.enabled).toBe(true);
   });
 
@@ -282,8 +282,8 @@ describe("link cards plugin", function () {
     const {
       shouldTransform,
       buildCardHTML,
-    } = require("build/plugins/linkCards/dom");
-    const { extract } = require("sandbox/jobs/html");
+    } = require("../../plugins/linkCards/dom");
+    const { extract } = require("../../../sandbox/jobs/html");
 
     function node(html) {
       const $ = cheerio.load(html, null, false);

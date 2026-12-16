@@ -1,6 +1,6 @@
 describe("alarm", function () {
-  const alarm = require("helper/alarm");
-  const client = require("models/client");
+  const alarm = require("../alarm");
+  const client = require("../../models/client");
   const { randomUUID } = require("crypto");
 
   beforeEach(function () {
