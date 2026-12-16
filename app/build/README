@@ -181,7 +181,7 @@ Each converter is an object with three required members:
 }
 ```
 
-Converters that do not require Pandoc (`html`, `img`, `webloc`, `gdoc`) are always loaded. The Pandoc-dependent converters (`markdown`, `docx`, `odt`, `org`, `rtf`) are loaded only when `config.pandoc.bin` is set. If Pandoc is absent, a `markdown-without-pandoc` fallback converter is used instead.
+All converters are always loaded. `markdown`, `docx`, `odt`, `org` and `rtf` run Pandoc, so they need it installed.
 
 Individual blog owners can disable specific converters via `blog.converters` preferences, which are normalized through `models/blog/util/converters`.
 
@@ -209,7 +209,7 @@ The `plugins.convert(blog, path, html)` function runs all enabled plugins in ser
 
 ## Dependencies
 
-The `config.pandoc.bin` configuration key determines whether Pandoc-dependent converters are available. Pandoc runs in the sandbox's `pandoc` job (`app/sandbox/jobs/pandoc.js`, called through `build/converters/pandoc.js`), which sets its options, a heap cap and a timeout; the converters write the media it extracts from docx and odt files themselves.
+`config.pandoc.bin` is the path to the Pandoc binary. Pandoc runs in the sandbox's `pandoc` job (`app/sandbox/jobs/pandoc.js`, called through `build/converters/pandoc.js`), which sets its options, a heap cap and a timeout; the converters write the media it extracts from docx and odt files themselves.
 
 Image operations use the `sharp` library. Thumbnail creation uploads its output to the blog's assets in the storage bucket (`storage/assets`) under `/_thumbnails/`. Image format conversions (HEIC, HEIF, TIFF, WebP, AVIF to PNG) go to `/_assets/`. Tools that need a local path (sharp, puppeteer) write to a staging path (`assets.path()`, under the tmp directory) and `assets.commit()` uploads it and deletes the staged copy, so read an asset back with `assets.read`/`ensureLocal`, not from the staging path.
 

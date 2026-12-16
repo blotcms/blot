@@ -185,8 +185,8 @@ module.exports = {
     // app/models/plans
   },
 
-  // Whether the pandoc converters are loaded. Its heap and time limits are
-  // in the sandbox job, app/sandbox/jobs/pandoc.js, which runs it.
+  // The pandoc binary. Its heap and time limits are in the sandbox job,
+  // app/sandbox/jobs/pandoc.js, which runs it.
   pandoc: {
     bin: process.env.BLOT_PANDOC_PATH || "pandoc",
   },

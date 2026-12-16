@@ -54,9 +54,6 @@ function configureBlogs(user) {
           });
 
           console.log("Local server capabilities:");
-          console.log("- markdown with pandoc  " + !!config.pandoc.bin);
-          console.log("- .docx conversion  " + !!config.pandoc.bin);
-          console.log("- .odt conversion  " + !!config.pandoc.bin);
           console.log("- dropbox client " + !!config.dropbox.app.key);
           console.log(
             "- persistent dashboard sessions  " + !!config.session.secret
