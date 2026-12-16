@@ -1,4 +1,4 @@
-const colors = require("colors/safe");
+const colors = require("../../../app/helper/colors");
 const get = require("../../get/blog");
 const rebuild = require("../../../app/sync/rebuild");
 

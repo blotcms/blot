@@ -6,7 +6,7 @@ const Blog = require("../../models/blog");
 const moment = require("moment");
 const Entries = require("../../models/entries");
 const User = require("../../models/user");
-const colors = require("colors/safe");
+const colors = require("../../helper/colors");
 const verifySiteIsOnline = require("./verifySiteIsOnline");
 
 if (require.main === module) {

@@ -12,7 +12,7 @@
 // See scripts/benchmarks/README.md for the full picture.
 
 const Jasmine = require("jasmine");
-const colors = require("colors");
+const colors = require("../../app/helper/colors");
 const fs = require("fs-extra");
 const path = require("path");
 const seedrandom = require("seedrandom");

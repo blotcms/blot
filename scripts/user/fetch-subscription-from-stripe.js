@@ -2,7 +2,7 @@ const User = require("../../app/models/user");
 const stripe = require("../../app/helper/stripe");
 const getConfirmation = require("../util/getConfirmation");
 const each = require("../each/user");
-const colors = require("colors/safe");
+const colors = require("../../app/helper/colors");
 
 async function setUserSubscription(uid, subscription) {
   await User.set(uid, { subscription: subscription });

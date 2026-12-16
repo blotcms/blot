@@ -8,7 +8,7 @@
 // Usage: node scripts/user/pause-account.js <email>
 
 const stripe = require("../../app/helper/stripe");
-const colors = require("colors/safe");
+const colors = require("../../app/helper/colors");
 const User = require("../../app/models/user");
 const get = require("../get/user");
 const getConfirmation = require("../util/getConfirmation");

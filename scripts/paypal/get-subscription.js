@@ -2,7 +2,7 @@ const config = require("../../app/config");
 const get = require("../get/user");
 const fetch = require("node-fetch");
 const getConfirmation = require("../util/getConfirmation");
-const colors = require("colors/safe");
+const colors = require("../../app/helper/colors");
 const User = require("../../app/models/user");
 const each = require("../each/user");
 

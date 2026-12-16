@@ -4,7 +4,7 @@ process.env.BLOT_TESTS = "1";
 
 const Jasmine = require("jasmine");
 const jasmine = new Jasmine();
-const colors = require("colors");
+const colors = require("../../app/helper/colors");
 const client = require("../../app/models/client");
 const clfdate = require("../../app/helper/clfdate");
 const seedrandom = require("seedrandom");

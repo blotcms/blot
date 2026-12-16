@@ -1,4 +1,4 @@
-const colors = require("colors/safe");
+const colors = require("../../app/helper/colors");
 const getBlog = require("../get/blog");
 const redisKeys = require("../util/redisKeys");
 const client = require("../../app/models/client");
