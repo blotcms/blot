@@ -1,35 +1,12 @@
 const assert = require("assert");
 // Exercise the real downloader with controlled streams and no Drive account.
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 const { Readable, Writable, PassThrough } = require("stream");
 
 function load(stubs) {
   // Nothing prefetched, unless a spec says otherwise
   stubs = { "./prefetch": { take: async () => null }, ...stubs };
-  const module = {
-    exports: {},
-  };
-  vm.runInNewContext(
-    fs.readFileSync(require.resolve("../util/download"), "utf8"),
-    {
-      module,
-      exports: module.exports,
-      Buffer,
-      console,
-      // A relative module it doesn't stub comes from util/, beside the
-      // downloader, not from tests/: "./fetchDoc" here is a spec file
-      require: (name) =>
-        Object.prototype.hasOwnProperty.call(stubs, name)
-          ? stubs[name]
-          : require(
-              name.startsWith("./")
-                ? require("path").join(__dirname, "../util", name)
-                : name
-            ),
-    }
-  );
-  return module.exports;
+  return loadWithStubs(require.resolve("../util/download"), stubs);
 }
 describe("Drive download completion", function () {
   let moved, removed, source, writer, finishWrite, download, failAfterPublish;

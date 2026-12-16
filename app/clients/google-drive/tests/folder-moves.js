@@ -1,5 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 const FOLDER = "application/vnd.google-apps.folder";
 
@@ -160,13 +159,7 @@ function harness({ remote, local, mapping, hints = {}, failUpdate = null }) {
     "./util/comparePaths": require("../sync/util/comparePaths"),
   };
 
-  const module = { exports: {} };
-  vm.runInNewContext(fs.readFileSync(require.resolve("../sync/sync"), "utf8"), {
-    module,
-    exports: module.exports,
-    console: { log() {}, error() {} },
-    require: (name) => (name in stubs ? stubs[name] : require(name)),
-  });
+  const loaded = loadWithStubs(require.resolve("../sync/sync"), stubs);
 
   const dirty = (ids) => {
     const queue = [ids];
@@ -186,12 +179,12 @@ function harness({ remote, local, mapping, hints = {}, failUpdate = null }) {
   };
   // A targeted pass of the given directories, as sync/index.js runs one
   state.apply = (ids) =>
-    module.exports("blog", () => {}, update, {
+    loaded("blog", () => {}, update, {
       fullWalk: "if-asked",
       dirty: dirty(ids),
     });
   // The full walk under the lock, as the hourly check runs it
-  state.walk = () => module.exports("blog", () => {}, update);
+  state.walk = () => loaded("blog", () => {}, update);
   state.paths = paths;
   state.pairs = pairs;
   return state;

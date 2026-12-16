@@ -1,11 +1,9 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 // Loads routes/setup.js with its dependencies stubbed, around one stored
 // account. lockErrors are what each attempt to take the folder lock throws,
 // in turn, before one succeeds.
 function load({ account, lockErrors = [], draining = false, copyError }) {
-  const module = { exports: {} };
   const accounts = { blog_a: account };
   const events = [];
 
@@ -62,21 +60,9 @@ function load({ account, lockErrors = [], draining = false, copyError }) {
     },
   };
 
-  vm.runInNewContext(
-    fs.readFileSync(require.resolve("../routes/setup"), "utf8"),
-    {
-      module,
-      exports: module.exports,
-      console: { log() {}, error() {} },
-      setTimeout,
-      require: (name) =>
-        Object.prototype.hasOwnProperty.call(stubs, name)
-          ? stubs[name]
-          : require(name),
-    }
-  );
+  const loaded = loadWithStubs(require.resolve("../routes/setup"), stubs);
 
-  return { setup: module.exports, accounts, events };
+  return { setup: loaded, accounts, events };
 }
 
 // A setup that had its folder and was copying the site's files into it

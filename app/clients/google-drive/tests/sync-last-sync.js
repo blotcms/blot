@@ -1,5 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 // Loads sync/index.js with its dependencies stubbed. events records the order
 // things happen in. detections are what each detecting walk finds, in turn
@@ -18,7 +17,6 @@ function load({
   // Resolves when the check of the recent directories may finish
   hotGate = Promise.resolve(),
 } = {}) {
-  const module = { exports: {} };
   const events = [];
   const stored = [];
   const dirty = new Set(recorded);
@@ -94,20 +92,9 @@ function load({
     },
   };
 
-  vm.runInNewContext(
-    fs.readFileSync(require.resolve("../sync/index"), "utf8"),
-    {
-      module,
-      exports: module.exports,
-      console: { log() {}, error() {} },
-      require: (name) =>
-        Object.prototype.hasOwnProperty.call(stubs, name)
-          ? stubs[name]
-          : require(name),
-    }
-  );
+  const loaded = loadWithStubs(require.resolve("../sync/index"), stubs);
 
-  return { sync: module.exports, events, stored, dirty, applyOptions };
+  return { sync: loaded, events, stored, dirty, applyOptions };
 }
 
 const folder = { folderId: "folder" };

@@ -1,5 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 // Runs the real sync.js with its collaborators stubbed out, and lets a spec
 // hold each download and each update open until it releases it.
@@ -97,16 +96,10 @@ function harness(count, { canContinue = async () => {} } = {}) {
     "./util/comparePaths": require("../sync/util/comparePaths"),
   };
 
-  const module = { exports: {} };
-  vm.runInNewContext(fs.readFileSync(require.resolve("../sync/sync"), "utf8"), {
-    module,
-    exports: module.exports,
-    console: { log() {}, error() {} },
-    require: (name) => (name in stubs ? stubs[name] : require(name)),
-  });
+  const loaded = loadWithStubs(require.resolve("../sync/sync"), stubs);
 
   state.run = () =>
-    module.exports(
+    loaded(
       "blog",
       () => {},
       async (path) => {

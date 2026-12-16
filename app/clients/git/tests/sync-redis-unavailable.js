@@ -1,5 +1,4 @@
-const fs = require("fs-extra");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 const { SimpleError } = require("redis");
 const { isRedisUnavailableError } = require("helper/redisUnavailable");
 
@@ -51,14 +50,7 @@ describe("Git sync when Redis is unavailable", function () {
   // Loads a module of the git client in a context of its own, with some of
   // what it requires replaced
   function load(file, stubs) {
-    const module = { exports: {} };
-    vm.runInNewContext(fs.readFileSync(require.resolve(file), "utf8"), {
-      module,
-      exports: module.exports,
-      console,
-      require: (name) => (name in stubs ? stubs[name] : require(name)),
-    });
-    return module.exports;
+    return loadWithStubs(require.resolve(file), stubs);
   }
 
   // Runs sync.js and served/sync.js with the store, the materializer and the

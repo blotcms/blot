@@ -1,5 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../../scripts/tests/util/loadWithStubs");
 
 describe("google drive searchEdits", function () {
   // Loads searchEdits.js with readChanges stubbed: every file belongs to
@@ -17,20 +16,8 @@ describe("google drive searchEdits", function () {
           })),
       },
     };
-    const module = { exports: {} };
-    vm.runInNewContext(
-      fs.readFileSync(require.resolve("../searchEdits"), "utf8"),
-      {
-        module,
-        exports: module.exports,
-        console: { log() {}, error() {} },
-        setTimeout,
-        clearTimeout,
-        Date,
-        require: (name) => (name in stubs ? stubs[name] : require(name)),
-      }
-    );
-    return module.exports;
+    const loaded = loadWithStubs(require.resolve("../searchEdits"), stubs);
+    return loaded;
   }
 
   const file = (id, modifiedTime, extra = {}) => ({

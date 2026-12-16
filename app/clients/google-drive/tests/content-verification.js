@@ -2,7 +2,7 @@ const fs = require("fs-extra");
 const os = require("os");
 const { join } = require("path");
 const crypto = require("crypto");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 const verify = require("../util/verifyContent");
 const fingerprint = require("../util/contentFingerprint");
 const checksum = require("../util/md5Checksum");
@@ -49,7 +49,6 @@ describe("Drive verified content on disk", function () {
   });
 
   it("declines verification if the file changes while its checksum is being established", async function () {
-    const module = { exports: {} };
     const racingChecksum = {
       withSha1: async (path) => {
         const result = await checksum.withSha1(path);
@@ -57,19 +56,11 @@ describe("Drive verified content on disk", function () {
         return result;
       },
     };
-    vm.runInNewContext(
-      fs.readFileSync(require.resolve("../util/verifyContent"), "utf8"),
-      {
-        module,
-        require: (name) =>
-          ({
-            "fs-extra": fs,
-            "./contentFingerprint": fingerprint,
-            "./md5Checksum": racingChecksum,
-          })[name],
-      }
+    const verifyRacing = loadWithStubs(
+      require.resolve("../util/verifyContent"),
+      { "./md5Checksum": racingChecksum }
     );
-    expect(await module.exports(filename, digest("aaaa"))).toBeNull();
+    expect(await verifyRacing(filename, digest("aaaa"))).toBeNull();
   });
 
   it("does not certify a missing file, directory, or absent remote checksum", async function () {

@@ -1,5 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 const FOLDER = "application/vnd.google-apps.folder";
 
@@ -171,16 +170,10 @@ function harness({
     "./util/comparePaths": require("../sync/util/comparePaths"),
   };
 
-  const module = { exports: {} };
-  vm.runInNewContext(fs.readFileSync(require.resolve("../sync/sync"), "utf8"), {
-    module,
-    exports: module.exports,
-    console: { log() {}, error() {} },
-    require: (name) => (name in stubs ? stubs[name] : require(name)),
-  });
+  const loaded = loadWithStubs(require.resolve("../sync/sync"), stubs);
 
   state.run = () =>
-    module.exports(
+    loaded(
       "blog",
       () => {},
       async (path) => {
@@ -209,7 +202,7 @@ function harness({
   state.queue = queue;
   // As sync/index.js applies what a detection found
   state.apply = () =>
-    module.exports(
+    loaded(
       "blog",
       () => {},
       async (path, options) => {
@@ -243,9 +236,9 @@ function harness({
       }
     );
   state.detect = (dirty) =>
-    module.exports("blog", null, null, { detectOnly: true, dirty });
+    loaded("blog", null, null, { detectOnly: true, dirty });
   state.detectOnly = (only) =>
-    module.exports("blog", null, null, { detectOnly: true, only });
+    loaded("blog", null, null, { detectOnly: true, only });
   return state;
 }
 
