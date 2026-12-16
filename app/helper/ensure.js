@@ -11,7 +11,11 @@ function printarr(arr, indent) {
     const comma = i === arr.length - 1 ? "" : ",";
     const variable = arr[i];
 
-    console.log(str(indent) + variable + comma, "(" + type(variable) + ") ");
+    console.log(
+      "%s %s",
+      str(indent) + variable + comma,
+      "(" + type(variable) + ") "
+    );
   }
 }
 
@@ -25,16 +29,16 @@ function print(obj, indent) {
     let variable = obj[i];
 
     if (type(variable, "array")) {
-      console.log(str(indent) + '"' + i + '": [');
+      console.log("%s", str(indent) + '"' + i + '": [');
       printarr(variable, indent + 2);
-      console.log(str(indent) + "]" + comma);
+      console.log("%s", str(indent) + "]" + comma);
       continue;
     }
 
     if (type(variable, "object")) {
-      console.log(str(indent) + '"' + i + '": {');
+      console.log("%s", str(indent) + '"' + i + '": {');
       print(variable, indent + 2);
-      console.log(str(indent) + "}" + comma);
+      console.log("%s", str(indent) + "}" + comma);
       continue;
     }
 
@@ -48,6 +52,7 @@ function print(obj, indent) {
     }
 
     console.log(
+      "%s %s %s",
       str(indent) + '"' + i + '":',
       variable + comma,
       "(" + type(variable) + ") "
@@ -76,6 +81,7 @@ function debug(param, is) {
   for (const i in is) {
     if (param[i] === undefined) {
       console.log(
+        "%s",
         '- missing key "' +
           i +
           '" that is specified in the model with type "' +
@@ -88,6 +94,7 @@ function debug(param, is) {
 
     if (!type(param[i], is[i])) {
       console.log(
+        "%s",
         '- of wrong type for key "' +
           i +
           '" which should be type "' +
@@ -101,7 +108,10 @@ function debug(param, is) {
 
   for (const x in param) {
     if (!is[x]) {
-      console.log('- has key "' + x + '" that is not specified in the model.');
+      console.log(
+        "%s",
+        '- has key "' + x + '" that is not specified in the model.'
+      );
       continue;
     }
   }
@@ -139,7 +149,7 @@ function ensure(param, is, strictly, recursive) {
     }
 
     if (deleted.length) {
-      console.log("Removed extraneous keys " + deleted.join(", "));
+      console.log("%s", "Removed extraneous keys " + deleted.join(", "));
     }
   } else if (type(param) !== is)
     throw new TypeError(
