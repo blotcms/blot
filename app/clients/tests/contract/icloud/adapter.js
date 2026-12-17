@@ -12,6 +12,10 @@
 // - in routes/site/status.js, initialTransfer, validateBlog and syncReport,
 //   wrapped to note when the work they start after answering the macserver
 //   is done, so notify() and connect() can wait for it. They run unchanged.
+// - in init.js, whose hourly sweep retry() runs, the account list
+//   (database.iterate) is cut to the spec's blog, so the sweep doesn't walk
+//   blogs other specs left connected. Its checks of each blog run as they
+//   are.
 // The modules between those and the routes are loaded fresh, with the stubs
 // above in place of what they require. Everything else is the real code.
 const crypto = require("crypto");
@@ -19,6 +23,7 @@ const express = require("express");
 const http = require("http");
 const loadWithStubs = require("../../../../../scripts/tests/util/loadWithStubs");
 const Blog = require("../../../../models/blog");
+const folderLock = require("../../../../sync/lock");
 const syncReport = require("../../../util/syncReport");
 const database = require("../../../icloud/database");
 const FakeMacserver = require("./fake");
@@ -109,7 +114,19 @@ function build(base) {
     "../sync/initialTransfer": initialTransfer,
   });
 
-  return { base, site, dashboard, disconnect, validateBlog };
+  // The hourly sweep, over the spec's blog alone
+  const init = loadWithStubs(dir("init.js"), {
+    "./sync/validateBlog": validateBlog,
+    "./database": Object.assign({}, database, {
+      iterate: (visit) =>
+        database.iterate(async (blogID, account) => {
+          if (current && blogID === current.blogID)
+            await visit(blogID, account);
+        }),
+    }),
+  });
+
+  return { base, site, dashboard, disconnect, init };
 }
 
 // One server for the spec file, on the same port each time it is opened:
@@ -155,9 +172,16 @@ async function load() {
   return modules;
 }
 
-module.exports = function createICloudAdapter() {
-  const fake = new FakeMacserver({ secret: SECRET });
+// options.newPathFirst: the order a rename's two paths reach Blot (see
+// ./fake.js), the new path's changes first unless false
+module.exports = function createICloudAdapter(options = {}) {
+  const fake = new FakeMacserver({
+    secret: SECRET,
+    newPathFirst: options.newPathFirst !== false,
+  });
   let blog = null;
+  // Another blog connected to iCloud, whose folder writeOutside writes to
+  let outsideBlog = null;
 
   return {
     name: "iCloud",
@@ -168,19 +192,34 @@ module.exports = function createICloudAdapter() {
       remove: (path) => fake.remove(path),
       move: (from, to) => fake.move(from, to),
       // A file in another blog's folder on the Mac, which the macserver
-      // sends with that blog's ID
-      writeOutside: (path, contents) => fake.writeOutside(path, contents),
+      // sends with that blog's ID. That blog is connected too, so a change
+      // that reached the wrong blog would show
+      async writeOutside(path, contents) {
+        if (!outsideBlog) {
+          outsideBlog = await Blog.create(blog.owner, {
+            handle: "contract" + crypto.randomBytes(6).toString("hex"),
+          });
+          await Blog.set(outsideBlog.id, { client: "icloud" });
+          await database.store(outsideBlog.id, {
+            sharingLink: SHARING_LINK + "Other",
+            setupComplete: true,
+            transferringToiCloud: false,
+          });
+          fake.outsideBlogID = outsideBlog.id;
+        }
+        fake.writeOutside(path, contents);
+      },
       // The macserver's download of the file from iCloud, before it pushes
       // it, and Blot's /download of it in a resync
       fail: (path) => fake.fail(path),
       heal: (path) => fake.heal(path),
       hold: (path) => fake.hold(path),
       // The macserver sends each change as a request of its own: there are
-      // no pages and no cursor (see pending)
+      // no pages (see pending)
       pageSize: Infinity,
-      expireCursor() {
-        throw new Error("iCloud has no cursor");
-      },
+      // There is no cursor either. Its nearest match: the watcher misses
+      // the next changes, and the macserver asks for a resync
+      expireCursor: () => fake.expireCursor(),
     },
 
     // The dashboard's setup form (routes/dashboard.js, /set-up-folder) asks
@@ -222,21 +261,27 @@ module.exports = function createICloudAdapter() {
 
     // One batch of macserver requests for every change since the last
     // notify(), then whatever the client started after answering them (a
-    // resync's walk and Fix())
+    // resync's walk and Fix()). While a sync holds the folder lock the batch
+    // is only started: its requests wait for the lock in the routes
+    // (routes/lock.js), and the notify() that is waiting on that sync waits
+    // for the batch too.
     async notify() {
+      if (blog && (await folderLock.inspect(blog.id)).held) {
+        track(() => fake.notify())();
+        return;
+      }
       await fake.notify();
       await idle();
     },
 
     // What brings in a file whose change failed: the macserver's resync
     // request walked the folder while the download still failed, and the
-    // hourly validation (init.js, one blog at a time through
-    // sync/validateBlog.js) walks it again for every blog synced in the last
-    // hour
+    // hourly validation (init.js validateAllBlogs, as runValidation runs it
+    // this hour) walks every blog synced in the last hour again
     async retry() {
-      const { validateBlog } = await load();
-      await validateBlog(await Blog.get({ id: blog.id }), syncReport.create(), {
-        publish() {},
+      const { init } = await load();
+      await init.validateAllBlogs({
+        idleSlice: new Date().getUTCHours() % 24,
       });
     },
 
@@ -252,6 +297,12 @@ module.exports = function createICloudAdapter() {
     async cleanup() {
       if (!blog) return;
       await idle();
+      if (outsideBlog) {
+        await database.delete(outsideBlog.id);
+        await Blog.set(outsideBlog.id, { client: "" });
+        await Blog.remove(outsideBlog.id);
+        outsideBlog = null;
+      }
       if (await database.get(blog.id)) {
         const { disconnect } = await load();
         await disconnect(blog.id);
@@ -267,14 +318,6 @@ module.exports = function createICloudAdapter() {
     pending: {
       pages:
         "iCloud has no pages: the macserver sends each change as a request of its own",
-      "cursor-reset":
-        "iCloud has no cursor: the macserver sends each change as it sees it",
-      // routes/lock.js: an upload waits up to 23 s for the folder lock, then
-      // gets a 423, which the macserver retries before it asks for a resync.
-      // Nothing hands the change to the sync holding the lock, so a request
-      // can't resolve until that sync lets go.
-      overlap:
-        "a macserver request waits for the folder lock (routes/lock.js) rather than handing its change to the sync holding it",
     },
   };
 };

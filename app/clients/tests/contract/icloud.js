@@ -35,4 +35,18 @@ describe("sync client contract: iCloud", function () {
       });
     });
   }
+
+  // The two paths of a case-only rename reach Blot in either order (see
+  // ./icloud/fake.js). The loop above sends the new path first; this sends
+  // the old path's /delete first.
+  it("a folder renamed remotely in case only keeps its entries, old path first", async function () {
+    const behaviour = behaviours.find(({ id }) => id === "case-rename");
+    this.adapter = createAdapter({ newPathFirst: false });
+    await this.adapter.connect(this.blog);
+    await behaviour.run({
+      adapter: this.adapter,
+      remote: this.adapter.remote,
+      blog: this.blog,
+    });
+  });
 });

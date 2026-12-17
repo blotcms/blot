@@ -19,16 +19,29 @@
 //   touched since the last batch is looked at as it is now. A path that is
 //   gone, or there only in another case (exactCaseViaRealpath), is one
 //   /delete, even for a folder with files in it. A folder is a /mkdir if
-//   the macserver hasn't sent it before, then a walk that sends its
-//   subfolders and every file not pushed since it last changed (a moved
-//   folder's files are new to it, so a move is a /delete of the old path
-//   and a /mkdir and uploads for the new one). A file is an /upload unless
-//   it is unchanged since its last push (pushedFiles.js)
+//   the macserver hasn't sent it before, then a walk that sends the
+//   subfolders it doesn't know and every file not pushed since it last
+//   changed (a moved folder's files are new to it, so a move is a /delete
+//   of the old path and a /mkdir and uploads for the new one; the uploads
+//   from the walk of a folder that appeared say fromDirectoryWalk). A file
+//   is an /upload unless it is unchanged since its last push
+//   (pushedFiles.js)
+// - one blog's requests go to Blot one at a time (limiters.js pushInTurn),
+//   in the order their actions get to push. Each path is looked at after
+//   an await (stat, realpath), so the two paths of a rename can push in
+//   either order: newPathFirst (the default) sends the new path's changes
+//   before the old path's /delete, the harsher order for a case-only
+//   rename on storage that ignores case
 // - Blot's own writes into the folder are recorded as pushed, so they are
 //   not sent back (blotWrites.js, routes/upload.js)
 // - a change Blot answers with an error is retried, then the macserver asks
-//   for a resync (watcher/actions.js); 400 and 410 mean Blot doesn't sync
-//   the blog, and the change is dropped (httpClient/notSyncing.js)
+//   for a resync at once, while the rest of the batch goes on
+//   (watcher/actions.js); a resync already in flight is joined
+//   (httpClient/resync.js). 400 and 410 mean Blot doesn't sync the blog,
+//   and the change is dropped (httpClient/notSyncing.js)
+// - expireCursor() stands for events the watcher missed: the changes made
+//   until the next batch are never pushed, and the batch is a resync
+//   request instead
 // - a file it can't download from iCloud is never pushed: it asks for a
 //   resync instead, and Blot's own /download of it fails with a 500
 //   (routes/download.js)
@@ -36,7 +49,8 @@
 // The least kind answers: it sends every change its watcher sees, system
 // files included (the real watcher drops those before Blot hears of them),
 // and keeps sending after Blot has asked it to /disconnect (which it does
-// only best effort).
+// only best effort). A file outside the blog's folder is one in another
+// connected blog's folder, sent with that blog's ID.
 const express = require("express");
 const { posix } = require("path");
 const shouldIgnoreFile = require("../../../util/shouldIgnoreFile");
@@ -53,12 +67,20 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // How often a change Blot answers with an error is sent before the macserver
 // asks for a resync (fewer than its withRetries, with no wait between)
 const ATTEMPTS = 3;
-// How often a resync request Blot refuses for now (423, 409, 5xx) is sent
-const RESYNC_ATTEMPTS = 10;
+// A resync request Blot refuses for now (423, 409, 5xx) is sent again after
+// 1s, 2s, 4s..., at most this often (httpClient/resync.js: 20 times, up to
+// 5 minutes apart)
+const RESYNC_ATTEMPTS = 8;
+const RESYNC_MAX_DELAY_MS = 8000;
 
 class FakeMacserver {
-  constructor({ secret }) {
+  constructor({ secret, newPathFirst = true }) {
     this.secret = secret;
+    this.newPathFirst = newPathFirst;
+    // Events the watcher missed (expireCursor)
+    this.missed = false;
+    // The resync request in flight, which a later failure joins
+    this.resync = null;
     // Set by the adapter: the blog, and where Blot's routes are
     this.blogID = null;
     this.blot = null;
@@ -72,8 +94,10 @@ class FakeMacserver {
     // and the folders it has sent
     this.pushed = new Map();
     this.knownDirs = new Set();
-    // A file in another blog's folder: path => contents
+    // A file in another blog's folder: path => contents, and that blog,
+    // which the adapter connects
     this.outside = new Map();
+    this.outsideBlogID = null;
     this.failing = new Set();
     this.holds = new Map();
     this.clock = 0;
@@ -127,13 +151,18 @@ class FakeMacserver {
       this.items.get(key),
     ]);
     for (const [key] of moving) this.items.delete(key);
+    if (!this.newPathFirst) this.touch(source.path);
     this.ensureParents(target);
     for (const [, item] of moving) {
       const path = target + item.path.slice(source.path.length);
       this.items.set(lower(path), Object.assign({}, item, { path }));
     }
-    this.touch(source.path);
     this.touch(target);
+    if (this.newPathFirst) this.touch(source.path);
+  }
+
+  expireCursor() {
+    this.missed = true;
   }
 
   writeOutside(path, contents) {
@@ -222,7 +251,7 @@ class FakeMacserver {
   // added to actions. planned: the folders and file versions the batch
   // already sends, so a folder's walk and its files' own events don't send
   // a file twice
-  reconcile(path, actions, planned) {
+  reconcile(path, actions, planned, fromWalk = false) {
     const item = this.items.get(lower(path));
 
     if (!item || item.path !== path) {
@@ -236,24 +265,27 @@ class FakeMacserver {
         planned.files.get(path) !== item.version
       ) {
         planned.files.set(path, item.version);
-        actions.push({ action: "upload", path, item });
+        actions.push({ action: "upload", path, item, fromWalk });
       }
       return;
     }
 
     // mkdirAndSyncContents: a folder the macserver hasn't sent, then a walk
     // of what is in it
-    const walk = (dir) => {
+    // appeared: the folder is new to the macserver, so its files keep
+    // mtimes from before it arrived
+    const walk = (dir, appeared) => {
       if (!this.knownDirs.has(dir) && !planned.dirs.has(dir)) {
         planned.dirs.add(dir);
+        appeared = true;
         actions.push({ action: "mkdir", path: dir });
       }
       for (const child of this.childrenOf(dir)) {
-        if (child.folder) walk(child.path);
-        else this.reconcile(child.path, actions, planned);
+        if (child.folder) walk(child.path, appeared);
+        else this.reconcile(child.path, actions, planned, appeared);
       }
     };
-    walk(path);
+    walk(path, false);
   }
 
   // One batch: every change since the last, sent to Blot one request at a
@@ -261,7 +293,10 @@ class FakeMacserver {
   async notify() {
     const actions = [];
     const planned = { files: new Map(), dirs: new Set() };
-    for (const path of this.touched) this.reconcile(path, actions, planned);
+    const missed = this.missed;
+    this.missed = false;
+    if (!missed)
+      for (const path of this.touched) this.reconcile(path, actions, planned);
     this.touched = [];
 
     // Files in another blog's folder are sent with that blog's ID
@@ -269,25 +304,29 @@ class FakeMacserver {
       actions.push({ action: "upload", path, contents, outside: true });
     this.outside.clear();
 
-    const failed = [];
+    const resyncs = [];
+    if (missed) resyncs.push(this.requestResync("the watcher missed events"));
 
     for (let i = 0; i < actions.length; i++) {
+      const { action, path } = actions[i];
       const outcome = await this.send(actions[i], actions.length - i);
       if (outcome === "failed")
-        failed.push(
-          `${actions[i].action === "delete" ? "remove" : actions[i].action} for ${relative(actions[i].path)} failed after retries`
+        resyncs.push(
+          this.requestResync(
+            `${action === "delete" ? "remove" : action} for ${relative(path)} failed after retries`
+          )
         );
     }
 
-    if (failed.length) await this.requestResync(failed[0]);
+    await Promise.all(resyncs);
   }
 
   // Sends one change: "sent", "dropped" (Blot won't sync the blog) or
   // "failed" (the macserver then asks for a resync)
-  async send({ action, path, item, contents, outside }, pending) {
+  async send({ action, path, item, contents, outside, fromWalk }, pending) {
     const headers = {
       Authorization: this.secret,
-      blogID: outside ? this.outsideBlogID() : this.blogID,
+      blogID: outside ? this.outsideBlogID : this.blogID,
       pathBase64: base64(relative(path)),
       "x-blot-pending": String(pending),
     };
@@ -301,6 +340,7 @@ class FakeMacserver {
       body = outside ? contents : item.contents;
       headers["Content-Type"] = "application/octet-stream";
       headers.modifiedTime = (item ? item.mtime : new Date()).toISOString();
+      if (fromWalk) headers.fromDirectoryWalk = "true";
     }
 
     for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
@@ -326,15 +366,24 @@ class FakeMacserver {
     return "failed";
   }
 
-  // httpClient/resync.js: retried while Blot answers "not now"
-  async requestResync(reason) {
-    for (let attempt = 1; attempt <= RESYNC_ATTEMPTS; attempt++) {
-      const response = await this.status({ resyncRequested: true, reason });
-      if (response.ok || response.status === 400 || response.status === 410)
-        return;
-      await wait(250);
-    }
-    throw new Error("iCloud fake: Blot never took the resync request");
+  // httpClient/resync.js: retried while Blot answers "not now", and joined
+  // by a request made while one is in flight
+  requestResync(reason) {
+    if (this.resync) return this.resync;
+    this.resync = (async () => {
+      try {
+        for (let attempt = 1; attempt <= RESYNC_ATTEMPTS; attempt++) {
+          const response = await this.status({ resyncRequested: true, reason });
+          if (response.ok || response.status === 400 || response.status === 410)
+            return;
+          await wait(Math.min(1000 * 2 ** (attempt - 1), RESYNC_MAX_DELAY_MS));
+        }
+        throw new Error("iCloud fake: Blot never took the resync request");
+      } finally {
+        this.resync = null;
+      }
+    })();
+    return this.resync;
   }
 
   async status(payload) {
@@ -349,11 +398,6 @@ class FakeMacserver {
     });
     await response.arrayBuffer();
     return response;
-  }
-
-  // A blog folder on the Mac that isn't this blog's
-  outsideBlogID() {
-    return this.blogID + "outside";
   }
 
   // The routes Blot calls on the macserver (macserver/index.js)
