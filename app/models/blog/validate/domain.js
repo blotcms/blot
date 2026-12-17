@@ -1,6 +1,5 @@
 const ensure = require("../../../helper/ensure");
 const url = require("url");
-const net = require("net");
 const HOST =
   /^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9-]*[A-Za-z0-9])$/;
 
@@ -39,13 +38,11 @@ module.exports = async function validateDomain(blogID, domain) {
     throw INVALID;
   }
 
-  // An IP address matches HOST but can never pass the DNS check
-  if (!HOST.test(domain) || net.isIP(domain)) {
+  if (!HOST.test(domain)) {
     throw INVALID;
   }
 
-  // Blot's host and its subdomains, not myblot.im
-  if (domain === config.host || domain.endsWith("." + config.host)) {
+  if (domain.endsWith(config.host)) {
     throw SUBDOMAIN;
   }
 

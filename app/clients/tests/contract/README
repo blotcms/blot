@@ -11,6 +11,8 @@ an in-memory fake of the remote. No network, no real accounts.
   onedrive/        the OneDrive adapter and its fake remote (FakeGraph)
   google-drive.js  the spec for the Google Drive client
   google-drive/    the Google Drive adapter and its fake remote (FakeDrive)
+  git.js           the spec for the Git client
+  git/             the Git adapter, which pushes from a real local clone
 
 The behaviours (ids as in index.js):
 
@@ -254,3 +256,63 @@ Google Drive
               on the changes.list path, a reader that recovers starts again
               from a new token, leaving earlier changes to the webhook, by
               design
+
+
+Git
+
+  stubs       the git store's reader inside served/sync.js, whose stream()
+              is how a sync fetches a file's change (served/materialize.js).
+              git/sync.js requires served/sync.js as each sync starts, so the
+              stubbed copy stands in for it in require.cache during the spec.
+              The store is a memory object store per blog, as in the git
+              client's own specs. Everything else is the real code, served by
+              the client's routes on a local HTTP server.
+  remote      a real clone of the blog's repository in a temporary directory,
+              driven with the git binary (git/tests/setup/client.js). write,
+              mkdir, remove and move edit its working tree; move pulls first
+              (Blot commits drafts' previews into folders, and a folder
+              renamed without them conflicts at the next pull: see TODO,
+              "Stop a renamed Drafts folder conflicting with its previews in
+              Git"), then is git
+              mv, in two steps for a rename in case only. Git has no empty
+              folders, so mkdir only makes the folder its files are written
+              into. A path inside .git can't be committed, so writing one does
+              nothing.
+  connect     as the dashboard does: the blog is set to git (setClient) and its
+              repository made from its folder (create.js), then cloned. A
+              working tree which already holds files is an existing
+              repository: it is pointed at Blot and force pushed, as
+              /how/sync/git says.
+  notify      commits every change since the last notify, pulls (rebasing:
+              Blot commits too, a draft's preview say) and pushes, one push.
+              Resolves once the commit the client has applied is the store's
+              master and no sync holds or waits for the lock; once the push
+              has left a follow-up for a sync already holding the lock
+              (followUpSync's dirty flag); or once the push's sync has failed.
+              A refused push is accepted only once the repository is gone
+              (after disconnect).
+  fail, hold  the read of the file's blob from the store (reader.stream), by
+              the file's bytes
+  retry       the follow-up the push armed before it was accepted, due 15
+              seconds later: the client's syncs-finished route starts a poll
+              for it, and retry asks until the follow-up has run and applied
+              master (not for the route's answer, which waits on the build
+              queue too)
+  expireCursor
+              deletes the commit the client last applied (database.
+              removeApplied), Git's cursor: lost, or rewritten away by a
+              force push, the next sync diffs from nothing
+  ignored     none of its own: .git is one of the shared system files
+  pending     outside (the repository is the blog's folder, there is nothing
+              outside it) and pages (a push is applied whole, by diffing the
+              applied commit with master), and three bugs:
+              cursor-reset (with the applied commit lost, the sync diffs from
+              nothing and a file removed meanwhile stays published: see
+              TODO, "Remove files a Git push deleted when the applied commit
+              is lost"), failure (an error reading one file leaves the push
+              half applied, written files unbuilt and removed ones still
+              published, and blocks every later push: see TODO, "Stop one
+              unreadable file blocking a whole Git push") and ignored (system
+              files pushed with Git reach the folder and are built: see
+              TODO, "Stop system files pushed with Git reaching the blog
+              folder")
