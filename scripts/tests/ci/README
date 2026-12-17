@@ -26,35 +26,6 @@ seconds. On master and nightly runs every test job prints its measured spec
 seconds against timings.json (drift.js) and warns when they differ by more
 than 40%, or when untimed files took more than 30s: refresh sooner then.
 
-`plan.js --runner=N` to
-get its share of the spec files, then `run-lanes.sh`, which runs that share
-as TEST_LANES lanes in parallel, each with its own Redis, MinIO, network and
-copy of the working tree. A lane is a sequence of test runner processes
-(`node scripts/tests <suite> --files-from=...`), one per suite it was given.
-
-plan.js balances the lanes with timings.json: seconds per spec file, plus
-per-suite entries (keyed as written in TEST_SUITES) as a fallback for files
-it hasn't timed. Every test job computes the plan independently, so it only
-depends on files in the checkout - never anything fetched at run time.
-
-Refreshing timings.json, when a run's lanes finish far apart: every test job
-uploads the seconds it measured per spec file as a `timings-<n>` artifact
-(the nightly run also merges them into `test-timings`, in node.yml's node-ok
-job). Use a pull request run, since those run without nyc, as CI does for most
-runs.
-
-  gh run download <run id> -p 'timings-*' -D /tmp/test-timings
-  jq -S -s 'add | with_entries(.value |= (. * 10 | round / 10))' /tmp/test-timings/*/*.json > /tmp/new.json
-  jq -S -s '.[0] * .[1]' scripts/tests/ci/timings.json /tmp/new.json > /tmp/t.json
-  mv /tmp/t.json scripts/tests/ci/timings.json
-
-Then drop the entries for spec files that no longer exist, and set each
-per-suite entry to the sum of its files' seconds, so a new file's fallback
-stays sensible. Every test job on a run without nyc prints its measured spec
-seconds against timings.json (drift.js) and warns when they differ by more
-than 40%, or when untimed files took more than 30s: that is the sign to
-refresh.
-
 `plan.js --runner=N` (run once by every test job) also checks that every spec
 file is planned exactly once, and fails the job if not (`--check` alone does
 only that).
