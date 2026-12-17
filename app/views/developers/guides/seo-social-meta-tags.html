@@ -2,29 +2,23 @@
 
 <h1>SEO and social meta tags</h1>
 
-<p>These are the meta tags Blot’s default templates put in the page head, and the template values behind each.</p>
+<p>These are the meta tags the default templates put in the head of each page, with the template values behind them.</p>
 
 <h2>Base tags</h2>
 
-<h3>Character set</h3>
-<pre class="html"><code>&lt;meta charset="utf-8"&gt;</code></pre>
-<p>This declares UTF-8 for consistent text rendering across browsers.</p>
-
-<h3>Viewport</h3>
-<pre class="html"><code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code></pre>
-<p>This sets the layout viewport on mobile devices.</p>
-
-<h3>Robots</h3>
-<pre class="html"><code>&lt;meta name="robots" content="index, follow"&gt;</code></pre>
-<p>This allows search engines to index the page and follow links.</p>
+<h3>Character set, viewport and robots</h3>
+<pre class="html"><code>&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;meta name="robots" content="index, follow"&gt;</code></pre>
+<p>Every page starts with these three, which need no template values.</p>
 
 <h3>Site name</h3>
 <pre class="html"><code>&lt;meta property="og:site_name" content="{{title}}"&gt;</code></pre>
-<p>Uses your blog title to label the site in Open Graph previews. See <a href="/developers/reference#blog.title">blog.title</a>.</p>
+<p>Your site’s title labels it in link previews. See <a href="/developers/reference#blog.title">blog.title</a>.</p>
 
 <h3>Title</h3>
 <pre class="html"><code>&lt;title&gt;{{&gt; title}}&lt;/title&gt;</code></pre>
-<p>The <code>title</code> partial renders the page title (often the post title and the blog title).</p>
+<p>The <code>title</code> partial renders the page title, usually the post title followed by your site’s title.</p>
 
 <h3>Description</h3>
 <pre class="html"><code>{{#entry}}
@@ -56,15 +50,15 @@
 &lt;link rel="canonical" href="{{{absoluteURL}}}"&gt;
 &lt;meta property="og:url" content="{{{absoluteURL}}}"&gt;
 {{/absoluteURL}}</code></pre>
-<p>Use the fully qualified URL for canonical and <code>og:url</code>. See <a href="/developers/reference#entry.absoluteURL">entry.absoluteURL</a>.</p>
+<p>Both take the post’s full URL, including the domain. See <a href="/developers/reference#entry.absoluteURL">entry.absoluteURL</a>.</p>
 
 <h3>Title</h3>
 <pre class="html"><code>&lt;meta property="og:title" content="{{title}}"&gt;</code></pre>
-<p>Uses the post title. See <a href="/developers/reference#entry.title">entry.title</a>.</p>
+<p>The post title. See <a href="/developers/reference#entry.title">entry.title</a>.</p>
 
 <h3>Description</h3>
 <pre class="html"><code>{{#summary}}&lt;meta property="og:description" content="{{summary}}"&gt;{{/summary}}{{^summary}}&lt;meta property="og:description" content="{{title}}"&gt;{{/summary}}</code></pre>
-<p>Prefers the post summary, falling back to the post title. See <a href="/developers/reference#entry.summary">entry.summary</a> and <a href="/developers/reference#entry.title">entry.title</a>.</p>
+<p>The post summary, or the post title if it has none. See <a href="/developers/reference#entry.summary">entry.summary</a> and <a href="/developers/reference#entry.title">entry.title</a>.</p>
 
 <h3>Preview image</h3>
 <pre class="html"><code>{{#thumbnail.large}}
@@ -76,7 +70,7 @@
 {{#avatar}}&lt;meta property="og:image" content="{{{avatar}}}"&gt;{{/avatar}}
 {{/thumbnail.large}}</code></pre>
 <p>
-  The section uses <a href="/developers/reference#entry.thumbnail">entry.thumbnail</a> and specifically the <code>large</code> variant for 1200px-wide previews. The fallback uses <a href="/developers/reference#blog.avatar">blog.avatar</a>.
+  The <code>large</code> <a href="/developers/reference#entry.thumbnail">thumbnail</a>, up to 1200px wide, or your site’s <a href="/developers/reference#blog.avatar">avatar</a> if the post has no image.
 </p>
 
 <h3>Type</h3>
@@ -87,38 +81,38 @@
 
 <h3>Card type</h3>
 <pre class="html"><code>{{#thumbnail.large}}&lt;meta name="twitter:card" content="summary_large_image"&gt;{{/thumbnail.large}}{{^thumbnail.large}}&lt;meta name="twitter:card" content="summary"&gt;{{/thumbnail.large}}</code></pre>
-<p>Uses a large card when a large thumbnail exists, otherwise falls back to a summary card. See <a href="/developers/reference#entry.thumbnail">entry.thumbnail</a>.</p>
+<p>A large card when the post has a large thumbnail, otherwise a summary card. See <a href="/developers/reference#entry.thumbnail">entry.thumbnail</a>.</p>
 
 <h3>Title &amp; description</h3>
 <pre class="html"><code>&lt;meta name="twitter:title" content="{{title}}"&gt;
 {{#summary}}&lt;meta name="twitter:description" content="{{summary}}"&gt;{{/summary}}{{^summary}}&lt;meta name="twitter:description" content="{{title}}"&gt;{{/summary}}</code></pre>
-<p>Uses the post title and summary with the same fallback as Open Graph. See <a href="/developers/reference#entry.title">entry.title</a> and <a href="/developers/reference#entry.summary">entry.summary</a>.</p>
+<p>The same title and description as the Open Graph tags. See <a href="/developers/reference#entry.title">entry.title</a> and <a href="/developers/reference#entry.summary">entry.summary</a>.</p>
 
 <h3>Image</h3>
 <pre class="html"><code>{{#thumbnail.large}}&lt;meta name="twitter:image" content="{{{url}}}"&gt;{{/thumbnail.large}}
 {{^thumbnail.large}}
 {{#avatar}}&lt;meta name="twitter:image" content="{{{avatar}}}"&gt;{{/avatar}}
 {{/thumbnail.large}}</code></pre>
-<p>Uses the large thumbnail if available, otherwise falls back to <a href="/developers/reference#blog.avatar">blog.avatar</a>. See <a href="/developers/reference#entry.thumbnail">entry.thumbnail</a>.</p>
+<p>The same image as <code>og:image</code>. See <a href="/developers/reference#entry.thumbnail">entry.thumbnail</a> and <a href="/developers/reference#blog.avatar">blog.avatar</a>.</p>
 
 <h2>Article tags (post pages)</h2>
 
 <h3>Author</h3>
 <pre class="html"><code>&lt;meta property="article:author" content="{{{blogURL}}}"&gt;</code></pre>
-<p>Uses the site homepage URL as the author profile. See <a href="/developers/reference#blog.blogURL">blog.blogURL</a>.</p>
+<p>Your site’s homepage stands in for the author’s profile. See <a href="/developers/reference#blog.blogURL">blog.blogURL</a>.</p>
 
 <h3>Published and modified times</h3>
 <pre class="html"><code>&lt;meta property="article:published_time" content="{{#formatDate}}YYYY-MM-DDTHH:mm:ssZ{{/formatDate}}"&gt;
 &lt;meta property="article:modified_time" content="{{#formatUpdated}}YYYY-MM-DDTHH:mm:ssZ{{/formatUpdated}}"&gt;</code></pre>
 <p>
-  Dates use the post helpers <a href="/developers/reference#entry.formatDate">entry.formatDate</a> and <a href="/developers/reference#entry.formatUpdated">entry.formatUpdated</a> to emit ISO 8601 timestamps.
+  ISO 8601 timestamps, from <a href="/developers/reference#entry.formatDate">entry.formatDate</a> and <a href="/developers/reference#entry.formatUpdated">entry.formatUpdated</a>.
 </p>
 
 <h3>Tags</h3>
 <pre class="html"><code>{{#tags}}
 &lt;meta property="article:tag" content="{{name}}"&gt;
 {{/tags}}</code></pre>
-<p>Loops through the post’s tags. See <a href="/developers/reference#entry.tags">entry.tags</a>.</p>
+<p>One tag for each of the post’s tags. See <a href="/developers/reference#entry.tags">entry.tags</a>.</p>
 
 <h2>Other pages (home, tags, archives)</h2>
 
@@ -136,14 +130,8 @@
   Other pages identify as <code>website</code>, use the <code>title</code> and <code>description</code> partials, and fall back to <a href="/developers/reference#blog.avatar">blog.avatar</a> for <code>og:image</code>.
 </p>
 
-<h2>Audit &amp; validation tools</h2>
+<h2>Checking your tags</h2>
 
-<ul>
-  <li><a href="https://developer.chrome.com/docs/lighthouse/">Google Lighthouse</a> (SEO audit in DevTools)</li>
-  <li><a href="https://search.google.com/search-console">Google Search Console URL Inspection</a> or <a href="https://search.google.com/test/rich-results">Rich Results Test</a></li>
-  <li><a href="https://developers.facebook.com/tools/debug/">Facebook Sharing Debugger</a></li>
-  <li><a href="https://cards-dev.twitter.com/validator">Twitter/X Card Validator</a></li>
-  <li><a href="https://www.linkedin.com/post-inspector/">LinkedIn Post Inspector</a></li>
-</ul>
+<p>To see how a post looks when it is shared, paste its address into Facebook’s <a href="https://developers.facebook.com/tools/debug/">Sharing Debugger</a> or LinkedIn’s <a href="https://www.linkedin.com/post-inspector/">Post Inspector</a>. Both also fetch the page again, which refreshes a preview they cached before you changed it. <a href="https://developer.chrome.com/docs/lighthouse/">Lighthouse</a> in Chrome’s developer tools checks the rest.</p>
 
 [[={{ }}=]]
