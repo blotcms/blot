@@ -162,6 +162,8 @@ function toEntry(raw, journal, photos) {
         text.replace(/\s*$/, "") +
         `\n\n![](dayone-moment://${photo.identifier})`;
 
+  const hadOther = OTHER_MOMENT.test(text);
+  OTHER_MOMENT.lastIndex = 0;
   text = text.replace(OTHER_MOMENT, "");
 
   const { title, text: body } = splitTitle(text);
@@ -202,12 +204,34 @@ function toEntry(raw, journal, photos) {
     refs,
     page: false,
     draft: false,
+    // Set when the body had photos, videos or audio, which may all be left out
+    hadMedia: hadOther || mentioned.size + given.length > 0,
     tags,
     dateStamp: time,
     created: time,
     updated: wallClock(raw.modifiedDate, raw.timeZone) || time,
     metadata: {},
   };
+}
+
+// Once the photos are placed, the references to those left out have gone and
+// leave their blank lines behind: a run of them becomes one blank line. An
+// entry that had only photos and videos, none of them imported, has no body
+// and is not a post.
+function afterImages(entry) {
+  const hadMedia = entry.hadMedia;
+  delete entry.hadMedia;
+
+  if (typeof entry.content === "string") {
+    entry.content = entry.content
+      .replace(/\n[ \t]*(?:\n[ \t]*){2,}/g, "\n\n")
+      // Blank lines only: leading spaces may make an indented code block
+      .replace(/^(?:[ \t]*\n)+/, "")
+      .replace(/\s+$/, "");
+    if (hadMedia && !entry.content) return null;
+  }
+
+  return entry;
 }
 
 // archives: an opened Archive (helper/archive.js) for each zip, in the order
@@ -278,10 +302,14 @@ async function main(archives, outputDirectory, status) {
     return entry;
   }
 
-  return importEntries(entries, outputDirectory, status, { prepare });
+  return importEntries(entries, outputDirectory, status, {
+    prepare,
+    afterImages,
+  });
 }
 
 module.exports = main;
 module.exports.splitTitle = splitTitle;
+module.exports.afterImages = afterImages;
 module.exports.nameOf = nameOf;
 module.exports.wallClock = wallClock;

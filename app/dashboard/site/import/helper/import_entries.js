@@ -17,7 +17,7 @@ module.exports = async function importEntries(
   entries,
   outputDirectory,
   status,
-  { audio = false, prepare } = {}
+  { audio = false, prepare, afterImages } = {}
 ) {
   // Required here so a spec can spy on the helpers through this module
   const helper = require("./index");
@@ -44,6 +44,11 @@ module.exports = async function importEntries(
       lifecycle.check();
       // Images the source took from its archive, re-encoded in the sandbox
       result = await helper.local_images(result);
+      if (afterImages) result = afterImages(result);
+      if (!result) {
+        skipped++;
+        continue;
+      }
       lifecycle.check();
       if (audio) result = await require("./download_audio")(result);
       lifecycle.check();

@@ -23,4 +23,16 @@ describe("import plain text", function () {
       "@ada_lovelace \\_hi\\_ x\\_"
     );
   });
+
+  it("escapes underscores only where they could make emphasis", function () {
+    expect(plainText("x_ and @_ada and _y")).toBe("x_ and @_ada and _y");
+    expect(plainText("hi @_ada and x_")).toBe("hi @\\_ada and x\\_");
+    expect(plainText("a _ b _ c")).toBe("a _ b _ c");
+    expect(plainText("one _two\n\nthree_")).toBe("one _two\n\nthree_");
+    expect(plainText("_one_\n\ntwo_")).toBe("\\_one\\_\n\ntwo_");
+    expect(plainText("say _this and that_ now")).toBe(
+      "say \\_this and that\\_ now"
+    );
+    expect(plainText("😀 _hello_")).toBe("😀 \\_hello\\_");
+  });
 });
