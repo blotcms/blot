@@ -10,6 +10,12 @@ const client = require("../../models/client");
 
 const MAX_AGE_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
 
+// Blogs run their authors' JavaScript on subdomains of blot.im, which can set
+// a cookie for the whole of blot.im, so a plain name could be planted to sign
+// a visitor into someone else's account. Browsers refuse a __Host- cookie
+// from a subdomain, and accept it only with Secure, Path=/ and no Domain.
+const COOKIE_NAME = "__Host-sid";
+
 // Without rolling sessions the browser cookie's expiry only moves when the
 // session is modified, and a modified session is saved. So touch (an EXPIRE
 // at the end of every unmodified request, which the response waits for) only
@@ -47,10 +53,12 @@ module.exports = session({
   saveUninitialized: false,
   resave: false,
   proxy: true,
+  name: COOKIE_NAME,
   cookie: {
     httpOnly: true, // prevent the cookie's exposure to client-side js
     secure: true, // ensure the cookie is only accesible over HTTPS
-    domain: "", // prevent the cookie's exposure to sub domains
+    path: "/", // required for the __Host- prefix to be accepted
+    // no domain: required for the __Host- prefix, and keeps it off subdomains
     sameSite: true, // prevent the cookie's exposure to other sites
     maxAge: MAX_AGE_MS,
   },
@@ -58,4 +66,5 @@ module.exports = session({
 });
 
 module.exports.store = store;
+module.exports.COOKIE_NAME = COOKIE_NAME;
 module.exports.MAX_AGE_MS = MAX_AGE_MS;
