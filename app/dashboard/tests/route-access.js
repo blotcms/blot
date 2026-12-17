@@ -588,7 +588,7 @@ async function signIn(origin, jar, user) {
     form: { email: user.email, password: user.fakePassword, _csrf: token },
   });
   await res.text();
-  if (res.status !== 302 || !jar["__Host-sid"])
+  if (res.status !== 302 || !jar["connect.sid"])
     throw new Error("Could not sign in: " + res.status);
 }
 

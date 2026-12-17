@@ -18,6 +18,7 @@
 const crypto = require("crypto");
 const fs = require("fs-extra");
 const path = require("path");
+const http = require("http");
 const { format } = require("url");
 const Express = require("express");
 const loadWithStubs = require("../../../../../scripts/tests/util/loadWithStubs");
@@ -29,11 +30,13 @@ const User = require("../../../../models/user");
 const folderLock = require("../../../../sync/lock");
 const alarm = require("../../../../helper/alarm");
 const Client = require("../../../git/tests/setup/client");
+const setClient = require("../../../util/setClient");
 
 const dir = (file) => require.resolve("../../../git/" + file);
 
 const create = require(dir("create.js"));
 const database = require(dir("database.js"));
+const repo = require(dir("repo.js"));
 const disconnect = require(dir("disconnect.js"));
 const context = require(dir("served/context.js"));
 const upkeep = require(dir("served/upkeep.js"));
@@ -110,7 +113,20 @@ module.exports = function createGitAdapter() {
     "../store/reader": createReader,
   });
 
-  // Put where git/sync.js finds it, for this spec only
+  // The git store, as the git client's own specs set it up
+  // (../../../git/tests/setup/index.js): a memory object store per blog, and
+  // the cache in this spec's temporary directory
+  const savedStoreConfig = Object.assign({}, config.git_store);
+  config.git_store.cache_directory = path.join(root, "store-cache");
+  config.git_store.cache_bytes = 256 * 1024 * 1024;
+  config.git_store.min_free_percent = 0;
+  const stores = {};
+  context._setObjectStore(
+    (blogID) => (stores[blogID] = stores[blogID] || createMemoryStore())
+  );
+
+  // Put where git/sync.js finds it, for this spec only. Last, so nothing
+  // above can throw with it in place: cleanup() puts the real one back
   const servedSyncPath = dir("served/sync.js");
   require(servedSyncPath);
   const cached = require.cache[servedSyncPath];
@@ -123,18 +139,6 @@ module.exports = function createGitAdapter() {
       throw err;
     }
   };
-
-  // The git store, as the git client's own specs set it up
-  // (../../../git/tests/setup/index.js): a memory object store per blog, and
-  // the cache in this spec's temporary directory
-  const savedStoreConfig = Object.assign({}, config.git_store);
-  config.git_store.cache_directory = path.join(root, "store-cache");
-  config.git_store.cache_bytes = 256 * 1024 * 1024;
-  config.git_store.min_free_percent = 0;
-  const stores = {};
-  context._setObjectStore(
-    (blogID) => (stores[blogID] = stores[blogID] || createMemoryStore())
-  );
 
   let blog = null;
   let server = null;
@@ -227,6 +231,11 @@ module.exports = function createGitAdapter() {
       holds.set(await blobOf(file), { reach, released });
       return { reached, release };
     },
+
+    // Git's cursor is the commit the client last applied
+    // (blog:<id>:git:applied): lost, as when the record goes or a force push
+    // rewrites the history it named, the next sync diffs from nothing
+    expireCursor: () => database.removeApplied(blog.id),
   };
 
   return {
@@ -245,8 +254,8 @@ module.exports = function createGitAdapter() {
         Express().use("/clients/git", require(dir("routes.js")).site)
       );
 
-      await Blog.set(blog.id, { client: "git" });
-      blog.client = "git";
+      // As the dashboard's POST /create does (routes.js)
+      await setClient(blog, "git");
       await create(blog);
 
       const user = await User.getById(blog.owner);
@@ -286,20 +295,29 @@ module.exports = function createGitAdapter() {
     // routes.js's followUpSync sets), or once the push's sync has failed.
     async notify() {
       const started = Date.now();
-      const handedOn = (await folderLock.inspect(blog.id)).held;
 
       if (!(await commitAll())) return;
 
       // Blot commits too (a draft's preview, say), so the customer pulls
       // what it wrote before pushing, as git would insist
       const pulled = await local.try(["pull", "--rebase", "--quiet"]);
-      const pushed = pulled.code === 0 ? await local.tryPush() : pulled;
+
+      // Whether a sync holds the lock as the push goes out, in which case
+      // the push only leaves it a follow-up
+      let handedOn = false;
+      let pushed = pulled;
+      if (pulled.code === 0) {
+        handedOn = (await folderLock.inspect(blog.id)).held;
+        pushed = await local.tryPush();
+      }
 
       if (pushed.code !== 0) {
-        // Disconnected: the repository is gone and the pull or push
-        // refused, which is all the client does
-        const current = await Blog.get({ id: blog.id });
-        if (current && current.client === "git")
+        // Disconnected: the repository is gone, so the pull or push is
+        // refused, which is all the client does. Any other refusal fails.
+        const gone =
+          !(await repo.exists(blog.id)) ||
+          /\b404\b|not found/i.test(pushed.stderr);
+        if (!gone)
           throw new Error("Git contract: the push failed\n" + pushed.stderr);
         return;
       }
@@ -315,12 +333,24 @@ module.exports = function createGitAdapter() {
     },
 
     // A push whose sync failed leaves the follow-up it armed before the push
-    // was accepted (routes.js), due 15 seconds later: the client's test-only
-    // syncs-finished route polls it, and says true once it has run
+    // was accepted (routes.js), due 15 seconds later. Nothing polls alarms in
+    // a spec but the client's test-only syncs-finished route, which starts a
+    // poll while the follow-up waits: asked until the follow-up has run and
+    // applied master. Its answer isn't used, since it also waits for the
+    // build queue, which the contract builds itself (settle).
     async retry() {
+      const url =
+        "http://127.0.0.1:" +
+        server.address().port +
+        "/clients/git/syncs-finished/" +
+        blog.id;
       await until(async () => {
-        await local.waitForSync({ timeout: TIMEOUT });
-        return applied();
+        await new Promise((resolve, reject) =>
+          http
+            .get(url, (res) => res.resume().on("end", resolve))
+            .on("error", reject)
+        );
+        return (await followUps.when(blog.id)) === null && (await applied());
       }, "the follow-up did not apply the push");
     },
 
@@ -365,16 +395,19 @@ module.exports = function createGitAdapter() {
       // it on the remote for the client to see
       outside:
         "a Git repository is the blog's folder, so nothing is outside it",
-      // A push is one pack of objects, applied by diffing two commits: there
-      // are no pages of changes and no cursor to expire
+      // A push is one pack of objects, applied by diffing two commits:
+      // there are no pages of changes
       pages: "Git has no pages of changes: a push is applied whole",
-      "cursor-reset":
-        "Git has no cursor: each sync diffs the applied commit with master",
-      // A push is applied whole or not at all: a store error reading one
-      // file fails the sync before any path is queued, so the other files
-      // wait for the follow-up too (served/materialize.js). By design.
+      // served/materialize.js applies a push's moves and removals, then
+      // writes its files 8 at a time, and rejects part way when one can't be
+      // read: the folder is left half applied, with files written but not
+      // built and removed files' entries still published, until the
+      // follow-up applies the push again. A file that can never be read
+      // blocks every later push, since each diffs from the same applied
+      // commit, and the customer sees nothing wrong. TODO: "Stop one
+      // unreadable file blocking a whole Git push".
       failure:
-        "Git applies a push whole: an error on one file holds back the others until the follow-up runs it again",
+        "an error reading one file leaves the push half applied and blocks later pushes (TODO: Stop one unreadable file blocking a whole Git push)",
       // The sync writes every path in the push into the folder and builds
       // it, system files included: the other clients skip them
       // (shouldIgnoreFile). TODO: "Stop system files pushed with Git
