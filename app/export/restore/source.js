@@ -7,7 +7,7 @@ const { ArchiveError } = require("./archive");
 //
 //   { format, sourceBlogID, settings, redirects: [{ from, to }],
 //     notFound: { log: [{ url, at }], ignored: [url] },
-//     entries: { <path>: { guid, created, updated, contentHash, formerURLs } },
+//     entries: { <path>: { guid, created, updated, contentHash, url, formerURLs } },
 //     templates: [{ id, slug, name, description, localEditing, package,
 //                   views: [{ name, entry }], urlsFrom }],
 //     assets: [{ relPath, entry }],
@@ -76,6 +76,10 @@ function cleanEntries(data) {
       updated: Number.isFinite(entry.updated) ? entry.updated : undefined,
       contentHash:
         typeof entry.contentHash === "string" ? entry.contentHash : undefined,
+      url:
+        typeof entry.url === "string" && entry.url.startsWith("/")
+          ? entry.url
+          : undefined,
       formerURLs: strings(entry.formerURLs).filter((url) =>
         url.startsWith("/")
       ),

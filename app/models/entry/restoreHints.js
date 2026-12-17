@@ -9,6 +9,10 @@ const key = require("./key");
 // guid is what feed readers and comment services know it by: without these
 // the restore would date every such post to the day of the restore.
 //
+// The url is the one the entry had, which its first build here claims before
+// any other, so two posts whose addresses collide (/hello, /hello-2) don't
+// swap them by being built in a different order.
+//
 // A hint is used only for a path with no stored entry, so it never changes
 // an entry which already exists. They expire with the hash, long after any
 // restore has finished.
@@ -29,7 +33,7 @@ function valid(hint) {
   );
 }
 
-// Stores hints, { <path>: { guid, created, updated, contentHash } }. Hints
+// Stores hints, { <path>: { guid, created, updated, contentHash, url } }. Hints
 // without a guid and a numeric created are left out. Resolves to how many
 // were stored.
 async function set(blogID, hints) {
@@ -51,6 +55,9 @@ async function set(blogID, hints) {
 
     if (typeof hint.contentHash === "string" && hint.contentHash)
       value.contentHash = hint.contentHash;
+
+    if (typeof hint.url === "string" && hint.url.startsWith("/"))
+      value.url = hint.url;
 
     fields.push([pathNormalize(path), JSON.stringify(value)]);
   }

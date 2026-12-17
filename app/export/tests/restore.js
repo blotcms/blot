@@ -186,6 +186,53 @@ describe("restore", function () {
     );
   });
 
+  it("keeps the addresses of posts which share a slug", async function () {
+    await this.blog.update({
+      permalink: { format: "{{slug}}", custom: "", isCustom: false },
+    });
+
+    // b.txt is built first, so it has /hello; a.txt, which a restore writes
+    // first, has /hello-2
+    await this.blog.write({ path: "/b.txt", content: "# Hello\n\nSecond" });
+    await this.blog.rebuild();
+    await this.blog.write({ path: "/a.txt", content: "# Hello\n\nFirst" });
+    await this.blog.rebuild();
+
+    expect((await Entry.get(this.blog.id, "/b.txt")).url).toBe("/hello");
+    expect((await Entry.get(this.blog.id, "/a.txt")).url).toBe("/hello-2");
+
+    const zip = await exportOf(this.blog.id);
+
+    await restore(this.target.id, zip);
+
+    expect((await Entry.get(this.target.id, "/b.txt")).url).toBe("/hello");
+    expect((await Entry.get(this.target.id, "/a.txt")).url).toBe("/hello-2");
+  });
+
+  it("keeps the updated time of a folder post", async function () {
+    // Sorts first and is skipped by the build, so it mustn't be the folder's
+    // only trigger
+    await this.blog.write({ path: "/Album+/_notes.txt", content: "Notes" });
+    await this.blog.write({ path: "/Album+/a.txt", content: "First" });
+    await this.blog.write({ path: "/Album+/b.txt", content: "Second" });
+    await this.blog.rebuild();
+
+    const album = await Entry.get(this.blog.id, "/Album");
+
+    expect(album).toBeTruthy();
+
+    const zip = await exportOf(this.blog.id);
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await restore(this.target.id, zip);
+
+    const restored = await Entry.get(this.target.id, "/Album");
+
+    expect(restored.contentHash).toBe(album.contentHash);
+    expect(restored.updated).toBe(album.updated);
+    expect(restored.guid).toBe(album.guid);
+  });
+
   it("keeps a renamed template's identity, and installs it", async function () {
     const template = await Template.create(this.blog.id, "original", {});
     await Template.setView(template.id, { name: "entry.html", content: "x" });

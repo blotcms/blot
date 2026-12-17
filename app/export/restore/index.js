@@ -10,6 +10,7 @@ const templateKey = require("../../models/template/key");
 const assets = require("../../storage/assets");
 const blogFolder = require("../../clients/folder");
 const sync = require("../../sync");
+const { findMultiFolder } = require("../../build");
 const { Archive } = require("./archive");
 const source = require("./source");
 
@@ -317,7 +318,10 @@ async function restoreFolder(blog, data, archive, state, save, report) {
         }
 
         await blogFolder.writeFrom(blog, relPath, local);
-        await folder.update(relPath);
+
+        // A file of a "+" folder is built with the rest of its folder,
+        // once they are all here (below)
+        if (!findMultiFolder(relPath)) await folder.update(relPath);
         report.counts.files++;
       });
     });
@@ -325,6 +329,37 @@ async function restoreFolder(blog, data, archive, state, save, report) {
     start += batch.length;
     state.files = start;
     await save(state);
+  }
+
+  // A "+" folder is one post, built from all its files, and its first build
+  // is the one which takes the date it had: with a file missing the hash of
+  // its sources is not the one the export has. So they are built now, once
+  // all their files are here, in syncs of their own. Every file of the folder
+  // is updated, not just one: a file the build skips (a dotfile, an
+  // underscore) can't then be the folder's only trigger, and posts which
+  // link to any of its files are rebuilt. This runs again, and does nothing
+  // to a folder already built, if the step does.
+  const folders = new Map();
+
+  for (const item of items) {
+    if (item.isDirectory) continue;
+
+    const multi = findMultiFolder(item.relPath);
+    if (!multi) continue;
+
+    if (!folders.has(multi.folderPath)) folders.set(multi.folderPath, []);
+    folders.get(multi.folderPath).push(item.relPath);
+  }
+
+  const groups = [...folders.values()];
+
+  for (let start = 0; start < groups.length; start += FOLDER_BATCH) {
+    const batch = groups.slice(start, start + FOLDER_BATCH);
+
+    await sync(blog.id, async function (folder) {
+      for (const paths of batch)
+        for (const relPath of paths) await folder.update(relPath);
+    });
   }
 }
 
