@@ -62,16 +62,21 @@ const notFound = (id) => driveError(404, "notFound", "File not found: " + id);
 // "nextPageToken, files/id, files(name,parents), changes(file(name))" as a
 // tree of the fields to keep: { nextPageToken: true, files: { id: true, ...
 // } }, true keeping a field whole
+// Field names that would reach an object's prototype are dropped, and the
+// trees have none
+const UNSAFE = new Set(["__proto__", "constructor", "prototype"]);
+
 function parseFields(spec) {
   let i = 0;
   const merge = (a, b) => {
     if (a === true || b === true) return true;
     if (!a) return b;
-    for (const key of Object.keys(b)) a[key] = merge(a[key], b[key]);
+    for (const key of Object.keys(b))
+      if (!UNSAFE.has(key)) a[key] = merge(a[key], b[key]);
     return a;
   };
   const list = () => {
-    const tree = {};
+    const tree = Object.create(null);
     for (;;) {
       let name = "";
       while (i < spec.length && !",()".includes(spec[i])) name += spec[i++];
@@ -82,10 +87,10 @@ function parseFields(spec) {
         i++;
       }
       const parts = name.trim().split("/").filter(Boolean);
-      if (parts.length) {
+      if (parts.length && !parts.some((part) => UNSAFE.has(part))) {
         let branch = sub;
         for (const part of parts.slice(1).reverse())
-          branch = { [part]: branch };
+          branch = Object.assign(Object.create(null), { [part]: branch });
         tree[parts[0]] = merge(tree[parts[0]], branch);
       }
       if (spec[i] !== ",") return tree;
