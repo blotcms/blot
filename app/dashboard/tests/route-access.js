@@ -211,10 +211,12 @@ describe("route access", function () {
       watch: watchOf(this.other),
       token,
       // Sent to log in, or turned away. A POST signed out ends at the
-      // dashboard's error page (400), not the log-in page (see TODO).
+      // dashboard's error page (400), not the log-in page (see TODO). The
+      // clients' sign-in return addresses send someone with no session to
+      // the Sites page, which asks them to log in.
       refused: (res) =>
         [400, 401, 403, 404].includes(res.status) ||
-        (isRedirect(res) && toLogIn(res)),
+        (isRedirect(res) && (toLogIn(res) || toSites(res))),
     });
 
     expect(checked).toBeGreaterThan(200);
@@ -392,6 +394,10 @@ function refusedSignedIn(res, path, method) {
 
 function isRedirect(res) {
   return res.status >= 300 && res.status < 400;
+}
+
+function toSites(res) {
+  return /^\/sites(\?|$)/.test(res.headers.get("location") || "");
 }
 
 function toLogIn(res) {
