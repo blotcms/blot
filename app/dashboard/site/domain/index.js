@@ -131,7 +131,9 @@ Domain.route("/").post(saveLimit, async (req, res) => {
   const blogID = req.blog.id;
   const domainInput =
     typeof req.body.domain === "string" ? req.body.domain : "";
-  const { hostname } = parse(domainInput);
+  const parsed = parse(domainInput).hostname;
+  // mañana.com -> xn--maana-pta.com, the form Blog.set stores and DNS knows
+  const hostname = parsed && (domainToASCII(parsed) || parsed);
 
   if (req.body.handle) {
     try {
@@ -162,19 +164,12 @@ Domain.route("/").post(saveLimit, async (req, res) => {
     );
   }
 
-  // Remove the existing domain if it is set and differs from the new one
-  if (req.blog.domain && req.blog.domain !== hostname) {
-    try {
-      await updateDomain(blogID, "");
-    } catch (error) {
-      return res.message(res.locals.domainBase + "/custom", error);
-    }
-  }
-
+  // Blog.set swaps the former domain's lookup keys for the new one's, and
+  // leaves the site as it was when the new domain is refused
   try {
     await updateDomain(blogID, hostname);
   } catch (error) {
-    return res.message(res.locals.domainBase + "/custom", error);
+    return res.message(res.locals.domainBase + "/custom", refusal(error));
   }
 
   try {
@@ -225,6 +220,17 @@ Domain.route("/").post(saveLimit, async (req, res) => {
     );
   }
 });
+
+// Blog.set rejects with validate's errors object, whose domain field is a
+// message or an Error; res.message shows text only for an Error
+function refusal(error) {
+  if (error instanceof Error) return error;
+  const reason = error && error.domain;
+  if (reason instanceof Error) return reason;
+  return new Error(
+    typeof reason === "string" ? reason : "Please enter a valid domain"
+  );
+}
 
 const updateDomain = (blogID, domain) => {
   return Blog.set(blogID, {
