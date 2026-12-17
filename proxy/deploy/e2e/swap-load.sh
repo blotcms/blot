@@ -125,7 +125,7 @@ stamp_drains() {
     printf '%s\n' "$line"
     case "$line" in *"draining and stopping it"*)
       echo "$(( ${EPOCHREALTIME/./} / 1000 ))" >> "$1"
-      snapshot_listeners >> "${1%.drains}.ss" 2>&1 &
+      snapshot_listeners < /dev/null >> "${1%.drains}.ss" 2>&1 &
       ;;
     esac
   done
@@ -147,20 +147,28 @@ snapshot_listeners() {
     echo "  $pid $(grep -oE '[0-9a-f]{64}' "/proc/$pid/cgroup" 2>/dev/null | head -1 | cut -c1-12)"
   done
   docker ps --format '  {{.ID}} {{.Names}}'
-  as_root bash -c 'for _ in $(seq 1 150); do echo "@ $(( ${EPOCHREALTIME/./} / 1000 ))"; ss -ltnpH "sport = :443"; ss -tnH state syn-recv "sport = :443" | sed "s/^/syn-recv /"; sleep 0.02; done'
+  as_root timeout 20 bash -c 'for _ in $(seq 1 150); do echo "@ $(( ${EPOCHREALTIME/./} / 1000 ))"; ss -ltnpH "sport = :443"; ss -tnH state syn-recv "sport = :443" | sed "s/^/syn-recv /"; sleep 0.02; done'
 }
 CAPTURE_PID=""
+# tcpdump runs under sudo, which does not always pass a signal on to it (the
+# first version of this hung the job waiting for it): it is stopped by name,
+# waited for at most 10 s, and capped at 10 minutes by timeout in any case
 start_capture() { # <name>
   CAPTURE_PID=""
   command -v tcpdump > /dev/null || { echo "no tcpdump: a reset will be reported without a capture"; return 0; }
-  as_root tcpdump -i lo -nn -s 96 -U -w "$WORK/$1.pcap" 'tcp port 443' > "$WORK/$1.tcpdump.log" 2>&1 &
+  as_root timeout 600 tcpdump -i lo -nn -s 96 -U -w "$WORK/$1.pcap" 'tcp port 443' < /dev/null > "$WORK/$1.tcpdump.log" 2>&1 &
   CAPTURE_PID=$!
   sleep 1
 }
 stop_capture() {
   [ -n "$CAPTURE_PID" ] || return 0
-  as_root kill -INT "$CAPTURE_PID" 2> /dev/null || true
-  wait "$CAPTURE_PID" 2> /dev/null || true
+  as_root pkill -INT -f "tcpdump -i lo -nn -s 96 -U -w $WORK/" 2> /dev/null || true
+  local _
+  for _ in $(seq 1 50); do kill -0 "$CAPTURE_PID" 2> /dev/null || break; sleep 0.2; done
+  if kill -0 "$CAPTURE_PID" 2> /dev/null; then
+    echo "tcpdump did not stop; killing it"
+    as_root pkill -KILL -f "tcpdump -i lo -nn -s 96 -U -w $WORK/" 2> /dev/null || true
+  fi
   CAPTURE_PID=""
 }
 # capture_reset <name>: for each reset, what the capture and the snapshots saw
