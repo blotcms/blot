@@ -140,17 +140,20 @@ function logSlowRequests(created) {
           metadata = err && err.$metadata;
           throw err;
         } finally {
-          const ms = Date.now() - started;
-          const attempts = (metadata && metadata.attempts) || 1;
-          const waited = (metadata && metadata.totalRetryDelay) || 0;
-          const target = (args.input && args.input.Key) || "";
+          // The log must never replace the response or the request's error
+          try {
+            const ms = Date.now() - started;
+            const attempts = (metadata && metadata.attempts) || 1;
+            const waited = (metadata && metadata.totalRetryDelay) || 0;
+            const target = (args.input && args.input.Key) || "";
 
-          if (ms >= SLOW_REQUEST_MS || attempts > 1)
-            console.log(
-              clfdate(),
-              `storage/s3: ${context.commandName} ${target} took ${ms}ms in ` +
-                `${attempts} attempt(s), ${waited}ms of it waiting to retry`
-            );
+            if (ms >= SLOW_REQUEST_MS || attempts > 1)
+              console.log(
+                clfdate(),
+                `storage/s3: ${context.commandName} ${target} took ${ms}ms ` +
+                  `in ${attempts} attempt(s), ${waited}ms of it waiting to retry`
+              );
+          } catch (e) {}
         }
       };
     },
