@@ -48,14 +48,21 @@ end
 -- Log phase. $remote_addr is the real client (from X-Forwarded-For when the
 -- peer is a Cloudflare or Bunny edge), the same address fail2ban reads from
 -- the log. $whitelist is the geo in http.conf, keyed on the connecting peer
--- (loopback, macserver, Bunny).
+-- (loopback, macserver, Bunny). $cf_worker is Cloudflare's shared Workers
+-- address, which every Worker's request resolves to: banning it would refuse
+-- every Worker on the internet (uptime monitors, feed readers) because of one.
 function _M.record()
   if ngx.status ~= 444 then
     return
   end
 
   local ip = ngx.var.remote_addr
-  if ngx.var.whitelist == "1" or private(ip) or dict():get(ngx.var.binary_remote_addr) then
+  if
+    ngx.var.whitelist == "1"
+    or ngx.var.cf_worker == "1"
+    or private(ip)
+    or dict():get(ngx.var.binary_remote_addr)
+  then
     return
   end
 
@@ -79,7 +86,7 @@ end
 -- Not reached by a bare `return` in a location (nginx runs those first), which
 -- is only /health.
 function _M.request()
-  if dict():get(ngx.var.binary_remote_addr) then
+  if ngx.var.cf_worker ~= "1" and dict():get(ngx.var.binary_remote_addr) then
     return ngx.exit(444)
   end
 end
