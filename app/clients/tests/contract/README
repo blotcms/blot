@@ -1,0 +1,149 @@
+Sync client contract
+
+One list of behaviours every sync client must have when the folder on its
+remote changes, run against each client through a small adapter that drives
+an in-memory fake of the remote. No network, no real accounts.
+
+  index.js         the behaviours, and the checks they share
+  dropbox.js       the spec: runs every behaviour against the Dropbox adapter
+  dropbox/         the Dropbox adapter and its fake remote (FakeDropbox)
+
+The behaviours (ids as in index.js):
+
+  add          a file added remotely is synced into the blog folder and built
+  modify       a file modified remotely is updated
+  remove       a file removed remotely is removed, and its entry with it
+  move         a file renamed or moved remotely is moved
+  case-rename  a folder renamed in case only (Posts -> posts) keeps its
+               entries (lost in production on 15 Nov 2026, see
+               app/sync/fix/entry-ghosts.js). Where the folder's storage
+               ignores case, the old spelling isn't checked.
+  folder-add   a folder added remotely brings its files
+  folder-remove
+               a folder removed remotely takes its files and their entries
+  folder-move  a folder moved remotely moves its posts, with no duplicates
+  pages        a rename split across two pages of changes is applied whole
+  cursor-reset an expired cursor leads to a full resync, and no addition,
+               edit or removal made meanwhile is lost
+  outside      changes outside the blog's folder on the remote are ignored
+  connect-existing
+               connecting to a remote folder that already holds files (the
+               setup transfer) brings them in, and syncs from there on
+  failure      a remote error on one file leaves no half state (no partial
+               or placeholder file, nothing recorded as synced), frees the
+               folder lock, and the client's own retry brings the file in
+               once the remote recovers
+  overlap      a notification arriving while a sync holds the folder lock
+               (app/sync) is not lost, and the two syncs never run at once.
+               The second change lands just before the first sync releases
+               the lock, after it has finished looking at the remote, so
+               only the second notification can bring it in. Syncs are
+               counted at the shared folder lock (sync/lock.js), not by the
+               fake.
+  disconnect   disconnecting stops syncing and leaves the folder intact
+  ignored      system files (clients/util/shouldIgnoreFile.js) and the
+               client's own files never reach the folder, and dotfiles are
+               never published
+
+Each behaviour runs on a fresh test blog (global.test.blog()). Before it runs,
+the client is connected to an empty fake remote, except for connect-existing,
+which connects it itself. The contract builds whatever the client queued
+(sync/buildQueue) itself, so an adapter only has to deliver the change.
+
+
+Writing an adapter
+
+A client's spec file is a copy of dropbox.js with its own adapter. The adapter
+module exports a function which returns a fresh adapter for each spec:
+
+  name          the client's display name
+
+  remote        the fake remote, in the client's own terms. Paths start with
+                "/" and are relative to the blog's folder on the remote; put
+                that folder somewhere other than the remote's root, if the
+                client allows it. Every method may return a promise.
+    write(path, contents)   add or replace a file, making its folders
+    mkdir(path)             add a folder
+    remove(path)            remove a file or folder and everything in it
+    move(from, to)          rename or move a file or folder, keeping its
+                            identity on the remote (its ID, if it has one);
+                            from and to may differ only in case
+    writeOutside(path, contents)
+                            write a file outside the blog's folder, where the
+                            client can see it but must ignore it
+    fail(path)              the client's handling of this file's change fails,
+                            as a remote server error would (a download, for
+                            most), until heal(path)
+    heal(path)
+    hold(path)              the client's handling of this file's change waits:
+                            resolves { reached, release }, reached once the
+                            client gets to it, going on once release() is
+                            called
+    pageSize                how many changes the remote gives in one answer
+                            (Infinity by default), for clients which page
+    expireCursor()          the remote forgets where the client was, so its
+                            next request for changes needs a full listing
+
+  connect(blog)   connects the client to the blog through its own setup, as
+                  the dashboard does after sign-in: whatever the remote folder
+                  holds already is brought in
+  notify()        tells the client the remote changed, the way its webhook or
+                  push does. Every change made since the last notify() is
+                  delivered as one notification: one Git push, one batch of
+                  iCloud requests, one webhook. Resolves once the client has
+                  done all it does for it, follow-up syncs included. While a
+                  sync holds the folder lock, it must not wait for it: it
+                  resolves once the change is handed on (followUpSync queues
+                  a follow-up for the sync holding the lock to run).
+  retry()         runs whatever the client relies on to pick up a file a sync
+                  failed to fetch (a later sync, a scheduled walk)
+  recorded(contents)
+                  optional: whether the client has recorded a file with these
+                  bytes as synced (a stored hash, say), which would let it
+                  skip that file later
+  disconnect()    disconnects the client as the dashboard does
+  cleanup()       runs after each spec, before the blog is removed: it must
+                  leave nothing that reaches a real remote, and no alarm set
+  ignored         paths of the client's own files that it must skip, on top
+                  of the shared system files
+  pending         { behaviourId: reason } for a behaviour the client can't
+                  express (say why in the adapter), or fails because of a
+                  known bug. The spec is marked pending with the reason. Name
+                  the bug, and add a TODO entry for it.
+
+Keep the fake to the API calls the client makes, and copy the remote's own
+rules where the client relies on them: how it reports a move, a folder
+removal or a case-only rename, its IDs, cursors, pages and error shapes. Give
+the client the least kind answer the remote's documentation allows. Replace as
+little of the client as possible, with scripts/tests/util/loadWithStubs.js.
+
+Add each new spec file to scripts/tests/ci/timings.json.
+
+
+Dropbox
+
+  stubs       util/loadClient (the fake's client, with the real account row
+              in Redis), the retry wrapper's wait between attempts (0, where
+              a file that keeps failing would take six seconds), and the
+              setup steps that talk to Dropbox's OAuth and pick the folder
+              (getAccount, createFolder, revokePreviousToken). Everything else
+              is the real code.
+  remote      the blog is "/Blog Folder" in the app folder, found by its ID;
+              writeOutside writes to "/Blog Folder copy"
+  connect     routes/setup/index.js: stores the account, transfers the blog's
+              folder (resetFromBlot), and walks a folder that already held
+              files into Blot (resetToBlot)
+  notify      site.handleWebhook([account_id]) (routes/site.js): arms the
+              follow-up and syncs through clients/util/followUpSync
+  fail, hold  the file's download
+  retry       a webhook sync logs a failed download and moves its cursor on,
+              so the file comes back through the hourly validation walk,
+              init.resetToBlotWithLock
+  recorded    util/hashes.js has the bytes' content hash
+  ignored     .dropbox and .dropbox.cache (macOS Icon\r files belong here
+              but sync: see TODO, "Stop macOS folder icon files syncing")
+  pending     folder-remove and folder-move: Dropbox reports a removed or
+              moved folder as one deleted entry, and the sync drops only that
+              path's entry, so the posts inside stay published until the
+              hourly walk (see TODO, "Unpublish the posts in a folder removed
+              from Dropbox")

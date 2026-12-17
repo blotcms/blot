@@ -6,11 +6,11 @@
 // Used by `npm run download-folder` and `npm run fork`. Nothing else may be
 // printed to stdout; progress and errors go to stderr.
 
-const archiver = require("archiver");
+const { TarArchive } = require("archiver");
 const folder = require("../../app/storage/folder");
 
 async function main(blogID) {
-  const archive = archiver("tar");
+  const archive = new TarArchive();
   let files = 0;
 
   archive.on("warning", (err) => console.error(err));

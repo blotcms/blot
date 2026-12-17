@@ -4,7 +4,7 @@ describe("upload template route", function () {
   const fs = require("fs-extra");
   const os = require("os");
   const { join } = require("path");
-  const archiver = require("archiver");
+  const { ZipArchive } = require("archiver");
   const Blog = require("../../../../models/blog");
   const Template = require("../../../../models/template");
   const uploadTemplate = require("../save/upload-template");
@@ -68,7 +68,7 @@ describe("upload template route", function () {
 
   async function zipRequest(blog, files, body = {}) {
     const path = join(tmp, "template.zip");
-    const archive = archiver("zip", { zlib: { level: 9 } });
+    const archive = new ZipArchive({ zlib: { level: 9 } });
     const output = fs.createWriteStream(path);
 
     const finished = new Promise((resolve, reject) => {

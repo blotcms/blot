@@ -414,6 +414,184 @@ describe("Stripe subscription webhooks", function () {
     );
   });
 
+  // Stripe's own SDK checks the signature, as in production: only the
+  // subscription lookups are faked
+  describe("a signed event", function () {
+    const config = require("../../config");
+    const Stripe = require("stripe");
+    const stripeEvents = require("../webhooks/stripeEvents");
+    const SECRET = "whsec_spec";
+    const sdk = new Stripe("sk_test_spec");
+
+    beforeEach(function () {
+      this.originalSecret = config.stripe.webhook_secret;
+      config.stripe.webhook_secret = SECRET;
+      this.stripeClient.webhooks = sdk.webhooks;
+      this.eventId = "evt_signed_" + this.subscriptionId;
+      this.payload = JSON.stringify(
+        Object.assign(subscriptionUpdated(this), { id: this.eventId })
+      );
+      spyOn(console, "error");
+    });
+
+    afterEach(async function () {
+      config.stripe.webhook_secret = this.originalSecret;
+      await client.del(stripeEvents.key(this.eventId));
+    });
+
+    function send(test, body, signature) {
+      const headers = { "content-type": "application/json" };
+      if (signature) headers["stripe-signature"] = signature;
+      return test.fetch("/", { method: "POST", headers, body });
+    }
+
+    function sign(payload, options) {
+      return sdk.webhooks.generateTestHeaderString(
+        Object.assign({ payload: payload, secret: SECRET }, options)
+      );
+    }
+
+    // Nothing was read from Stripe or saved, and the event wasn't claimed,
+    // so a genuine delivery of it is still handled
+    async function expectUnchanged(test) {
+      expect(test.stripeClient.subscriptions.retrieve).not.toHaveBeenCalled();
+      const user = await getUser(test.user.uid);
+      expect(user.subscription.status).toBe("past_due");
+      expect(user.subscription.quantity).toBe(1);
+
+      const response = await send(test, test.payload, sign(test.payload));
+      expect(response.status).toBe(200);
+      expect((await getUser(test.user.uid)).subscription.status).toBe("active");
+    }
+
+    it("is handled when the signature matches", async function () {
+      const response = await send(this, this.payload, sign(this.payload));
+
+      expect(response.status).toBe(200);
+      const user = await getUser(this.user.uid);
+      expect(user.subscription.status).toBe("active");
+      expect(user.subscription.quantity).toBe(2);
+    });
+
+    it("is rejected without a signature, changing nothing", async function () {
+      const response = await send(this, this.payload, null);
+
+      expect(response.status).toBe(400);
+      await expectUnchanged(this);
+    });
+
+    it("is rejected when the body was changed after signing, changing nothing", async function () {
+      const signature = sign(this.payload);
+      const forged = this.payload.replace(this.subscriptionId, "sub_forged");
+
+      const response = await send(this, forged, signature);
+
+      expect(response.status).toBe(400);
+      await expectUnchanged(this);
+    });
+
+    it("is rejected when signed with another secret, changing nothing", async function () {
+      const response = await send(
+        this,
+        this.payload,
+        sign(this.payload, { secret: "whsec_other" })
+      );
+
+      expect(response.status).toBe(400);
+      await expectUnchanged(this);
+    });
+
+    it("is rejected when its signature is too old to trust, changing nothing", async function () {
+      const response = await send(
+        this,
+        this.payload,
+        sign(this.payload, {
+          timestamp: Math.floor(Date.now() / 1000) - 60 * 60,
+        })
+      );
+
+      expect(response.status).toBe(400);
+      await expectUnchanged(this);
+    });
+  });
+
+  // Each event makes the handler read the subscription from Stripe, so one
+  // arriving late or out of order can only ever store Stripe's current state
+  describe("an event delivered late", function () {
+    beforeEach(function () {
+      spyOn(email, "OVERDUE");
+      spyOn(email, "CLOSED");
+    });
+
+    it("can't reopen an account whose subscription Stripe has since ended", async function () {
+      await Blog.set(this.blog.id, { isDisabled: true });
+      await setUser(this.user.uid, { isDisabled: true });
+      await stored(this, "canceled");
+      this.stripeClient.subscriptions.retrieve.and.callFake(
+        async (subscriptionId) => ({
+          id: subscriptionId,
+          customer: this.customerId,
+          status: "canceled",
+          plan: { amount: 500, interval: "month" },
+          quantity: 1,
+        })
+      );
+
+      // An update from when it was still active
+      const event = subscriptionUpdated(this);
+      event.data.object.status = "active";
+      spyOn(console, "error");
+
+      const response = await post(this, event);
+
+      expect(response.status).toBe(200);
+      const user = await getUser(this.user.uid);
+      expect(user.isDisabled).toBe(true);
+      expect(user.subscription.status).toBe("canceled");
+      expect((await getBlog({ id: this.blog.id })).isDisabled).toBe(true);
+    });
+
+    it("doesn't tell a customer who has since paid that their payment failed", async function () {
+      await stored(this, "active");
+
+      // The failed renewal's update arrives after the one for its payment
+      const event = subscriptionUpdated(this);
+      event.data.object.status = "past_due";
+
+      const response = await post(this, event);
+
+      expect(response.status).toBe(200);
+      expect(email.OVERDUE).not.toHaveBeenCalled();
+      const user = await getUser(this.user.uid);
+      expect(user.subscription.status).toBe("active");
+      expect(user.isDisabled).toBe(false);
+    });
+
+    it("tells the customer once when two updates report the same failed payment", async function () {
+      await stored(this, "active");
+      pastDue(this);
+
+      const first = Object.assign(subscriptionUpdated(this), {
+        id: "evt_first_" + this.subscriptionId,
+      });
+      const second = Object.assign(subscriptionUpdated(this), {
+        id: "evt_second_" + this.subscriptionId,
+      });
+
+      try {
+        expect((await post(this, first)).status).toBe(200);
+        expect((await post(this, second)).status).toBe(200);
+      } finally {
+        const stripeEvents = require("../webhooks/stripeEvents");
+        await client.del(stripeEvents.key(first.id));
+        await client.del(stripeEvents.key(second.id));
+      }
+
+      expect(email.OVERDUE).toHaveBeenCalledTimes(1);
+      expect((await getUser(this.user.uid)).isDisabled).toBe(false);
+    });
+  });
+
   describe("an event delivered twice", function () {
     const stripeEvents = require("../webhooks/stripeEvents");
 

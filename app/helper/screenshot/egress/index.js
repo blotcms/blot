@@ -1,4 +1,4 @@
-const config = require("../../config");
+const config = require("../../../config");
 
 // What is left of the egress boundary for fetching untrusted, user-supplied
 // URLs, which began as the airlock container this module is named after

@@ -1,5 +1,5 @@
 // Redis-backed record of hosts not yet purged from a reverse proxy (see
-// helper/flushCache). One sorted set per proxy URL: member = host, score =
+// helper/flushProxies/flushCache). One sorted set per proxy URL: member = host, score =
 // when the purge was recorded. Recording the same host again bumps the
 // score, so a purge that started before it does not delete it.
 

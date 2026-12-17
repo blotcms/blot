@@ -28,6 +28,12 @@ describe("import request", function () {
     expect(() => parseSite("https://user:pass@example.com")).toThrow();
   });
 
+  it("reads percent-escapes in an address as the characters they stand for", function () {
+    expect(parseSite("exa%6dple.com")).toBe("example.com");
+    expect(() => parseSite("127.0.0%2e1")).toThrow();
+    expect(() => parseSite("%6cocalhost")).toThrow();
+  });
+
   it("emails the maintainer once a day", async function () {
     const path = `/sites/${this.blog.handle}/import`;
 

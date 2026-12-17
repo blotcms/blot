@@ -36,6 +36,15 @@
     </div>
     <input type="submit" value="Save changes" onclick="this.classList.add('working')" />
   </form>
+  {{#canDelete}}
+  <!-- The maintainer's only: deletes the question and its replies -->
+  <form method="POST" onsubmit="return confirm('Delete this question and its replies? This cannot be undone.')">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}">
+    <input type="hidden" name="delete" value="1">
+    <br>
+    <input type="submit" value="Delete question" />
+  </form>
+  {{/canDelete}}
   </div>
 </div>
 

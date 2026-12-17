@@ -139,6 +139,46 @@ describe("github setup: what to copy and the transfer", function () {
       expect((await database.get(this.blog.id)).preparing).toBe(0);
     });
 
+    it("builds the drafts again after the pull removed their previews", async function () {
+      const buildQueue = require("../../../sync/buildQueue");
+      await global.test.folder.writeFiles(this.blog.id, {
+        "/a.txt": "a",
+        "/[draft] b.txt": "Title: B\n\nb",
+        "/[preview] b.txt.html": "<!-- preview -->",
+        "/drafts/c.txt": "Title: C\n\nc",
+        "/drafts/c.txt.preview.html": "<!-- preview -->",
+      });
+      spyOn(transfer.steps, "commit").and.returnValue(
+        Promise.resolve({ sha: "new" })
+      );
+
+      const order = [];
+      transfer.steps.pull.and.callFake(async (blogID, options) => {
+        // As a pull does for a preview GitHub doesn't have
+        await options.queue("/drafts/c.txt.preview.html");
+        order.push("pull");
+        return {};
+      });
+      const add = buildQueue.add;
+      spyOn(buildQueue, "add").and.callFake(async (blogID, paths) => {
+        order.push(...paths);
+        return add.call(buildQueue, blogID, paths);
+      });
+
+      await transfer(this.blog.id, "blot");
+
+      // Previews stay out of the commit, drafts go in
+      const changes = transfer.steps.commit.calls.mostRecent().args[1];
+      expect(changes.map((change) => change.path).sort()).toEqual([
+        "/[draft] b.txt",
+        "/a.txt",
+        "/drafts/c.txt",
+      ]);
+
+      const afterPull = order.slice(order.indexOf("pull") + 1);
+      expect(afterPull.sort()).toEqual(["/[draft] b.txt", "/drafts/c.txt"]);
+    });
+
     it("stops before changing anything when a file is too large for GitHub", async function () {
       const storage = require("../../../storage/folder");
       await global.test.folder.writeFiles(this.blog.id, {

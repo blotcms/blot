@@ -17,7 +17,8 @@ const site = express.Router();
 site.get("/authenticate", cookieParser(), function (req, res, next) {
   const handle = req.cookies.blogToAuthenticate;
   if (!handle) {
-    return next(new Error("No blog to authenticate"));
+    // More than 15 minutes since the sign in began, or opened by hand
+    return res.redirect("/sites?connection=expired");
   }
 
   const params = new URLSearchParams();
