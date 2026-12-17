@@ -172,7 +172,7 @@ module.exports =
       console.log(
         clfdate(),
         "dashboard.min.css built: ",
-        prettySize(dashboardCSS.stats.minifiedSize / 1024)
+        prettySize(Buffer.byteLength(dashboardCSS, "utf8") / 1024)
       );
     }
 
@@ -188,7 +188,7 @@ module.exports =
       console.log(
         clfdate(),
         "template-editor.min.css built: ",
-        prettySize(editorCSS.stats.minifiedSize / 1024)
+        prettySize(Buffer.byteLength(editorCSS, "utf8") / 1024)
       );
     }
   };
