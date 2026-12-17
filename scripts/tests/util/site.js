@@ -284,7 +284,7 @@ module.exports = function (options = {}) {
         );
       }
 
-      expect(this.cookies["connect.sid"]).toBeDefined();
+      expect(this.cookies["__Host-sid"]).toBeDefined();
       expect(location).toEqual("/sites");
 
       // Check that we are logged in by requesting the account email page and
