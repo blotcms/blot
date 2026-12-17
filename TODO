@@ -57,9 +57,6 @@ Don't lose work when Blot restarts during a deploy
 Protect sites from floods of requests to their tag pages
 - Distributed crawl, 21 Nov 21:36-21:38 UTC: 7,160 requests in two minutes from 6,253 IPs (no /24 above 27, the blog's own URL as referer) for one customer's two blogs' `/tag.rss?name=<tag>` and `/tagged/<tag>` pages, plus the homepage. The rate limit answered 4,348 with 429; the ~175 that reached node-a each missed the tagged cache, took 5-21s, and between them stalled all four node processes (blue node-a 13.7s); 63 got 504. The blogs are in that hour's access log. Banning ranges can't stop this; look at a per-blog limit on uncached tag pages, and at why a 404 for an unknown tag in `tag.rss` loads the archives first. (22 Nov 2026)
 
-Find why a deploy sometimes fails the custom domain certificate check
-- Deploy: on 20 Nov 2026 00:17 UTC (run https://github.com/blotcms/blot/actions/runs/44643019427, 2e49c7493) replacing blot-green failed the custom-domain certificate sweep (`cert_sweep` in proxy/deploy/common.sh): 69 domains in a row, all starting with "n", came back with no certificate, so a stretch of the 16-way `openssl s_client` handshakes timed out together for ~20 s. Blue had passed the same sweep on the same image two minutes before, there was no memory pressure, and a re-run passed. Find what stalls the handshakes (a new unit's auto-ssl lookups while its cache warms? Redis?), or retry a domain that times out once before counting it as changed.
-
 Finish the host cycle follow-ups
 - Host cycle follow-ups, from the live cycle onto a 30 GB root on 6 Nov 2026 (#2552)
 - The final data-volume snapshot (tagged `purpose=final-before-removal`) is the last cost left from the volume: move it to the archive tier around 20 Nov, or delete it once S3 plus B2 have run for a while. The maintainer decides.
@@ -114,9 +111,6 @@ Make syncing faster
 - Check after 20 Nov's deploys (#2838-#2846): Dropbox download times (`Downloading` to `Downloaded to folder successfully`) were p50 0.86s before keep-alive; compare after a day. The one blog whose orphaned templates were rebuilt and deleted on every sync (#2838) should log "removing template" for them once, at its next template build, and never again. (The walk-time part is confirmed: walks take seconds since #2844 and #2960.)
 - Retry builds that fail for temporary reasons (a sandbox job killed or timed out, a fetch that failed) once or twice where they happen, and keep a per-blog set of paths whose build still failed, rebuilt by the next sync or Fix() and shown on the dashboard. Today such an entry stays built without the failed part (no thumbnail, an unoptimised image) until something rebuilds it.
 - Nothing warms the cache after a change goes live, so the first reader (usually the author) gets a cold render. Covered by the pre-building work in #2476; don't build a separate warmer.
-
-Fix small caps and hanging punctuation in fonts
-- Fonts, found reviewing #2770: `.small-caps` (`font-family: <name>small-caps`) is a global class like `.pull-double`, so a title or code font that has small caps overrides the body font's (4 fonts generate it). Also, with "punctuation" off and "hanging punctuation" on, the typographer pulls straight quotes, which now get the curly quote's width (in Computer Modern 0.33em instead of 0.5em). (17 Nov 2026)
 
 Stop two sign-up tabs both charging a card
 - From the review of the sign-up payment form (4 Dec 2026, #3122). The idempotency keys cover the same card sent twice, but two tabs of one session paying with different cards, or one with a card and one with PayPal, can each start a subscription, and the session keeps only the last. Hold a short per-session lock in Redis (`SET NX PX`) around the payment step in `dashboard/sign-up/index.js` and `paypal.js`, and send the loser to create-account if the winner paid.
