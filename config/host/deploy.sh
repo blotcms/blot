@@ -137,6 +137,14 @@ echo "Uploading jail.local to $PUBLIC_IP:/etc/fail2ban/jail.local"
 scp -P "$SSH_PORT" -i "$SSH_KEY" "$FAIL2BAN_LOCAL_DIR/jail.local" ec2-user@$PUBLIC_IP:/tmp/jail.local
 ssh -p "$SSH_PORT" -i "$SSH_KEY" ec2-user@$PUBLIC_IP "sudo mv /tmp/jail.local /etc/fail2ban/jail.local && sudo chown root:root /etc/fail2ban/jail.local"
 
+# sshd listens on a custom port (see launch.sh), which this public repo does not
+# hold, so jail.local's [sshd] says only "ssh" (22) and its bans used to block a
+# port nothing listens on. Write the real port, the one this script connects to,
+# into a jail.d override, which fail2ban reads after jail.local.
+[[ $SSH_PORT =~ ^[0-9]+$ ]] || { echo "ERROR: SSH_PORT must be a port number"; exit 1; }
+echo "Setting the sshd jail's port on $PUBLIC_IP"
+ssh -p "$SSH_PORT" -i "$SSH_KEY" ec2-user@$PUBLIC_IP "printf '# Written by config/host/deploy.sh: the port sshd listens on.\n[sshd]\nport = %s\n' $SSH_PORT | sudo tee /etc/fail2ban/jail.d/blot-sshd-port.local >/dev/null && sudo chmod 644 /etc/fail2ban/jail.d/blot-sshd-port.local"
+
 # Upload fail2ban.local
 echo "Uploading fail2ban.local to $PUBLIC_IP:/etc/fail2ban/fail2ban.local"
 scp -P "$SSH_PORT" -i "$SSH_KEY" "$FAIL2BAN_LOCAL_DIR/fail2ban.local" ec2-user@$PUBLIC_IP:/tmp/fail2ban.local

@@ -19,6 +19,8 @@ enabled = true
 filter = sshd
 logpath = /var/log/secure
 backend = polling
+# Overridden with the real port by /etc/fail2ban/jail.d/blot-sshd-port.local,
+# which config/host/deploy.sh writes.
 port = ssh
 maxretry = 3
 findtime = 300
