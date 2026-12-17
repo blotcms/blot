@@ -46,6 +46,8 @@ function harness({
   applied = {},
   // File ids the hot doc poller forced
   forced = [],
+  // File id -> when the poller detected its change, ms since the epoch
+  forcedAt = null,
 } = {}) {
   const state = {
     listed: [],
@@ -226,6 +228,7 @@ function harness({
             members || (async () => ((await count()) > 0 ? ["recorded"] : [])),
           putBack: async (ids) => state.putBack.push(...ids),
           forced: async () => forced,
+          ...(forcedAt ? { forcedAt: async () => forcedAt } : {}),
           unforce: async (id) => state.unforced.push(id),
           ...(seen
             ? {
@@ -502,6 +505,32 @@ describe("google-drive sync() detecting what changed", function () {
     await forced.apply();
     expect(forced.downloads).toEqual(["/d02/Doc.gdoc"]);
     expect(forced.unforced).toEqual(["doc-1"]);
+  });
+
+  it("times a forced Doc's live line from the poller's detection", async function () {
+    const DOC = "application/vnd.google-apps.document";
+    const dirs = tree();
+    dirs["dir-2"].push({
+      id: "doc-1",
+      name: "Doc",
+      mimeType: DOC,
+      modifiedTime: "2026-01-01T00:00:00Z",
+    });
+    const detectedAt = Date.parse("2026-01-01T00:02:00Z");
+    const h = harness({
+      dirs,
+      local: allDirs,
+      upToDate: ["/d02/a.txt", "/d02/b.txt"],
+      dirty: ["dir-2"],
+      forced: ["doc-1"],
+      forcedAt: { "doc-1": detectedAt },
+    });
+    h.queue.push(["dir-2"]);
+    await h.apply();
+
+    const doc = h.updateOptions.find((o) => o && o.since === "hotdoc-detected");
+    expect(doc).toBeDefined();
+    expect(doc.modified).toBe(detectedAt);
   });
 
   it("checks just the given directories, not below them, with only", async function () {
