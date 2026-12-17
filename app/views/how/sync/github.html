@@ -5,63 +5,63 @@
 
 <p>
   You can connect your site’s folder to a repository on
-  <a href="https://github.com">GitHub</a>. You can switch your site to
+  <a href="https://github.com">GitHub</a>, or to a folder inside one. Changes
+  appear on your site within seconds of a push. You can switch your site to
   another sync method at any time.
 </p>
 
 {{> sync-illustration}}
 
-<h2>Setting it up</h2>
+<h2>How do I connect a repository?</h2>
 
 <p>
-  Open your site’s Folder settings, choose GitHub and select Connect to
-  GitHub. Sign in to GitHub, then pick the repository for your site and, if
-  you like, a folder inside it, such as <code>blog</code>. If the repository
-  isn’t listed, select Add repositories on GitHub to share it.
+  Open your site’s Folder settings, choose GitHub and select Connect to GitHub.
+  Once you have signed in, choose a repository, then a folder inside it or the
+  whole repository. If a repository isn’t listed, select Add repositories on
+  GitHub to share it.
 </p>
 
 <p>
   If both your site and the repository already have files, you choose which to
-  keep. The two sets are not merged.
+  keep. The others are replaced, not merged.
 </p>
 
-<h2>What can Blot access?</h2>
+<h2>Can Blot access all my repositories?</h2>
 
 <p>
-  Only the repositories you choose when you install the App. It has read and
-  write access to their files and nothing else. You can change the repositories
-  or uninstall the App in your GitHub settings at any time.
+  No, only the repositories you share when you install the GitHub App. It can
+  read and write their files and nothing else. You can change the repositories
+  or uninstall the app in your GitHub settings at any time.
 </p>
 
-<h2>Which branch?</h2>
+<h2>Which branch does my site follow?</h2>
 
 <p>
-  Your site follows the default branch of the repository, whatever it is
-  called. Pushes to other branches do not change your site. Changes appear on
-  your site within seconds of a push to the default branch.
+  The repository’s default branch, whatever it is called. Pushes to other
+  branches don’t change your site.
 </p>
 
-<h2>Changes Blot makes</h2>
+<h2>Will my repository get commits I didn’t make?</h2>
 
 <p>
-  Draft previews and template files appear in your repository as commits from
-  the App, so pull before you push if you have been using them.
+  Yes. Previewing a draft, editing a template, uploading a file or importing
+  posts on the dashboard commits the change to your repository. Pull before you
+  push after doing any of these.
 </p>
 
-<h2>Several sites in one repository</h2>
+<h2>Multiple sites</h2>
 
 <p>
-  You can host more than one site from a repository if each site has its own
-  folder in it. Folders can’t overlap, and a site that uses the whole
-  repository has it to itself.
+  Each site can use its own folder in one repository. Folders can’t overlap, so
+  a site that uses the whole repository has it to itself.
 </p>
 
-<h2>Limits</h2>
+<h2>File size limit</h2>
 
 <p>
-  Files over 100 MB are not synced. Files stored with Git LFS sync as the small
-  pointer files in your repository, not the large files they stand for.
-  Submodules and symbolic links are skipped.
+  Files up to 100 MB sync from GitHub. Larger files are not synced. Files stored
+  with Git LFS sync as the small pointer files in your repository, not the
+  files they stand for. Submodules and symbolic links are skipped.
 </p>
 
 {{> not-synced}}
