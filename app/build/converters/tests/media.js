@@ -55,58 +55,72 @@ describe("converted document media", function () {
   describe("removeOlder", function () {
     const path = "/Document.docx";
     const parent = "_assets/" + hash(path);
-    const current = parent + "/current";
+    const current = parent + "/" + "c".repeat(40);
+    const older = "a".repeat(40);
+    const linked = "b".repeat(40);
+    const later = () => Date.now() + TWO_DAYS;
+
+    async function children(blogID) {
+      return (await assets.list(blogID, parent)).sort();
+    }
 
     beforeEach(async function () {
       const id = this.blog.id;
 
-      for (const file of [
-        "media/image1.png", // the layout before versioned directories
-        "old/media/image1.png",
-        "linked/media/image1.png",
-        "current/media/image1.png",
-      ])
-        await assets.write(id, parent + "/" + file, "png");
+      for (const child of [older, linked, current.slice(parent.length + 1)])
+        await assets.write(id, parent + "/" + child + "/media/a.png", "png");
 
       await assets.write(id, "_assets/" + hash("/Other.docx") + "/a.png", "x");
 
-      spyOn(Entries, "getAllIDs").and.callFake(async () => ["/a", "/b"]);
-      spyOn(Entry, "get").and.callFake(async () => [
-        { html: '<img src="/' + parent + '/linked/media/image1.png">' },
-        { deleted: true, html: '<img src="/' + parent + '/old/a.png">' },
-      ]);
+      // The document's own entry links one version; another entry links
+      // the old layout's media/, as a copy of the document used to
+      const entries = {
+        [path]: {
+          html: '<img src="/' + parent + "/" + linked + '/media/a.png">',
+        },
+        "/copy.docx": { html: '<img src="/' + parent + '/media/a.png">' },
+      };
+
+      spyOn(Entries, "getAllIDs").and.callFake(async () =>
+        Object.keys(entries)
+      );
+      spyOn(Entry, "get").and.callFake(async (blogID, ids) =>
+        []
+          .concat(ids)
+          .map((id) => entries[id])
+          .filter(Boolean)
+      );
+      spyOn(references, "inUse").and.callThrough();
     });
 
     it("keeps everything under a day old without reading references", async function () {
-      spyOn(references, "inUse").and.callThrough();
-
       expect(await media.removeOlder(this.blog.id, path, current)).toBe(0);
       expect(references.inUse).not.toHaveBeenCalled();
-      expect((await assets.list(this.blog.id, parent)).sort()).toEqual([
-        "current",
-        "linked",
-        "media",
-        "old",
-      ]);
+      expect((await children(this.blog.id)).length).toBe(3);
     });
 
-    it("deletes older unlinked versions and keeps the rest", async function () {
+    it("deletes an older version the entry doesn't link, without reading references", async function () {
       const id = this.blog.id;
-      const deleted = await media.removeOlder(
-        id,
-        path,
-        current,
-        Date.now() + TWO_DAYS
-      );
 
-      expect(deleted).toBe(2);
-      expect((await assets.list(id, parent)).sort()).toEqual([
-        "current",
-        "linked",
-      ]);
+      expect(await media.removeOlder(id, path, current, later())).toBe(1);
+      expect(references.inUse).not.toHaveBeenCalled();
+      expect(await children(id)).toEqual([linked, current.slice(-40)].sort());
       expect(await assets.list(id, "_assets/" + hash("/Other.docx"))).toEqual([
         "a.png",
       ]);
+    });
+
+    it("deletes the old layout only where nothing links it", async function () {
+      const id = this.blog.id;
+
+      await assets.write(id, parent + "/media/image1.png", "png");
+      await assets.write(id, parent + "/Pictures/0.png", "png");
+
+      expect(await media.removeOlder(id, path, current, later())).toBe(2);
+      expect(references.inUse).toHaveBeenCalled();
+      expect(await children(id)).toEqual(
+        [linked, current.slice(-40), "media"].sort()
+      );
     });
   });
 });

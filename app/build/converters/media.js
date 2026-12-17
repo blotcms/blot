@@ -5,6 +5,7 @@ const assets = require("../../storage/assets");
 const s3 = require("../../storage/s3");
 const { check } = require("../../storage/folder/guard");
 const references = require("../../storage/sweep/references");
+const Entry = require("../../models/entry");
 const { removePointingAt } = require("../../storage/sweep/assetsCache");
 
 // Where the docx, odt and rtf converters put the images pandoc extracts from
@@ -22,6 +23,9 @@ const { removePointingAt } = require("../../storage/sweep/assetsCache");
 
 const DAY = 24 * 60 * 60 * 1000;
 const DELETE_BATCH = 1000;
+
+// The name of a versioned directory: the SHA-1 of the document's bytes
+const VERSION = /^[a-f0-9]{40}$/;
 
 function directory(path, contentHash) {
   return "_assets/" + hash(path) + "/" + contentHash;
@@ -44,14 +48,20 @@ async function write(blogID, assetDir, media) {
 // _assets/<md5>/: every object outside the directory named current (the
 // conversion's own) which was last modified over a day ago, so a page or the
 // proxy's cached copy still linking an older image keeps working for a day,
-// and whose directory (or file, in rtf's old layout) no live entry, template
-// or the blog's settings mention: a copy of a document used to be linked
-// into the first copy's directory. Objects are deleted by exact key, never
-// by prefix. Resolves to the number of objects deleted. now is for specs.
+// and whose directory the document's own saved entry doesn't mention.
+// Objects are deleted by exact key, never by prefix. Resolves to the number
+// of objects deleted. now is for specs.
 //
 // Called once the conversion's own directory is committed, before its entry
 // is saved, so the entry still links the previous conversion's directory and
-// the references check keeps that one.
+// that one is kept. Only this path's conversions link its versioned
+// directories (docx, odt and rtf results are not cached), so the entry is
+// all that needs reading for those. The layout before them (media/,
+// Pictures/, rtf's files directly in _assets/<md5>/) may also be linked by
+// another entry: a copy of a document used to be linked into the first
+// copy's directory. So it goes only once no live entry, template or the
+// blog's settings mention it, which is read only when some of it is old
+// enough to go.
 async function removeOlder(blogID, path, current, now) {
   now = now || Date.now();
 
@@ -75,15 +85,31 @@ async function removeOlder(blogID, path, current, now) {
   if (!old.size) return 0;
 
   // Each "_assets/<md5>/<child>" mentioned (parent is all hex and "_/")
-  const used = await references.inUse(
-    blogID,
-    new RegExp("/(" + parent + ")/([^/\"'\\s?#)\\\\]+)", "g")
-  );
-  const doomed = [];
+  const pattern = new RegExp("/(" + parent + ")/([^/\"'\\s?#)\\\\]+)", "g");
 
-  for (const [child, keys] of old) {
-    if (!used.has(parent + "/" + child)) doomed.push(...keys);
+  // The document's entry, or its folder post's (build/index.js)
+  const { findMultiFolder } = require("../index");
+  const multi = findMultiFolder(path);
+  const ids = multi ? [path, multi.entryPath] : [path];
+  const linked = new Set();
+
+  for (const entry of await Entry.get(blogID, ids))
+    if (entry) references.referencesIn(entry, linked, pattern);
+
+  for (const child of old.keys())
+    if (linked.has(parent + "/" + child)) old.delete(child);
+
+  // The layout before versioned directories, which another entry may link
+  const legacy = Array.from(old.keys()).filter((child) => !VERSION.test(child));
+
+  if (legacy.length) {
+    const used = await references.inUse(blogID, pattern);
+
+    for (const child of legacy)
+      if (used.has(parent + "/" + child)) old.delete(child);
   }
+
+  const doomed = [].concat(...old.values());
 
   if (!doomed.length) return 0;
 
