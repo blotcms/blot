@@ -1,0 +1,118 @@
+const fs = require("fs-extra");
+const hash = require("../../helper/hash");
+const clfdate = require("../../helper/clfdate");
+const assets = require("../../storage/assets");
+const s3 = require("../../storage/s3");
+const { check } = require("../../storage/folder/guard");
+const references = require("../../storage/sweep/references");
+const { removePointingAt } = require("../../storage/sweep/assetsCache");
+
+// Where the docx, odt and rtf converters put the images pandoc extracts from
+// a document: _assets/<md5 of the document's path>/<SHA-1 of its bytes>/,
+// keeping pandoc's own names below that (media/ for docx, Pictures/ for odt).
+// The same bytes always convert to the same directory, and changed bytes to a
+// new one, so a file under a URL is never overwritten: a conversion cut off
+// part way (a deploy gives each process 25 seconds) can't leave old and new
+// images mixed under the URLs the CDN caches. Documents converted before this
+// have their images directly in _assets/<md5>/ (media/, Pictures/, or rtf's
+// files), which keep working until removeOlder deletes them.
+//
+// app/sync/update/removeConvertedAssets.js deletes all of _assets/<md5>/ when
+// the document is removed or renamed.
+
+const DAY = 24 * 60 * 60 * 1000;
+const DELETE_BATCH = 1000;
+
+function directory(path, contentHash) {
+  return "_assets/" + hash(path) + "/" + contentHash;
+}
+
+// Writes pandoc's media ([{ name, data }]) into the directory and commits it
+async function write(blogID, assetDir, media) {
+  if (!media.length) return;
+
+  for (let i = 0; i < media.length; i++) {
+    await fs.outputFile(
+      assets.path(blogID, assetDir, media[i].name),
+      media[i].data
+    );
+  }
+  await assets.commit(blogID, assetDir);
+}
+
+// Deletes what earlier conversions of the document at path left in
+// _assets/<md5>/: every object outside the directory named current (the
+// conversion's own) which was last modified over a day ago, so a page or the
+// proxy's cached copy still linking an older image keeps working for a day,
+// and whose directory (or file, in rtf's old layout) no live entry, template
+// or the blog's settings mention: a copy of a document used to be linked
+// into the first copy's directory. Objects are deleted by exact key, never
+// by prefix. Resolves to the number of objects deleted. now is for specs.
+//
+// Called once the conversion's own directory is committed, before its entry
+// is saved, so the entry still links the previous conversion's directory and
+// the references check keeps that one.
+async function removeOlder(blogID, path, current, now) {
+  now = now || Date.now();
+
+  const parent = "_assets/" + hash(path);
+  const prefix = blogID + "/" + parent + "/";
+  const own = current ? current.slice(parent.length + 1) : null;
+  const old = new Map(); // child of parent -> keys of its old objects
+
+  for await (const entry of s3.listEntries(prefix)) {
+    const rest = entry.key.slice(prefix.length);
+    const child = rest.split("/")[0];
+
+    if (!child || child === own) continue;
+    if (!entry.modified || now - entry.modified.getTime() <= DAY) continue;
+
+    if (!old.has(child)) old.set(child, []);
+    old.get(child).push(entry.key);
+  }
+
+  // Nothing old enough: no need to read what's linked
+  if (!old.size) return 0;
+
+  // Each "_assets/<md5>/<child>" mentioned (parent is all hex and "_/")
+  const used = await references.inUse(
+    blogID,
+    new RegExp("/(" + parent + ")/([^/\"'\\s?#)\\\\]+)", "g")
+  );
+  const doomed = [];
+
+  for (const [child, keys] of old) {
+    if (!used.has(parent + "/" + child)) doomed.push(...keys);
+  }
+
+  if (!doomed.length) return 0;
+
+  // A sync whose folder lock was lost deletes nothing (folder/guard.js)
+  check(blogID);
+
+  // So that no cached result links what's about to go
+  await removePointingAt(blogID, new Set([hash(path)]));
+
+  for (let i = 0; i < doomed.length; i += DELETE_BATCH)
+    await s3.deleteKeys(doomed.slice(i, i + DELETE_BATCH));
+
+  return doomed.length;
+}
+
+// removeOlder for a conversion, which goes on if it fails: the files left
+// are deleted by a later conversion, or with the document
+async function tidy(blogID, path, current) {
+  try {
+    await removeOlder(blogID, path, current);
+  } catch (err) {
+    console.error(
+      clfdate(),
+      blogID,
+      path,
+      "Error removing older converted media",
+      err
+    );
+  }
+}
+
+module.exports = { directory, write, removeOlder, tidy };

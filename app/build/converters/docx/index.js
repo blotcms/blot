@@ -1,13 +1,12 @@
-const fs = require("fs-extra");
 const ensure = require("../../../helper/ensure");
 const withLocalHeld = require("../folderStat").withLocalHeld;
 const extname = require("path").extname;
 const cheerio = require("cheerio");
 const Metadata = require("../../metadata");
 const extend = require("../../../helper/extend");
-const assets = require("../../../storage/assets");
 const pandoc = require("../pandoc");
-const hash = require("../../../helper/hash");
+const media = require("../media");
+const sha1 = require("../../../helper/transformer/hash");
 
 function is(path) {
   return [".docx"].indexOf(extname(path).toLowerCase()) > -1;
@@ -16,18 +15,21 @@ function is(path) {
 async function read(blog, path) {
   ensure(blog, "object").and(path, "string");
 
-  // pandoc keeps the document's own folder names (media/ for docx, Pictures/
-  // for odt), so give each document its own directory and commit all of it
-  const assetDir = "_assets/" + hash(path);
-
   // The sandbox streams the file from a local path, and a big document may
   // take it longer than the cache keeps a path, so the file is held
   const file = await withLocalHeld(blog.id, path, function (localPath) {
-    return pandoc({ from: "docx" }, { path: localPath });
+    return Promise.all([
+      pandoc({ from: "docx" }, { path: localPath }),
+      sha1(localPath),
+    ]);
   });
 
   const stat = file.stat;
-  const result = file.value;
+  const [result, contentHash] = file.value;
+
+  // pandoc keeps the document's own folder names (media/ for docx, Pictures/
+  // for odt) inside a directory of its own for these bytes (../media.js)
+  const assetDir = media.directory(path, contentHash);
 
   let html = result.html;
   // remove everything between '<!--[if lt IE 9]>' and '<![endif]-->' including those comments
@@ -150,10 +152,7 @@ async function read(blog, path) {
 
     // pandoc's path to a file it extracted becomes the file's asset URL
     if (src.indexOf(result.dir + "/") === 0)
-      $(this).attr(
-        "src",
-        "/_assets/" + hash(path) + src.slice(result.dir.length)
-      );
+      $(this).attr("src", "/" + assetDir + src.slice(result.dir.length));
 
     // remove the alt attribute if it equals 'Image'
     if ($(this).attr("alt") === "Image") $(this).removeAttr("alt");
@@ -174,20 +173,12 @@ async function read(blog, path) {
   }
 
   // pandoc extracted media from the document, the sandbox passed it back:
-  // write it to the blog's asset directory and put it in place
-  await writeMedia(blog.id, assetDir, result.media);
+  // write it to the blog's asset directory and put it in place, then delete
+  // what older conversions left
+  await media.write(blog.id, assetDir, result.media);
+  await media.tidy(blog.id, path, assetDir);
 
   return [html, stat];
-}
-
-async function writeMedia(blogID, assetDir, media) {
-  for (let i = 0; i < media.length; i++) {
-    await fs.outputFile(
-      assets.path(blogID, assetDir, media[i].name),
-      media[i].data
-    );
-  }
-  await assets.commit(blogID, assetDir);
 }
 
 // Called back with (err, html, stat); without a callback it resolves to
