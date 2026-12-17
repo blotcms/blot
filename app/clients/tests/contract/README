@@ -9,6 +9,8 @@ an in-memory fake of the remote. No network, no real accounts.
   dropbox/         the Dropbox adapter and its fake remote (FakeDropbox)
   onedrive.js      the spec for the OneDrive client
   onedrive/        the OneDrive adapter and its fake remote (FakeGraph)
+  google-drive.js  the spec for the Google Drive client
+  google-drive/    the Google Drive adapter and its fake remote (FakeDrive)
 
 The behaviours (ids as in index.js):
 
@@ -194,3 +196,61 @@ OneDrive
               (the client stores a SHA-1 of the file's quickXorHash under it)
   ignored     none: OneDrive keeps no files of its own in a folder
   pending     none
+
+
+Google Drive
+
+  spec        google-drive.js runs every behaviour twice. "Through
+              changes.list": a change reaches the client through the
+              changes.list reader alone, so a reader that reads nothing, or
+              places a change in no blog, fails the spec. "Through
+              changes.list and the webhook": the reader and Drive's push to
+              the changes.watch channel together, as in production. The
+              webhook's sync walks the whole folder, so on that path it
+              brings in whatever the reader missed.
+  stubs       serviceAccount/createDriveClient (a new client of the fake's
+              for every call, never a cached Google client), config in
+              routes/setup.js (a copy naming the fake's service account),
+              helper/email in validate.js, and sync/followUps where the
+              webhook, syncChanges and sync.js use it (the real queue,
+              wrapped so notify() can wait for the syncs it starts).
+              Everything else is the real code, with the client's records
+              (account, folder mapping, page token, channel, dirty and
+              recent directories) in Redis.
+  remote      FakeDrive. The blog is "/Blog Folder" in the owner's My Drive,
+              shared with a service account of its own; writeOutside writes
+              to "/Blog Folder copy", shared too once setup has picked the
+              blog's folder, so the reader sees its changes. A removed file
+              or folder goes to the trash (trashed: true, not removed), and
+              a folder in the trash takes its files out of listings with no
+              change of their own. A move, rename or trash is one change for
+              the item alone, and leaves modifiedTime alone. Drive documents
+              that page tokens don't expire, so expireCursor simulates a
+              token Drive refuses: 400 "Invalid Value" on pageToken. Google
+              Docs aren't modelled.
+  connect     what routes/dashboard.js does with the person's email: the
+              account is stored as preparing, the service account's
+              changes.watch channel is set up (init.js), and routes/setup.js
+              finds the shared folder, checks it may edit it and copies the
+              blog's files into it (resetToDrive). Then the reader takes its
+              first page token, as it would already hold one in production
+  notify      one pass of the changes.list reader (serviceAccount/
+              readChanges.js with syncChanges.js, as init.js runs it every
+              second), then, on the second path, Drive's push to each
+              channel, through the webhook in routes/site.js. It rejects if
+              the reader keeps failing, if syncChanges throws, or if the
+              token the reader keeps is one Drive refuses
+  fail, hold  the file's download (files.get with alt=media), which the
+              detection walk's prefetch makes too
+  retry       a sync logs a failed download and carries on, so the file
+              comes back through the hourly validation walk,
+              validate.validateAllBlogs
+  recorded    util/hashes.js pairs the bytes' SHA-1 with an md5Checksum
+  ignored     desktop.ini and .tmp.driveupload, Drive for desktop's own
+  pending     connect-existing: setup waits for an empty folder, by design.
+              cursor-reset: the reader doesn't recognise Drive's refusal of
+              a page token and never recovers (see TODO, "Let the Google
+              Drive change reader recover from a refused page token"); and
+              on the changes.list path, a reader that recovers starts again
+              from a new token, leaving earlier changes to the webhook, by
+              design
