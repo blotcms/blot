@@ -170,8 +170,8 @@ Git
               working tree which already holds files is an existing
               repository: it is pointed at Blot and force pushed, as
               /how/sync/git says.
-  notify      commits every change since the last notify and pushes it, one
-              push. Resolves once the commit the client has applied is the
+  notify      commits every change since the last notify, pulls (rebasing:
+              Blot commits too, a draft's preview say) and pushes, one push. Resolves once the commit the client has applied is the
               store's master and no sync holds or waits for the lock; once the
               push has left a follow-up for a sync already holding the lock
               (followUpSync's dirty flag); or once the push's sync has failed.
@@ -182,4 +182,9 @@ Git
   ignored     none of its own: .git is one of the shared system files
   pending     outside (the repository is the blog's folder, there is nothing
               outside it), pages and cursor-reset (a push is applied whole, by
-              diffing the applied commit with master: no pages, no cursor)
+              diffing the applied commit with master: no pages, no cursor),
+              failure (by design: a store error on one file fails the whole
+              sync before anything is queued, so the other files wait for the
+              follow-up too) and ignored (system files pushed with Git reach
+              the folder and are built: see TODO, "Stop system files pushed
+              with Git reaching the blog folder")

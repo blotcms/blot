@@ -270,7 +270,7 @@ module.exports = function createGitAdapter() {
       await git(["symbolic-ref", "HEAD", "refs/heads/master"]);
       await git(["remote", "add", "origin", options.url]);
       await commitAll();
-      await git(["push", "--force", "origin", "master"]);
+      await git(["push", "--force", "--set-upstream", "origin", "master"]);
       await until(applied, "the first push was not applied");
     },
 
@@ -284,11 +284,14 @@ module.exports = function createGitAdapter() {
 
       if (!(await commitAll())) return;
 
-      const pushed = await local.tryPush();
+      // Blot commits too (a draft's preview, say), so the customer pulls
+      // what it wrote before pushing, as git would insist
+      const pulled = await local.try(["pull", "--rebase", "--quiet"]);
+      const pushed = pulled.code === 0 ? await local.tryPush() : pulled;
 
       if (pushed.code !== 0) {
-        // Disconnected: the repository is gone and the push refused, which
-        // is all the client does
+        // Disconnected: the repository is gone and the pull or push
+        // refused, which is all the client does
         const current = await Blog.get({ id: blog.id });
         if (current && current.client === "git")
           throw new Error("Git contract: the push failed\n" + pushed.stderr);
@@ -361,6 +364,17 @@ module.exports = function createGitAdapter() {
       pages: "Git has no pages of changes: a push is applied whole",
       "cursor-reset":
         "Git has no cursor: each sync diffs the applied commit with master",
+      // A push is applied whole or not at all: a store error reading one
+      // file fails the sync before any path is queued, so the other files
+      // wait for the follow-up too (served/materialize.js). By design.
+      failure:
+        "Git applies a push whole: an error on one file holds back the others until the follow-up runs it again",
+      // The sync writes every path in the push into the folder and builds
+      // it, system files included: the other clients skip them
+      // (shouldIgnoreFile). TODO: "Stop system files pushed with Git
+      // reaching the blog folder".
+      ignored:
+        "system files pushed with Git reach the blog folder and are built (TODO: Stop system files pushed with Git reaching the blog folder)",
     },
   };
 };
