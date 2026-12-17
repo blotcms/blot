@@ -1,4 +1,4 @@
-// Puppeteer 25 is ESM; load it when the first browser is acquired.
+// Puppeteer is ESM; load it when the first browser is acquired.
 let puppeteer;
 const { dirname } = require("path");
 const fs = require("fs-extra");
