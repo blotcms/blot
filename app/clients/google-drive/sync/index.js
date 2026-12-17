@@ -271,6 +271,7 @@ async function applyLocked(blogID, sync, { full = false } = {}) {
           seen: (ids) => database.dirty.seen(blogID, ids),
           putBack: (ids) => database.dirty.add(blogID, ids),
           forced: () => database.dirty.forced(blogID),
+          forcedAt: () => database.dirty.forcedAt(blogID),
           unforce: (id) => database.dirty.unforce(blogID, id),
         },
       })

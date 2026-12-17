@@ -4,6 +4,27 @@ const folder = require("../../../storage/folder");
 describe("typeset plugin", function () {
   require("./util/setup")();
 
+  it("leaves a bare link's dashes alone, and still typesets prose", async function () {
+    const path = "/typeset-bare-link.txt";
+    const url = "https://www.youtube.com/watch?v=-2--8j4JRcI";
+
+    this.blog.plugins.typeset = {
+      enabled: true,
+      options: { punctuation: true, smallCaps: true },
+    };
+
+    await folder.write(this.blog.id, path, `a -- b\n\n${url}\n`);
+
+    const entry = await build(this.blog, path);
+
+    // the link's text still matches its href, so the video plugin embeds it
+    // with the right ID instead of skipping it
+    expect(entry.html).toContain("embed/-2--8j4JRcI");
+    expect(entry.html).not.toContain("–8j4JRcI");
+    // prose still gets its dash
+    expect(entry.html).not.toContain("a -- b");
+  });
+
   it("treats string false values as disabled for punctuation and small caps", async function () {
     const path = "/typeset-disabled.txt";
     const contents = 'He said "Hello" -- and NASA.';
@@ -46,6 +67,36 @@ describe("typeset plugin", function () {
     expect(entry.html).toContain('<span class="small-caps">NASA</span>');
     expect(entry.html).toContain("“");
     expect(/&mdash;|—/.test(entry.html)).toEqual(true);
+  });
+
+  describe("hanging punctuation", function () {
+    const plugin = require("../../plugins/typeset");
+
+    function run(html, punctuation) {
+      return plugin.prerender(html, {
+        punctuation,
+        smallCaps: false,
+        hangingPunctuation: true,
+      });
+    }
+
+    it("hangs curly quotes", async function () {
+      expect(await run("<p>He said “hello”.</p>", false)).toContain(
+        '<span class="pull-double">“</span>'
+      );
+    });
+
+    it("leaves straight quotes alone when punctuation is off", async function () {
+      const html = await run("<p>He said \"hello\" and 'bye'.</p>", false);
+
+      expect(html).not.toContain("pull-");
+    });
+
+    it("hangs the curly quotes punctuation makes", async function () {
+      expect(await run('<p>He said "hello".</p>', true)).toContain(
+        '<span class="pull-double">“</span>'
+      );
+    });
   });
 
   describe("quotes", function () {
@@ -121,6 +172,9 @@ describe("typeset plugin", function () {
     [true, false].forEach((punctuation) =>
       [true, false].forEach((smallCaps) =>
         [true, false].forEach((hangingPunctuation) => {
+          // Straight quotes don't hang here, unlike in typeset: that case is
+          // covered by "hanging punctuation" below
+          if (!punctuation && hangingPunctuation) return;
           const disable = ["ligatures", "hyphenate"];
           if (!punctuation) disable.push("spaces", "quotes", "punctuation");
           if (!smallCaps) disable.push("smallCaps");

@@ -43,7 +43,9 @@ env:
   # parallel (scripts/tests/ci/run-lanes.sh), balanced by the seconds in
   # scripts/tests/ci/timings.json. Refresh that from a run's test-timings
   # artifact when the lanes drift apart (scripts/tests/ci/README).
-  TEST_LANES: 3
+  # Two lanes per 4-vCPU runner: with three, the busiest job kept about 3.8
+  # cores busy and its specs timed out (see the CI README)
+  TEST_LANES: 2
   TEST_SUITES: |
     - app/blog
     - app/build
@@ -153,8 +155,8 @@ jobs:
       - name: Find unused dependencies
         if: always()
         # Unused (dev)dependencies only, as depcheck checked. node-addon-api and
-        # node-gyp build sharp; http-auth is required by app/clients/git, which
-        # is loaded by name
+        # node-gyp build sharp; http-auth and http-auth-connect are required by
+        # app/clients/git, which is loaded by name
         run: npx knip --config scripts/development/knip.json --include dependencies,devDependencies
 
       - name: Find unused files
@@ -277,7 +279,7 @@ jobs:
       matrix:
         # One entry per test job. plan.js reads the count from
         # strategy.job-total, so adding or removing one is all it takes.
-        runner: [1, 2, 3, 4]
+        runner: [1, 2, 3, 4, 5, 6]
 
     steps:
       - name: Log in to GitHub Container Registry

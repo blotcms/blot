@@ -1,14 +1,5 @@
 describe("template", function () {
-  const client = require("../../client");
-  const key = require("../key");
-
   require("./setup")({ createTemplate: true });
-
-  // A view stored before URL patterns: only the exact-URL key points to it
-  beforeEach(function () {
-    this.setLegacyURL = (url, viewName) =>
-      client.set(key.url(this.template.id, url), viewName);
-  });
 
   it("gets a view from a URL", async function () {
     await this.setView({
@@ -198,34 +189,6 @@ describe("template", function () {
       });
     });
 
-    it("uses an exact-URL key whose view has no patterns before a parameter pattern", async function () {
-      await this.setView({ name: "entry.html", url: ["/:slug"] });
-      await this.setLegacyURL("/old", "old.html");
-
-      const result = await this.getViewByURL("/old");
-      expect(result.viewName).toEqual("old.html");
-      expect(result.pattern).toBe(null);
-      expect(result.params).toBe(null);
-
-      expect((await this.getViewByURL("/new")).viewName).toEqual("entry.html");
-    });
-
-    it("ignores an exact-URL key whose view has patterns", async function () {
-      await this.setView({ name: "a.html", url: ["/:slug"] });
-      await this.setView({ name: "b.html", url: ["/b/:id"] });
-      // Points at b.html, which routes by its own patterns
-      await this.setLegacyURL("/other", "b.html");
-
-      expect((await this.getViewByURL("/other")).viewName).toEqual("a.html");
-    });
-
-    it("prefers an exact pattern to an exact-URL key for another view", async function () {
-      await this.setView({ name: "ABOUT", url: ["/about"] });
-      await this.setLegacyURL("/about", "about");
-
-      expect((await this.getViewByURL("/about")).viewName).toEqual("ABOUT");
-    });
-
     it("breaks a tie between exact patterns of views named in different case by view name", async function () {
       await this.setView({ name: "about", url: ["/about"] });
       await this.setView({ name: "ABOUT", url: ["/about"] });
@@ -291,12 +254,6 @@ describe("template", function () {
       await this.setView({ name: "a.html", url: ["/:id"] });
 
       expect((await this.getViewByURL("/x")).viewName).toEqual("a.html");
-    });
-
-    it("does not route a stale exact-URL key stored without a leading slash", async function () {
-      await this.setLegacyURL("stale", "stale.html");
-
-      expect((await this.getViewByURL("/stale")).viewName).toBe(null);
     });
   });
 });

@@ -11,23 +11,20 @@ per-suite entries (keyed as written in TEST_SUITES) as a fallback for files
 it hasn't timed. Every test job computes the plan independently, so it only
 depends on files in the checkout - never anything fetched at run time.
 
-Refreshing timings.json, when a run's lanes finish far apart: every test job
-uploads the seconds it measured per spec file as a `timings-<n>` artifact
-(the nightly run also merges them into `test-timings`, in node.yml's node-ok
-job). Use a pull request run, since those run without nyc, as CI does for most
-runs.
+Refreshing timings.json: pull requests never edit it. A spec file it doesn't
+list gets its suite's average, which is close enough until the next refresh,
+and every pull request adding its own line made the file conflict on nearly
+every merge. Once a week (the Monday flaky specs sweep), refresh it from a
+recent pull request's run, since those run without nyc as most runs do, and
+commit it straight to master:
 
-  gh run download <run id> -p 'timings-*' -D /tmp/test-timings
-  jq -S -s 'add | with_entries(.value |= (. * 10 | round / 10))' /tmp/test-timings/*/*.json > /tmp/new.json
-  jq -S -s '.[0] * .[1]' scripts/tests/ci/timings.json /tmp/new.json > /tmp/t.json
-  mv /tmp/t.json scripts/tests/ci/timings.json
+  node scripts/tests/ci/refresh-timings.js <run id>
 
-Then drop the entries for spec files that no longer exist, and set each
-per-suite entry to the sum of its files' seconds, so a new file's fallback
-stays sensible. Every test job on a run without nyc prints its measured spec
+It takes the run's measured seconds over the old ones, drops files that are
+no longer spec files and sets each suite's entry to the sum of its files'
+seconds. On master and nightly runs every test job prints its measured spec
 seconds against timings.json (drift.js) and warns when they differ by more
-than 40%, or when untimed files took more than 30s: that is the sign to
-refresh.
+than 40%, or when untimed files took more than 30s: refresh sooner then.
 
 `plan.js --runner=N` (run once by every test job) also checks that every spec
 file is planned exactly once, and fails the job if not (`--check` alone does
@@ -49,6 +46,13 @@ out connecting and specs ran past their timeouts. Each job's load (seconds
 times weight, summed over its lanes) is shown in the plan and by `--check`.
 Add a suite to CPU_WEIGHT if its specs slow down only when it shares a runner
 with the heavy ones.
+
+The jobs run two lanes each on 4-vCPU runners. With three lanes on four
+jobs the busiest job kept about 3.8 cores busy, and its heavy specs timed out
+(the starved-runner entries in TODO's Flaky specs). Six jobs of two lanes
+keep the same lane length and the busiest job near 3 cores. `--check` prints
+that figure ("busiest job ~N cores"): add a job, rather than a lane, if it
+climbs past about 3.
 
 Times measured with two lanes per 4-vCPU runner include some contention, which
 is fine: the plan only needs them in proportion.

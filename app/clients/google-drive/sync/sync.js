@@ -319,6 +319,12 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
     options.dirty?.forced ? await options.dirty.forced() : []
   );
 
+  // When the poller detected each forced Doc's change, ms since the epoch: a
+  // Doc's live lag is measured from that, not from the lagging modifiedTime
+  const forcedAt = options.dirty?.forcedAt
+    ? await options.dirty.forcedAt().catch(() => ({}))
+    : {};
+
   // Directory listings for the pass under way; each pass makes its own
   let listings = null;
 
@@ -822,9 +828,10 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
                 // change took to go live, and when it was first seen and
                 // downloaded, so the log shows where that time went
                 const sighting = seenDirs.get(dirId);
+                const detectedAt = forced.has(id) ? forcedAt[id] : null;
                 await queue(path, {
-                  modified: appliedTime,
-                  since: "drive-modified",
+                  modified: detectedAt || appliedTime,
+                  since: detectedAt ? "hotdoc-detected" : "drive-modified",
                   seenAt: sighting?.at,
                   seenBy: sighting?.source,
                   downloadedAt: result?.downloadedAt || outcome.downloadedAt,

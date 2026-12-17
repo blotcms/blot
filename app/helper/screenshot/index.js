@@ -1,4 +1,4 @@
-// Puppeteer 25 is ESM; load it when the first browser is acquired.
+// Puppeteer is ESM; load it when the first browser is acquired.
 let puppeteer;
 const { dirname } = require("path");
 const fs = require("fs-extra");
@@ -6,7 +6,7 @@ const Bottleneck = require("bottleneck");
 const config = require("../../config");
 const retry = require("./retry");
 const clfdate = require("../clfdate");
-const egress = require("../egress");
+const egress = require("./egress");
 const sandbox = require("../../sandbox");
 
 // In production screenshots run in the sandbox's browser jail (app/sandbox,

@@ -8,7 +8,6 @@ describe("template", () => {
   const Blog = require("../../blog");
   const client = require("../../client");
   const hdel = client.hDel.bind(client);
-  const get = client.get.bind(client);
   const key = require("../key");
 
   it("sets a view", async function () {
@@ -349,9 +348,9 @@ describe("template", () => {
     }
   });
 
-  it("forwards Redis url mapping failures to callback", async function () {
-    const expectedError = new Error("redis set failed");
-    spyOn(client, "set").and.callFake(() => Promise.reject(expectedError));
+  it("rejects when Redis fails to store the URL patterns", async function () {
+    const expectedError = new Error("redis hSet failed");
+    spyOn(client, "hSet").and.callFake(() => Promise.reject(expectedError));
 
     try {
       await setView(this.template.id, {
@@ -476,42 +475,6 @@ describe("template", () => {
   });
 
   describe("empty url array handling", () => {
-    it("should not create a Redis key with 'undefined' when an empty array is passed", async function () {
-      // First, set a view with a valid URL
-      await setView(this.template.id, {
-        name: "test.html",
-        content: "Test content",
-        url: "/test",
-      });
-
-      // Verify the URL key exists
-      const urlKey = key.url(this.template.id, "/test");
-      const viewNameBefore = await get(urlKey);
-      expect(viewNameBefore).toEqual("test.html");
-
-      // Now set the view with an empty array - this should remove the URL
-      await setView(this.template.id, {
-        name: "test.html",
-        content: "Test content",
-        url: [],
-      });
-
-      // BUG DEMONSTRATION: When updates.url is deleted (becomes undefined),
-      // line 96 in setView.js still executes: client.set(key.url(templateID, updates.url), name)
-      // This creates a Redis key like "template:xxx:url:undefined" with value "test.html"
-      const undefinedUrlKey = key.url(this.template.id, undefined);
-      const undefinedKeyValue = await get(undefinedUrlKey);
-
-      // This demonstrates the bug: a key with "undefined" should NOT exist
-      // With the bug, this key exists and contains "test.html"
-      // After the fix, this should be null
-      expect(undefinedKeyValue).toBeNull();
-
-      // The original URL key should be deleted
-      const viewNameAfter = await get(urlKey);
-      expect(viewNameAfter).toBeNull();
-    });
-
     it("should remove url and urlPatterns from view when empty array is passed", async function () {
       // First, set a view with a valid URL
       await setView(this.template.id, {
@@ -535,31 +498,6 @@ describe("template", () => {
       // After passing empty array, url and urlPatterns should be removed
       expect(view.url).toBeUndefined();
       expect(view.urlPatterns).toBeUndefined();
-    });
-
-    it("should clean up old URL mapping when empty array is passed", async function () {
-      // Set a view with a URL
-      await setView(this.template.id, {
-        name: "cleanup-test.html",
-        content: "Test content",
-        url: "/old-url",
-      });
-
-      // Verify the URL key exists
-      const oldUrlKey = key.url(this.template.id, "/old-url");
-      const viewNameBefore = await get(oldUrlKey);
-      expect(viewNameBefore).toEqual("cleanup-test.html");
-
-      // Set with empty array to remove the URL
-      await setView(this.template.id, {
-        name: "cleanup-test.html",
-        content: "Test content",
-        url: [],
-      });
-
-      // The old URL key should be deleted
-      const viewNameAfter = await get(oldUrlKey);
-      expect(viewNameAfter).toBeNull();
     });
   });
 

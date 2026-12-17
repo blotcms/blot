@@ -46,6 +46,13 @@ lane_tree() {
   if [ -e "$ROOT/$1/use-checkout" ]; then echo "$WORKSPACE"; else echo "$ROOT/$1/tree"; fi
 }
 
+# A running container's IP on its lane network, or its name if it has none
+container_address() {
+  local ip
+  ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$1" 2> /dev/null)
+  echo "${ip:-$1}"
+}
+
 start_lane() {
   local lane=$1 dir="$ROOT/$1" tree
   tree=$(lane_tree "$lane")
@@ -64,10 +71,20 @@ start_lane() {
   fi
   docker network create "lane-$lane" > /dev/null
   docker run -d --name "lane-$lane-redis" --network "lane-$lane" "$REDIS_IMAGE" > /dev/null
-  # The runner creates the bucket and waits for MinIO (scripts/tests/util/bucket.js)
+  # The runner creates the bucket and waits for MinIO (scripts/tests/util/bucket.js).
+  # A fixed console port: left to choose one, MinIO now and then picks a port
+  # already in use inside its own container and exits at once ("Unable to
+  # initialize console server: Specified port is already in use").
   docker run -d --name "lane-$lane-minio" --network "lane-$lane" --user root \
     -e MINIO_ROOT_USER=blot-test -e MINIO_ROOT_PASSWORD=blot-test-secret \
-    "$MINIO_IMAGE" server /data --address :9000 > /dev/null
+    "$MINIO_IMAGE" server /data --address :9000 --console-address :9001 > /dev/null
+  # The test processes reach Redis and MinIO by IP, not by name: every new
+  # connection to a name is a lookup through Docker's embedded DNS, and the S3
+  # client counts the lookup in its 5 s connection timeout, so a lookup that
+  # stalls costs a spec 5 s and a retry. Falls back to the name if a container
+  # has no IP (it exited), so the failure still names it.
+  container_address "lane-$lane-redis" > "$dir/redis-host"
+  container_address "lane-$lane-minio" > "$dir/minio-host"
   for i in $(seq 1 30); do
     docker exec "lane-$lane-redis" redis-cli ping > /dev/null 2>&1 && return 0
     sleep 1
@@ -90,9 +107,9 @@ run_process() {
   start=$(date +%s)
   timeout "$PROCESS_TIMEOUT" docker run --rm --name "$name" \
     --network "lane-$lane" \
-    -e BLOT_REDIS_HOST="lane-$lane-redis" \
+    -e BLOT_REDIS_HOST="$(cat "$dir/redis-host")" \
     -e BLOT_STORAGE_BUCKET=blot-test-storage \
-    -e BLOT_STORAGE_ENDPOINT="http://lane-$lane-minio:9000" \
+    -e BLOT_STORAGE_ENDPOINT="http://$(cat "$dir/minio-host"):9000" \
     -e BLOT_STORAGE_REGION=us-east-1 \
     -e BLOT_AWS_KEY=blot-test \
     -e BLOT_AWS_SECRET=blot-test-secret \
@@ -130,6 +147,22 @@ run_lane() {
   done
 }
 
+# How starved this runner was while the lanes ran, printed at the end. Once,
+# every lane of a job ran three to eight times slower than on the re-run, with
+# the same lanes: processes took seconds to start and the specs ran past their
+# timeouts in four unrelated suites. These counters tell such a runner apart
+# from a slow spec: the time in which some task waited for the CPU, for I/O or
+# for memory (/proc/pressure, in microseconds), and the CPU time the
+# hypervisor gave to other machines (steal, in clock ticks, of all ticks).
+runner_counters() {
+  local r
+  for r in cpu io memory; do
+    awk '/^some/ { sub("total=", "", $5); print $5; exit }' "/proc/pressure/$r" 2> /dev/null || echo 0
+  done
+  awk '/^cpu / { t = 0; for (i = 2; i <= NF; i++) t += $i; print $9, t; exit }' /proc/stat
+}
+read -r -d '' -a counters_start < <(runner_counters)
+
 # Set up every lane before starting any, so the copies and container starts
 # don't compete with running specs.
 setup_start=$(date +%s)
@@ -143,6 +176,20 @@ for lane in $(seq 0 $((LANE_COUNT - 1))); do
   pids+=($!)
 done
 for pid in "${pids[@]}"; do wait "$pid"; done
+
+read -r -d '' -a counters_end < <(runner_counters)
+lanes_seconds=$(( $(date +%s) - setup_start ))
+pressure=$(awk -v s="${counters_start[*]}" -v e="${counters_end[*]}" -v secs="$lanes_seconds" 'BEGIN {
+  split(s, a, " "); split(e, b, " ")
+  wall = (secs > 0 ? secs : 1) * 1e6
+  ticks = b[5] - a[5]
+  steal = 0
+  if (ticks > 0) steal = 100 * (b[4] - a[4]) / ticks
+  printf "some task waited for the CPU %.0f%%, for I/O %.0f%% and for memory %.0f%% of the time; steal %.1f%% of CPU time",
+    100 * (b[1] - a[1]) / wall, 100 * (b[2] - a[2]) / wall, 100 * (b[3] - a[3]) / wall, steal
+}')
+echo "Runner over the ${lanes_seconds}s of the lanes: $pressure"
+echo "Runner over the ${lanes_seconds}s of the lanes: $pressure" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 failed=0
 {
@@ -179,8 +226,8 @@ for lane in $(seq 0 $((LANE_COUNT - 1))); do
       echo "──────── $label failed (exit $status), lane $((lane + 1)) ────────"
       echo "Spec files:"; sed 's/^/  /' "$dir/meta/$n.files"
       cat "$dir/logs/$n.log"
-      # Now and then a lane's MinIO never answers (scripts/tests/util/bucket.js),
-      # for reasons not yet known: show what became of it
+      # If a lane's MinIO never answers (scripts/tests/util/bucket.js), show
+      # what became of it. Once it had exited at start over its console port.
       if grep -q "The simulated S3 at" "$dir/logs/$n.log"; then
         echo "MinIO for lane $((lane + 1)):"
         docker inspect "lane-$lane-minio" --format \

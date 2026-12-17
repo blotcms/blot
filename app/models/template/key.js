@@ -13,10 +13,6 @@ module.exports = {
     return "template:" + name + ":url_patterns";
   },
 
-  url: function url(templateID, url) {
-    return "template:" + templateID + ":url:" + url;
-  },
-
   share: function (shareID) {
     return "template:share:" + shareID;
   },
