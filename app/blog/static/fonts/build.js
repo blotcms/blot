@@ -5,7 +5,7 @@ const colors = require("../../../helper/colors");
 const relative = require("path").relative;
 const hash = require("../../../helper/hash");
 const fontkit = require("fontkit");
-const MinifyCSS = require("clean-css");
+const minifyCSS = require("../../../helper/minifyCSS");
 
 // Used to filter source font files and ordered
 // in the preferred way for the final rule. We ship
@@ -442,10 +442,9 @@ async function main() {
       const specimen = generateSVG(`${__dirname}/${id}`, name);
 
       try {
-        const minimize = new MinifyCSS({ level: 2 });
-        styles = minimize.minify(
+        styles = minifyCSS(
           fs.readFileSync(`${__dirname}/${id}/style.css`, "utf8")
-        ).styles;
+        );
       } catch (e) {
         // system fonts lack these styles
       }

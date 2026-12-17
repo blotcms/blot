@@ -1,18 +1,5 @@
-const CleanCSS = require("clean-css");
-const minimize = new CleanCSS();
-
-const minifyCSS = (css) => {
-  try {
-    const result = minimize.minify(css || "").styles;
-    if (!result) {
-      throw new Error("Minification failed");
-    }
-    return result;
-  } catch (e) {
-    console.error("Error during minification:", e);
-    return css;
-  }
-};
+// esbuild; CSS it can't parse is served as it was
+const minifyCSS = require("../../../helper/minifyCSS");
 
 const esbuild = require("esbuild");
 
