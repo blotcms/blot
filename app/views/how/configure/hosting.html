@@ -3,8 +3,7 @@
 <p>Your site’s pages come from our servers in a facility in Oregon. Its images, stylesheets and scripts come through a CDN with edge servers in ten cities.</p>
 
 <!-- The CDN's edges on Tobler's hyperelliptical projection, drawn by
-     scripts/development/hosting-map/build.mjs, with larger labels in
-     their own places on phones -->
+     scripts/development/hosting-map/build.mjs, with the dots alone on phones -->
 <figure class="hosting-map">
   <picture>
   <source media="(max-width: 479px)" srcset="{{#cdn}}/images/configure/hosting-map-narrow.svg{{/cdn}}">
@@ -57,9 +56,7 @@
 
 <h2 id="speed">Speed</h2>
 
-<p>Most visits are answered from the cache. Over a morning in December 2026, 93% of page requests came from the cache and our servers answered them in under a thousandth of a second. Pages rendered fresh took 0.005 seconds at the median and 0.015 seconds for nine in ten. How quickly a page reaches a visitor also depends on their connection and their distance from Oregon.</p>
-
-<p>Your site is served over HTTP/1.1, HTTP/2 and HTTP/3.</p>
+<p>Our servers answer most requests in well under a hundredth of a second. How quickly a page reaches a reader depends mostly on their connection and their distance from Oregon. Your site is served over HTTP/1.1, HTTP/2 and HTTP/3.</p>
 
 {{#hostingStats}}
 <!-- From the external checks, built by npm run hosting-stats
