@@ -747,6 +747,21 @@ Make reordering menu links accessible
 Make scrolling code blocks accessible
 - Fix bug with accessibility issues with scrolling and code blocks and tell [Eli](message:%3CCABTvy20uBdfXnfuFQwJ8pg2pK3xcc0L%2B8VBEvJLVwazgHf27DA@mail.gmail.com%3E) if I make any changes
 
+Keep a site's domain when a change to another one is refused
+- 16 Dec: found writing the domain specs for #3389. In app/dashboard/site/domain/index.js a change of domain removes the site's current domain before the new one is checked, so a new domain that is taken or invalid also leaves the site with none. Check the new domain first, or put the old one back. Pending spec in app/dashboard/site/domain/tests/save.js
+
+Tell people why a domain was refused
+- 16 Dec: found writing the domain specs for #3389. Blog.set rejects with an errors object ({ domain: "That domain was already in use." }), which the Domain page passes to res.message as is; util/message.js gives an object no text, so a domain that is taken, invalid or a Blot subdomain redirects back with no message. Pass errors.domain on. Pending spec in app/dashboard/site/domain/tests/save.js
+
+Look up domains with non-ASCII letters by their punycode name
+- 16 Dec: found writing the domain specs for #3389. The Domain page's POST passes the name as typed (from tldts) to the DNS check, while Blog.set stores the punycode form, so a domain such as mañana.com is never found and stays pending. Pass the punycode name to verify. Pending spec in app/dashboard/site/domain/tests/save.js
+
+Refuse IP addresses as a custom domain
+- 16 Dec: found writing the domain specs for #3389. models/blog/validate/domain.js accepts 203.0.113.10 as a host name, so it is saved as a domain whose DNS check can never pass. Pending spec in app/models/blog/tests/domain.js
+
+Accept domains that only end with the letters of Blot's host
+- 16 Dec: found writing the domain specs for #3389. validate/domain.js refuses anything that endsWith(config.host), so a domain such as myblot.im is refused as a Blot subdomain. Compare against "." + config.host. Pending spec in app/models/blog/tests/domain.js
+
 ---
 
 Record new video

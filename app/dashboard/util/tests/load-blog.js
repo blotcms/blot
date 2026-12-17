@@ -1,50 +1,103 @@
-describe("load-blog", function () {
+// Every page under /sites/:handle loads its site through this, which is what
+// keeps an account to its own sites, the offer and cancel pages of a site
+// transfer included.
+describe("loading a site for the dashboard", function () {
   const Blog = require("../../../models/blog");
-  const loadBlog = require("../load-blog");
+  const User = require("../../../models/user");
+  const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
-  // Runs the param handler and resolves with what it passed to next
-  function run(req, handle) {
-    return new Promise((resolve) => {
-      loadBlog(req, { locals: {} }, (err) => resolve(err), handle);
-    });
-  }
-
-  function request(blogs) {
-    return { session: { uid: "user_a" }, user: { uid: "user_a", blogs } };
-  }
-
-  it("refuses a handle to an account with no sites", async function () {
-    spyOn(Blog, "get");
-    const req = request([]);
-
-    const err = await run(req, "someones-site");
-
-    expect(err instanceof Error).toBe(true);
-    expect(err.message).toBe("No blog");
-    expect(req.blog).toBeUndefined();
-    expect(Blog.get).not.toHaveBeenCalled();
+  const loadBlog = loadWithStubs(require.resolve("../load-blog"), {
+    "./get-blog-health": async () => {},
   });
 
-  it("refuses another customer's site", async function () {
-    spyOn(Blog, "get").and.returnValue(
-      Promise.resolve({ id: "blog_b", handle: "other", owner: "user_b" })
+  global.test.blog();
+
+  beforeEach(async function () {
+    const hash = await User.hashPassword("recipient-password");
+
+    this.stranger = await User.create(
+      "load-blog-stranger-" + Date.now() + "@example.com",
+      hash,
+      {},
+      {}
     );
-    const req = request(["blog_a"]);
+    this.strangerBlog = await Blog.create(this.stranger.uid, {
+      handle: "loadblog" + Date.now(),
+    });
+  });
 
-    const err = await run(req, "other");
+  afterEach(async function () {
+    await Blog.remove(this.strangerBlog.id).catch(() => {});
+    await User.remove(this.stranger.uid).catch(() => {});
+  });
 
-    expect(err instanceof Error).toBe(true);
-    expect(err.message).toBe("No blog");
+  // Runs the loader as the dashboard does, as the account with this uid
+  async function load(uid, handle) {
+    const user = await User.getById(uid);
+    const req = { session: {}, user, params: { handle } };
+    const res = { locals: { breadcrumbs: { add() {} } } };
+
+    const error = await new Promise((resolve) =>
+      loadBlog(req, res, resolve, handle)
+    );
+
+    return { req, res, error };
+  }
+
+  it("loads a site for its owner", async function () {
+    const { req, res, error } = await load(this.user.uid, this.blog.handle);
+
+    expect(error).toBeUndefined();
+    expect(req.blog.id).toBe(this.blog.id);
+    expect(res.locals.base).toBe("/sites/" + this.blog.handle);
+  });
+
+  it("refuses another account that has sites of its own", async function () {
+    const { req, error } = await load(this.stranger.uid, this.blog.handle);
+
+    expect(error && error.message).toBe("No blog");
     expect(req.blog).toBeUndefined();
   });
 
-  it("passes a request with no handle on, as before", async function () {
-    const withSites = request(["blog_a"]);
-    const withoutSites = request([]);
+  it("refuses another account without sites", async function () {
+    const user = await User.create(
+      "load-blog-empty-" + Date.now() + "@example.com",
+      await User.hashPassword("another-password"),
+      {},
+      {}
+    );
 
-    expect(await run(withSites, "")).toBeUndefined();
-    expect(await run(withoutSites, undefined)).toBeUndefined();
-    expect(withSites.blog).toBeUndefined();
-    expect(withoutSites.blog).toBeUndefined();
+    try {
+      const { req, res, error } = await load(user.uid, this.blog.handle);
+
+      expect(error && error.message).toBe("No blog");
+      expect(req.blog).toBeUndefined();
+      expect(res.locals.blog).toBeUndefined();
+
+      // A page that names no site still loads, as before
+      const page = await load(user.uid, undefined);
+
+      expect(page.error).toBeUndefined();
+      expect(page.req.blog).toBeUndefined();
+    } finally {
+      await User.remove(user.uid);
+    }
+  });
+
+  it("refuses a handle that no site has", async function () {
+    const { error } = await load(this.user.uid, "nosuchsite" + Date.now());
+
+    expect(error && error.message).toBe("No blog");
+  });
+
+  it("follows a site to the account it was transferred to", async function () {
+    await Blog.transfer(this.blog.id, this.stranger.uid);
+
+    const former = await load(this.user.uid, this.blog.handle);
+    const current = await load(this.stranger.uid, this.blog.handle);
+
+    expect(former.req.blog).toBeUndefined();
+    expect(current.error).toBeUndefined();
+    expect(current.req.blog.id).toBe(this.blog.id);
   });
 });
