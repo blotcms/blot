@@ -28,14 +28,8 @@
     "script": {
       "url": "/script.js"
     },
-    "sitemap": {
-      "url": "/sitemap.xml"
-    },
     "feed": {
       "url": "/feed.rss"
-    },
-    "robots": {
-      "url": "/robots.txt"
     },
     "archives.html": {
       "url": "/archives",

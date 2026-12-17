@@ -57,12 +57,6 @@
     "script": {
       "url": "/script.js"
     },
-    "sitemap": {
-      "url": "/sitemap.xml"
-    },
-    "robots": {
-      "url": "/robots.txt"
-    },
     "archives.html": {
       "url": "/archives",
       "partials": {
