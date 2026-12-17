@@ -84,8 +84,6 @@ module.exports = [
       "app/views/js/reconnecting-event-source.js",
       "app/views/js/tz_detect.js",
       "app/build/plugins/zoom/public.js",
-      "app/build/converters/webloc/biginteger.js",
-      "app/build/converters/webloc/bplist.js",
     ],
   },
 
