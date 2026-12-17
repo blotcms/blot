@@ -1231,12 +1231,18 @@
   list-style: none;
   font-size: 12px;
   line-height: 16px;
-  /* The icon's size, which sets each row's height: 32px on the homepage,
-     24px on the tools pages (.tool-cells-small) */
+  /* The icon's size, which sets each row's height: 28px on the homepage
+     (.home-tools), 24px on the tools pages (.tool-cells-small) */
   --tool-cells-icon: 32px;
   /* For the grid behind the apps (below) */
   position: relative;
   isolation: isolate;
+}
+
+/* The homepage's apps a little smaller, as its sprite's slices are
+   (documentation/home-tools.js, SHOWN) */
+.documentation-article > .home-tools {
+  --tool-cells-icon: 28px;
 }
 
 .documentation-article > .tool-cells-small,

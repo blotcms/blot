@@ -4,15 +4,15 @@
 //
 // The icons go out as one image, side by side (build/home-tools-sprite.js),
 // so the section costs one request rather than eighteen: each item shows its
-// own 32px slice of it (css/home.css, .home-tools-icon).
+// own 28px slice of it (css/home.css, .home-tools).
 
 // The sprite, under the generated views
 const SPRITE_PATH = "/images/home-tools.webp";
 
-// Each icon's square in the sprite, in px: three times the 32px it shows at,
-// for screens with three device pixels to the CSS pixel
+// Each icon's square in the sprite, in px: more than three times the 28px it
+// shows at, for screens with three device pixels to the CSS pixel
 const CELL = 96;
-const SHOWN = 32;
+const SHOWN = 28;
 
 const TOOLS = [
   ["obsidian", "Obsidian", "Writing", "png"],
