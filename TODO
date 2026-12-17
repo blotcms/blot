@@ -1634,6 +1634,10 @@ Upgrade the Dropbox SDK past 10.34
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the git store compaction crash spec counting one upload too few
+- 17 Dec 2026: `app/clients/git/store/tests/compact.js`, "git store compaction when the store fails leaves the manifest as it was after a crash between the uploads and the swap, and a rerun works", failed with "Expected 1 to be 2". The only failure in app/clients/git (179 of 180 passed). Failed in test 4 on #3484 at e946763bf (a dashboard route-access spec, nothing in app/clients/git): https://github.com/blotcms/blot/actions/runs/50019072320/job/154187585281
+- Investigate: what the spec counts as 2, and whether an upload or a background compaction from an earlier spec can still be running when it counts.
+
 Fix the handle-change rebuild spec missing the manifest
 - 17 Dec 2026: `app/models/blog/tests/rebuildEntriesOnNewHosts.js`, "Blog.set rebuilds entries linking to a new handle or domain records the rebuild, which a later process resumes", failed with "Expected [ 'host:new.example.com', 'host:www.new.example.com' ] to contain 'manifest'". The only failure in app/models (740 of 741 passed). Failed in test 1 on #3484 at a175833a4 (a dashboard route-access spec, nothing in app/models): https://github.com/blotcms/blot/actions/runs/50013744552/job/154170235970
 - Investigate: whether the spec reads the recorded rebuild's fields before the manifest is written, or the rebuild finished (and cleared its manifest) before the spec looked.
