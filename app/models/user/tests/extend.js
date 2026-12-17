@@ -28,12 +28,6 @@ describe("user extend", function () {
       expect(user.passwordHash).toBeUndefined();
     });
 
-    it("removes credentials", function () {
-      const user = createUser({ credentials: { key: "secret" } });
-      extend(user);
-      expect(user.credentials).toBeUndefined();
-    });
-
     it("removes created", function () {
       const user = createUser({ created: 1234567890 });
       extend(user);

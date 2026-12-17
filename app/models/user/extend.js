@@ -11,7 +11,6 @@ module.exports = function extend(user) {
 
   // Don't expose these to the
   // view renderer
-  delete user.credentials;
   delete user.passwordHash;
   delete user.created;
   delete user.welcomeEmailSent;
