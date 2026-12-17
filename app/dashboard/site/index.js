@@ -258,12 +258,12 @@ const setView = (view) => (req, res, next) => {
   next();
 };
 
-// Each page names itself before the site, e.g. "Drafts · David - Blot"
+// Each page names itself before the site, e.g. "Drafts - David - Blot"
 const renderDashboard = (req, res) => {
   res.render("dashboard/site", {
     title: res.locals.isOverviewView
       ? req.blog.pretty.label
-      : res.locals.pageHeading + " · " + req.blog.pretty.label,
+      : res.locals.pageHeading + " - " + req.blog.pretty.label,
     bodyClass: "dashboard-page site-dashboard-page",
   });
 };

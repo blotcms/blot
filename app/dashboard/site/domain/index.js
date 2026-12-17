@@ -93,7 +93,7 @@ Domain.use(async (req, res, next) => {
 const renderDomain = (edit) => (req, res) => {
   if (edit) res.locals.edit = { [edit]: true };
   res.render("dashboard/site/domain", {
-    title: "Domain · " + req.blog.pretty.label,
+    title: "Domain - " + req.blog.pretty.label,
   });
 };
 
