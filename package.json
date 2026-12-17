@@ -104,9 +104,9 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@faker-js/faker": "10.6.0",
     "eslint": "10.17.0",
     "eslint-plugin-promise": "7.3.0",
-    "faker": "4.1.0",
     "globals": "17.15.0",
     "jasmine": "3.3.1",
     "nock": "13.5.4",
