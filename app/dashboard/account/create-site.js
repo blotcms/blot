@@ -78,7 +78,15 @@ CreateBlog.route("/paypal").get(async (req, res, next) => {
     // fetch the latest subscription from PayPal
     if (!req.user.paypal.id) return next();
 
+    const before = parseInt(req.user.paypal.quantity, 10) || 0;
     await updatePayPalSubscription(req.user.paypal.id);
+
+    // The customer just paid PayPal for another site: the site they create
+    // next changed their bill, so it sends the admin alert (shouldAlert)
+    const fresh = await getUserById(req.user.uid);
+    const after = parseInt(fresh && fresh.paypal && fresh.paypal.quantity, 10);
+    if (after > before && req.session) req.session.paypalSeatPaid = true;
+
     res.redirect("/sites/account/create-site");
   } catch (err) {
     next(err);
@@ -648,6 +656,11 @@ async function saveBlog(req, res, next) {
     .catch(function () {});
 
   if (chosen) delete req.session.signupTemplate;
+
+  if (req.session && req.session.paypalSeatPaid) {
+    delete req.session.paypalSeatPaid;
+    req.siteChangedBill = true;
+  }
 
   if (shouldAlert(req)) Email.CREATED_BLOG(req.user.uid);
 

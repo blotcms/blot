@@ -547,6 +547,19 @@ describe("create site with the template chosen before signing up", function () {
     expect(Email.CREATED_BLOG).toHaveBeenCalledWith("uid");
   });
 
+  it("alerts the maintainer to a site just paid for on PayPal", async function () {
+    const session = { paypalSeatPaid: true };
+    const req = {
+      user: { uid: "uid", blogs: ["blog_1"], created: Date.UTC(2022, 11, 26) },
+      body: { title: "My site", timeZone: "UTC" },
+      session,
+    };
+    await new Promise((resolve) => saveBlog()(req, {}, resolve));
+
+    expect(Email.CREATED_BLOG).toHaveBeenCalledWith("uid");
+    expect(session.paypalSeatPaid).toBeUndefined();
+  });
+
   it("sends no alert for an old account's site that changed nothing", async function () {
     const req = {
       user: {
