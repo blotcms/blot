@@ -700,7 +700,10 @@ describe("updateCdnManifest", function () {
     expect((await getAsync(renderedKey)).trim()).toEqual(minifiedContent);
   });
 
-  it("leaves invalid css alone", async function () {
+  // esbuild doesn't fail on CSS it can't fully parse: it keeps what it can
+  // and closes the open block, as a browser would. Only a throw leaves the
+  // CSS as it was (helper/tests/minifyCSS.js).
+  it("still minifies invalid css", async function () {
     const template = await createTemplateAsync(
       this.blog.id,
       "testtemplate",
@@ -708,7 +711,7 @@ describe("updateCdnManifest", function () {
     );
     const viewName = "style.css";
     const content = "body {  ^^**&* background-color: ! lightblue;";
-    const minifiedContent = content;
+    const minifiedContent = "body{^^**&* background-color: ! lightblue}";
 
     // Install it to ensure CDN hashes are generated
     await this.blog.update({ template: template.id });
