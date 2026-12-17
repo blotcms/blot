@@ -15,8 +15,6 @@ module.exports = function registerGlobalTest() {
     CheckEntry: require("./util/checkEntry"),
     SyncAndCheck: require("./util/syncAndCheck"),
 
-    compareDir: require("./util/compareDir"),
-
     // Sets up and inspects a blog's folder, which is in the storage bucket
     folder: require("./util/folder"),
 

@@ -1,5 +1,5 @@
-describe("helper/egress", function () {
-  const config = require("../../config");
+describe("helper/screenshot/egress", function () {
+  const config = require("../../../config");
   const egressPath = require.resolve(".");
 
   const original = {

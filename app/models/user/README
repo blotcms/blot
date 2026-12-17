@@ -230,7 +230,7 @@ Validates and merges `updates` into `user`. Field types are checked against `mod
 - `models/blog/set` — Used by `disable` and `enable` to propagate account state to blogs
 - `helper/ensure` — Runtime type assertion, used throughout for argument and schema validation
 - `helper/email` — Sends transactional emails (`WELCOME`, `UPCOMING_EXPIRY`, `UPCOMING_RENEWAL`, `UPCOMING_MONTHLY_FIRST_RENEWAL`)
-- `helper/amountInWords`, `helper/prettyDate`, `helper/prettyPrice` — Formatting utilities used in `extend.js`
+- `./amountInWords`, `helper/prettyDate`, `helper/prettyPrice` — Formatting utilities used in `extend.js`
 - `config` — Application configuration, provides Stripe and PayPal credentials and plan identifiers
 
 ### External

@@ -2,10 +2,11 @@ describe("restore", function () {
   global.test.blog();
 
   // populate() builds posts through pandoc, and each restore syncs the folder
-  // and builds them again ("can run again" restores four times): one to two
-  // seconds on CI, but past the 5s default when other lanes keep the runner
-  // busy
-  global.test.timeout(15 * 1000);
+  // and builds them again ("can run again" restores four times): under a
+  // second on CI. On a starved runner the whole app/export lane has run ten
+  // to fifteen times slower (48s against 3 to 5s), taking "brings a site
+  // back" to 9s and "can run again" past 15s, so the limit only stops a hang
+  global.test.timeout(60 * 1000);
 
   const fs = require("fs-extra");
   const { join } = require("path");
