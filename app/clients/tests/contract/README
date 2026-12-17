@@ -160,8 +160,10 @@ Git
               the client's routes on a local HTTP server.
   remote      a real clone of the blog's repository in a temporary directory,
               driven with the git binary (git/tests/setup/client.js). write,
-              mkdir, remove and move edit its working tree; move is git mv,
-              in two steps for a rename in case only. Git has no empty
+              mkdir, remove and move edit its working tree; move pulls first
+              (Blot commits drafts' previews into folders, and a folder
+              renamed without them conflicts at the next pull), then is git
+              mv, in two steps for a rename in case only. Git has no empty
               folders, so mkdir only makes the folder its files are written
               into. A path inside .git can't be committed, so writing one does
               nothing.

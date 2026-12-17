@@ -195,8 +195,14 @@ module.exports = function createGitAdapter() {
 
     // git mv, so a rename only in case is recorded on a disk which ignores
     // case too. In two steps, through a name of its own, for that case.
+    //
+    // Pulled first, as a customer would before reorganising: Blot commits
+    // files of its own into folders (a draft's preview), and a folder renamed
+    // without them would conflict with those commits at the next pull (git
+    // asks where a file added inside a renamed folder belongs).
     move: async (from, to) => {
       await git(["add", "--all"]);
+      if (local) await git(["pull", "--rebase", "--autostash", "--quiet"]);
       await fs.ensureDir(path.dirname(abs(to)));
       const source = from.slice(1);
       const target = to.slice(1);
