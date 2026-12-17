@@ -1,0 +1,15 @@
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
+<form class="dashboard-form" method="post">
+
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
+
+  {{> message}}
+
+  <p>Your email will change from {{user.email}} to {{newEmail}}. Your account's other sessions will be logged out.</p>
+
+  <div class="buttons">
+    <button type="submit">Change my email</button>
+    <a href="/sites/account">Cancel</a>
+  </div>
+
+</form>

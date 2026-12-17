@@ -194,9 +194,7 @@ describe("Blog custom domains", function () {
       expect(await validateDomain(this.blog.id, "  ")).toBe("");
     });
 
-    // Pending: IP addresses pass the host-name pattern, so they are saved as
-    // a domain that can never verify
-    xit("refuses an IP address", async function () {
+    it("refuses an IP address", async function () {
       for (const entry of ["203.0.113.10", "http://203.0.113.10/"]) {
         expect(await rejection(validateDomain(this.blog.id, entry))).toBe(
           INVALID
@@ -204,9 +202,7 @@ describe("Blog custom domains", function () {
       }
     });
 
-    // Pending: the check is a bare endsWith, so a name that merely ends with
-    // the same letters as Blot's host is taken for a Blot subdomain
-    xit("accepts a domain that only ends with the letters of Blot's host", async function () {
+    it("accepts a domain that only ends with the letters of Blot's host", async function () {
       expect(await validateDomain(this.blog.id, "my" + config.host)).toBe(
         "my" + config.host
       );

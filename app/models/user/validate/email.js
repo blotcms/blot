@@ -12,7 +12,9 @@ module.exports = async function validateEmail(user, email) {
 
   if (emailIsTooLong(email)) throw new Error("Email address is too long");
 
-  const emailRegex = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+  // Anchored, and the domain's labels hold no dots, so there is one way to
+  // match and nothing to backtrack over
+  const emailRegex = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
   if (!emailRegex.test(email)) throw new Error("Please enter a valid email");
 

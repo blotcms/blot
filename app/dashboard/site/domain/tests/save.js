@@ -224,9 +224,7 @@ describe("saving a site's domain", function () {
       expect((await Blog.get({ id: this.blog.id })).domain).toBe("");
     });
 
-    // Pending: the site's current domain is removed before the new one is
-    // checked, so a refused change also loses the domain it had
-    xit("leaves the site's own domain in place when the change is refused", async function () {
+    it("leaves the site's own domain in place when the change is refused", async function () {
       const own = "own-" + this.domain;
       this.extra.push(own, "www." + own);
 
@@ -239,9 +237,7 @@ describe("saving a site's domain", function () {
   });
 
   describe("what is typed", function () {
-    // Pending: Blog.set rejects with an errors object, which res.message
-    // turns into no text, so a refused domain redirects without a reason
-    xit("shows the person why a domain was refused", async function () {
+    it("shows the person why a domain was refused", async function () {
       await Blog.set(this.other.id, { domain: this.domain });
 
       const result = await post(this.blog.id, { domain: this.domain });
@@ -299,9 +295,7 @@ describe("saving a site's domain", function () {
       expect(await lookup(this.domain)).toBe(this.other.id);
     });
 
-    // Pending: an IP address passes the host-name pattern, so it is saved as
-    // a domain and then fails its DNS check
-    xit("is refused for an IP address", async function () {
+    it("is refused for an IP address", async function () {
       const result = await post(this.blog.id, { domain: "203.0.113.10" });
 
       expect(reason(result)).toBeDefined();
@@ -309,9 +303,7 @@ describe("saving a site's domain", function () {
       expect((await Blog.get({ id: this.blog.id })).domain).toBe("");
     });
 
-    // Pending: DNS is asked about the name as typed, which for a name with
-    // non-ASCII letters is never found
-    xit("is checked in DNS by its punycode name", async function () {
+    it("is checked in DNS by its punycode name", async function () {
       this.extra.push("xn--maana-pta.test", "www.xn--maana-pta.test");
 
       await post(this.blog.id, { domain: "mañana.test" });

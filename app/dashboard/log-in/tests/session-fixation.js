@@ -29,6 +29,7 @@ describe("log in on a new session ID", function () {
         resave: false,
         saveUninitialized: false,
         proxy: true,
+        name: "__Host-sid",
         cookie: { httpOnly: true, secure: true, sameSite: true },
         store,
       })
@@ -70,16 +71,16 @@ describe("log in on a new session ID", function () {
     server.close(done);
   });
 
-  // The connect.sid cookie a response set, or undefined
+  // The session cookie a response set, or undefined
   function sessionCookie(res) {
     const raw = res.headers
       .getSetCookie()
-      .find((cookie) => cookie.startsWith("connect.sid="));
+      .find((cookie) => cookie.startsWith("__Host-sid="));
     return raw && raw.split(";")[0];
   }
 
   function sessionID(cookie) {
-    const value = decodeURIComponent(cookie.slice("connect.sid=".length));
+    const value = decodeURIComponent(cookie.slice("__Host-sid=".length));
     return value.slice(2, value.lastIndexOf("."));
   }
 
