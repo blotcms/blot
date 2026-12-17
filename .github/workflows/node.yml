@@ -67,6 +67,7 @@ env:
     - config/storage-bucket
     - proxy
     - scripts/billing
+    - scripts/blog
     - scripts/deploy
     - scripts/entry
     - scripts/storage
