@@ -1615,6 +1615,10 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the handle-change rebuild spec missing the manifest
+- 17 Dec 2026: `app/models/blog/tests/rebuildEntriesOnNewHosts.js`, "Blog.set rebuilds entries linking to a new handle or domain records the rebuild, which a later process resumes", failed with "Expected [ 'host:new.example.com', 'host:www.new.example.com' ] to contain 'manifest'". The only failure in app/models (740 of 741 passed). Failed in test 1 on #3484 at a175833a4 (a dashboard route-access spec, nothing in app/models): https://github.com/blotcms/blot/actions/runs/50013744552/job/154170235970
+- Investigate: whether the spec reads the recorded rebuild's fields before the manifest is written, or the rebuild finished (and cleared its manifest) before the spec looked.
+
 Stop the unit swap load test failing on one reset connection
 - 16 Dec 2026: `unit-swap-load-e2e`, step "Deploy under load, back, again, again onto itself, and a deploy that fails", failed at `b-to-a-warm` with "the load generator saw failed or wrong responses": one new connection reset before any response byte (`reset: 1`), every other count 0 and the other three swaps clean. On #3428 at 41f46c6f7 (swaps body-parser and colors for built-ins, nothing in the proxy or deploy): https://github.com/blotcms/blot/actions/runs/49844802644/job/153587762642
 - 16 Dec 2026: again in `unit-swap-load-e2e` (same step), this time at `a-to-b` with `sse: 2` and every other count 0, on #3431 at 95cb1ae7a (built-in fetch; touches neither the load generator nor any SSE code): https://github.com/blotcms/blot/actions/runs/49848673275/job/153601603294
