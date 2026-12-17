@@ -6,6 +6,7 @@
     "prettier",
     "nodemon",
     "http-auth",
+    "http-auth-connect",
     "nyc"
   ],
   "entry": [
