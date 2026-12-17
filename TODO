@@ -136,6 +136,9 @@ Keep draft previews when a site's files are copied to GitHub
 
 Explain what to do when a sign-in to Microsoft or Dropbox takes too long
 - Found 15 Dec 2026 while testing OneDrive (#3366). The cookie naming the site to connect lasts 15 minutes, so someone who takes longer on Microsoft's or Dropbox's sign-in page comes back to a bare 500 "No blog to authenticate" (`routes/site.js` in both clients). Send them to their sites with a note to start the connection again instead.
+
+Send a form submitted after signing out to the log-in page
+- Found 17 Dec 2026 by the route-access spec (`app/dashboard/tests/route-access.js`). A signed-out POST to a dashboard page (a form left open until the session ended) gets the error page with a 400, not the log-in page: `message.errorHandler` in `app/dashboard/index.js` handles the NOUSER error for any request with a body, but `res.message` is only set up after `require-authentication`, so it throws "res.message is not a function" and `renderError` answers instead. Let NOUSER pass through `errorHandler` to the handler below it, then tighten the spec's signed-out check to expect the redirect.
 ---
 
 Make Google Drive syncs cheaper once the change sources are measured

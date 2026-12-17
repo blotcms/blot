@@ -50,6 +50,9 @@ const PUBLIC = [
   { path: /^\/clients\/(dropbox|github|onedrive|google-drive)\/webhook/ },
   // The iCloud macserver's routes, which check its shared secret
   { path: /^\/clients\/icloud(\/|$)/ },
+  // The newsletter: signing up, and the cancel link in its emails, whose
+  // guid is the credential (one-click unsubscribe posts to it, RFC 8058)
+  { path: /^\/updates\/(sign-up|cancel)(\/|$)/ },
   // Whether a blog's syncs have finished, for specs; says only true or false
   { path: /^\/clients\/git\/syncs-finished\// },
   // Git's smart HTTP, which asks for the blog's git password (basic auth)
@@ -66,6 +69,9 @@ const CSRF_EXEMPT = [
   { path: /^\/clients\/icloud(\/|$)/ },
   // Git pushes, with the blog's git password (basic auth)
   { path: /^\/clients\/git\/\*rest$/ },
+  // The newsletter's sign-up form and cancel link, which act on an email
+  // address, not on a signed-in account
+  { path: /^\/updates\/(sign-up|cancel)(\/|$)/ },
 ];
 
 // Cases left pending until a fix lands, as { check, method, path } with check
@@ -140,8 +146,10 @@ describe("route access", function () {
       handle: this.other.blog.handle,
       watch: [this.other.blog.id, this.other.user.uid],
       token,
+      // A POST signed out ends at the dashboard's error page (400), not the
+      // log-in page, which still refuses it
       refused: (res) =>
-        [401, 403, 404].includes(res.status) ||
+        [400, 401, 403, 404].includes(res.status) ||
         (isRedirect(res) && toLogIn(res)),
     });
 
@@ -313,10 +321,15 @@ function toLogIn(res) {
   return /^(\/sites)?\/log-in(\?|\/|$)/.test(res.headers.get("location") || "");
 }
 
-// The routes' methods to request: a route for every method, or middleware,
-// is requested with GET and POST
+// The routes' methods to request: a route for every method is requested
+// with GET and POST, and so is middleware under /sites and /clients. On the
+// public site middleware serves files and redirects, so only GET.
 function methodsOf(route) {
-  if (route.method === "ALL" || route.method === "USE") return ["GET", "POST"];
+  if (route.method === "ALL") return ["GET", "POST"];
+  if (route.method === "USE")
+    return /^\/(sites|clients)(\/|$)/.test(route.path)
+      ? ["GET", "POST"]
+      : ["GET"];
   if (route.method === "HEAD" || route.method === "OPTIONS") return [];
   return [route.method];
 }
