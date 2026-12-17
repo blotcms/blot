@@ -77,6 +77,9 @@ Forget an interrupted account removal once the customer pays
 Honour Dropbox's Retry-After header
 - Noticed on #3448 (16 Dec 2026): `app/clients/dropbox/util/retryRequest.js` and `waitForErrorTimeout.js` read `err.headers["retry-after"]`, but the headers are a `Headers` object, so that is always undefined (under node-fetch too). Only the `retry_after` in the response body has ever been honoured. Read it with `headers.get("retry-after")`.
 
+Let posts that cite a remote citation style build
+- 17 Dec 2026: rebuilding posts for #3409 in blot-blue (`docker exec`), four posts in one blog failed with `Pandoc exited with code 1 … Could not fetch http://www.zotero.org/styles/apa`. Their metadata names a CSL file by URL. Check whether a normal sync builds them (the sandbox may block Pandoc's fetch), and if not, either fetch the style through the sandbox or say so in the build flags.
+
 Stop deploys dropping a rare connection during the handover
 - Found by #3458 (16 Dec 2026): with `net.ipv4.tcp_migrate_req=1` (set on the host by `config/host/host/setup.sh`), a connection still in its handshake when the old unit's listener closes is moved to the new unit's listener; if that migration fails (the kernel counts it in `TCPMigrateReqFailure`), the client gets a reset. Seen once in `unit-swap-load-e2e` about 40 ms after blot-blue's drain began. It is a real lost request on a deploy, rare.
 - Fix idea: a reuseport BPF program (`SO_ATTACH_REUSEPORT_EBPF`) that steers new connections to the new unit before the old one stops listening, so nothing is left to migrate. Measure how often `TCPMigrateReqFailure` rises on production deploys first (`nstat` before and after) to see if it is worth it.
