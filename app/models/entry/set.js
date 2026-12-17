@@ -117,7 +117,9 @@ async function save(blogID, path, updates) {
     entry.dateStamp = entry.created;
   }
 
-  // ToDO remove these and ensure all existing entries have been rebuilt
+  // Defaults for fields a build doesn't always set: backlinks come only
+  // from other entries' saves, and contentHash is missing when hashing the
+  // source failed. Kept for new entries, not only old ones.
   if (entry.dependencies === undefined) entry.dependencies = [];
   if (entry.backlinks === undefined) entry.backlinks = [];
   if (entry.internalLinks === undefined) entry.internalLinks = [];
