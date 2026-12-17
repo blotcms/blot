@@ -1638,6 +1638,10 @@ Fix the handle-change rebuild spec missing the manifest
 - 17 Dec 2026: `app/models/blog/tests/rebuildEntriesOnNewHosts.js`, "Blog.set rebuilds entries linking to a new handle or domain records the rebuild, which a later process resumes", failed with "Expected [ 'host:new.example.com', 'host:www.new.example.com' ] to contain 'manifest'". The only failure in app/models (740 of 741 passed). Failed in test 1 on #3484 at a175833a4 (a dashboard route-access spec, nothing in app/models): https://github.com/blotcms/blot/actions/runs/50013744552/job/154170235970
 - Investigate: whether the spec reads the recorded rebuild's fields before the manifest is written, or the rebuild finished (and cleared its manifest) before the spec looked.
 
+Fix the img converter EXIF spec timing out
+- 17 Dec 2026: `app/build/converters/img/tests/index.js`, "img converter reads the EXIF of an image it converts in the same job", timed out after 5000 ms, then failed in cleanup with "TypeError: Cannot read properties of undefined (reading 'allArgs')". The only failure of 1116 specs. Failed in test 1 on master at 569784f1 (#3486, question deletion, nothing in app/build): https://github.com/blotcms/blot/actions/runs/50011979111/job/154163594737
+- Investigate: how long the convert-then-EXIF sandbox job takes on a busy lane against the 5 s default, and why a spy is missing in the cleanup once the spec has timed out.
+
 Fix the Fix() regression spec timing out on a larger blog
 - 16 Dec 2026: `app/sync/fix/tests/regression.js`, "sync/fix regression (outcome-based) a larger blog Fix() is a no-op on a clean 200+ entry blog, and touches only the entries that were corrupted", timed out after 180000 ms, then failed with "TypeError: Fix: Expected blog as first argument". The only failure in app/sync (169 of 170 passed, the suite took 364 s). Failed in test 2 on #3453 at 1f362c01d (sync client contract specs, nothing in app/sync): https://github.com/blotcms/blot/actions/runs/49927073884/job/153880612155
 - It also timed out on 16 Dec alongside the starved-runner failures (see "Stop four test shards failing together in one CI job").

@@ -513,6 +513,7 @@
   "app/dashboard/util/tests/closed-account.js": 0.0,
   "app/dashboard/util/tests/end-sessions.js": 0.5,
   "app/dashboard/util/tests/folder-path.js": 0.0,
+  "app/dashboard/util/tests/load-blog.js": 0.2,
   "app/dashboard/util/tests/multipart.js": 0.0,
   "app/dashboard/util/tests/session.js": 0.0,
   "app/documentation": 107,

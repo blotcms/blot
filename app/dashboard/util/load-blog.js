@@ -10,10 +10,14 @@ module.exports = (req, res, next, handle) =>
   loadBlog(req, res, next, handle).catch(next);
 
 async function loadBlog(req, res, next, handle) {
-  if (!req.session || !req.user || !req.user.blogs.length) return next();
+  if (!req.session || !req.user) return next();
   if (!handle) return next();
 
   req.handle = handle;
+
+  // An account with no sites owns none of them: refuse, as for another
+  // customer's site, rather than carry on with no req.blog
+  if (!req.user.blogs.length) return next(new Error("No blog"));
 
   let blog;
   try {
