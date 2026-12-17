@@ -90,18 +90,18 @@
       </div>
     </div>
     <script defer src="{{#cdn}}/home-carousel.min.js{{/cdn}}"></script>
+    <!-- The template types, under the carousel -->
+    <p class="home-sync-intro">Pick a template that suits your work. Switch whenever you like.</p>
+    {{> template_type_list}}
 
     <!-- How it works: the file types (all but Org Mode), then the ways to
          sync the folder, each a compact card, three to a row (css/home.css,
-         .home-card-rows), then the template types and a link on to the
-         documentation -->
+         .home-card-rows), then a link on to the documentation -->
     <h2 class="home-files-heading">How does it work?</h2>
     <p>Each file becomes a post or a page. Write in any format.</p>
     <div class="home-card-rows">{{> supported_file_grid}}</div>
     <p class="home-sync-intro">Keep the folder where you keep your files. Blot syncs it with your site.</p>
     <div class="home-card-rows">{{> client_list}}</div>
-    <p class="home-sync-intro">Pick a template that suits your work. Switch whenever you like.</p>
-    {{> template_type_list}}
     <p class="home-onward"><a class="link-pill" href="/how"><span>Read the documentation</span></a></p>
 
     <!-- The plan, how Blot is funded under it -->
@@ -122,7 +122,7 @@
     <p>Blot publishes files, so it works with any text editor, word processor or photo app.</p>
     <ul class="home-tools tool-cells" role="list">
       {{#homeTools}}
-      <li><a href="{{href}}" data-fade-group><span class="tool-cells-icon"><img src="{{#cdn}}{{{homeToolsSprite}}}{{/cdn}}" alt="" width="{{homeToolsSpriteWidth}}" height="32" loading="lazy" style="margin-left: {{offset}}px" data-fade></span><span class="tool-cells-text"><span class="tool-cells-name">{{name}}</span></span></a></li>
+      <li><a href="{{href}}" data-fade-group><span class="tool-cells-icon"><img src="{{#cdn}}{{{homeToolsSprite}}}{{/cdn}}" alt="" width="{{homeToolsSpriteWidth}}" height="28" loading="lazy" style="margin-left: {{offset}}px" data-fade></span><span class="tool-cells-text"><span class="tool-cells-name">{{name}}</span></span></a></li>
       {{/homeTools}}
     </ul>
     <p class="home-onward"><a class="link-pill" href="/how/tools"><span>See all tools</span></a></p>
