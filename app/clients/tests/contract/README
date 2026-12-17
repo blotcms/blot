@@ -162,12 +162,14 @@ Git
               driven with the git binary (git/tests/setup/client.js). write,
               mkdir, remove and move edit its working tree; move pulls first
               (Blot commits drafts' previews into folders, and a folder
-              renamed without them conflicts at the next pull), then is git
+              renamed without them conflicts at the next pull: see TODO,
+              "Stop a renamed Drafts folder conflicting with its previews in
+              Git"), then is git
               mv, in two steps for a rename in case only. Git has no empty
               folders, so mkdir only makes the folder its files are written
               into. A path inside .git can't be committed, so writing one does
               nothing.
-  connect     as the dashboard does: the blog is set to git and its
+  connect     as the dashboard does: the blog is set to git (setClient) and its
               repository made from its folder (create.js), then cloned. A
               working tree which already holds files is an existing
               repository: it is pointed at Blot and force pushed, as
@@ -178,16 +180,30 @@ Git
               master and no sync holds or waits for the lock; once the push
               has left a follow-up for a sync already holding the lock
               (followUpSync's dirty flag); or once the push's sync has failed.
+              A refused push is accepted only once the repository is gone
+              (after disconnect).
   fail, hold  the read of the file's blob from the store (reader.stream), by
               the file's bytes
   retry       the follow-up the push armed before it was accepted, due 15
-              seconds later, run by polling the client's syncs-finished route
+              seconds later: the client's syncs-finished route starts a poll
+              for it, and retry asks until the follow-up has run and applied
+              master (not for the route's answer, which waits on the build
+              queue too)
+  expireCursor
+              deletes the commit the client last applied (database.
+              removeApplied), Git's cursor: lost, or rewritten away by a
+              force push, the next sync diffs from nothing
   ignored     none of its own: .git is one of the shared system files
   pending     outside (the repository is the blog's folder, there is nothing
-              outside it), pages and cursor-reset (a push is applied whole, by
-              diffing the applied commit with master: no pages, no cursor),
-              failure (by design: a store error on one file fails the whole
-              sync before anything is queued, so the other files wait for the
-              follow-up too) and ignored (system files pushed with Git reach
-              the folder and are built: see TODO, "Stop system files pushed
-              with Git reaching the blog folder")
+              outside it) and pages (a push is applied whole, by diffing the
+              applied commit with master), and three bugs:
+              cursor-reset (with the applied commit lost, the sync diffs from
+              nothing and a file removed meanwhile stays published: see
+              TODO, "Remove files a Git push deleted when the applied commit
+              is lost"), failure (an error reading one file leaves the push
+              half applied, written files unbuilt and removed ones still
+              published, and blocks every later push: see TODO, "Stop one
+              unreadable file blocking a whole Git push") and ignored (system
+              files pushed with Git reach the folder and are built: see
+              TODO, "Stop system files pushed with Git reaching the blog
+              folder")

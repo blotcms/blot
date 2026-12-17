@@ -671,6 +671,18 @@ Stop system files pushed with Git reaching the blog folder
 - 17 Dec 2026, found by the sync client contract (#3510). The Git sync (`app/clients/git/served/materialize.js`) writes every path in a push into the blog folder and queues it to be built, so a committed `.DS_Store`, `Thumbs.db`, `notes.md~` or `~$report.docx` lands in the folder and goes through the build (the Office lock file fails in Pandoc). Every other client skips these with `app/clients/util/shouldIgnoreFile.js`, and Blot's own Git writes refuse them.
 - Skip ignored paths in the sync as materialize skips unsafe ones, removing any already in the folder, then take `ignored` out of the Git adapter's pending list (`app/clients/tests/contract/git/adapter.js`).
 
+Remove files a Git push deleted when the applied commit is lost
+- 17 Dec 2026, found by the sync client contract (#3510). When `blog:<id>:git:applied` is gone, or names a commit the store no longer has (a force push that rewrote history, then compaction), `app/clients/git/served/sync.js` diffs from the empty tree: every file in master is written, but a file deleted since the last applied commit stays in the folder and published until a resync.
+- Compare master with the folder itself in that case (remove what master lacks), then take `cursor-reset` out of the Git adapter's pending list (`app/clients/tests/contract/git/adapter.js`), whose expireCursor deletes the applied record.
+
+Stop one unreadable file blocking a whole Git push
+- 17 Dec 2026, found by the sync client contract (#3510). `app/clients/git/served/materialize.js` applies a push's moves and removals first, then writes its files 8 at a time, and rejects part way when one blob can't be read from the store. The folder is left half applied: files already written sit in it unbuilt, and files the push removed are gone from disk while their entries stay published, until the follow-up applies the push again. A blob that can never be read blocks every later push, since each diffs from the same applied commit, and the customer sees nothing wrong.
+- Apply what can be read and record the rest for a retry, or at least queue the paths already applied and tell the customer which file failed. Then take `failure` out of the Git adapter's pending list (`app/clients/tests/contract/git/adapter.js`).
+
+Stop a renamed Drafts folder conflicting with its previews in Git
+- 17 Dec 2026, found by the sync client contract (#3510). Blot commits a preview beside each draft into the repository (`Drafts/x.md.preview.html`, `app/sync/update/drafts.js`). A customer who renames the Drafts folder without pulling first has the push refused, and `git pull --rebase` then stops on a rename conflict (a file added inside a folder renamed on the other side). The contract's adapter pulls before every move to avoid it.
+- Once pulled, the previews move with the folder and stay behind as `.preview.html` files in a folder which is no longer a drafts folder.
+
 Fix wrong next bill dates for some PayPal customers
 - Fix bug with the paypal next bill dates are not syncing correctly for some users (e.g.slopserve)
 

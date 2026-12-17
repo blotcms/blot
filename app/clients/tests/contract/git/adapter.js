@@ -203,7 +203,8 @@ module.exports = function createGitAdapter() {
     // Pulled first, as a customer would before reorganising: Blot commits
     // files of its own into folders (a draft's preview), and a folder renamed
     // without them would conflict with those commits at the next pull (git
-    // asks where a file added inside a renamed folder belongs).
+    // asks where a file added inside a renamed folder belongs). TODO: "Stop
+    // a renamed Drafts folder conflicting with its previews in Git".
     move: async (from, to) => {
       await git(["add", "--all"]);
       if (local) await git(["pull", "--rebase", "--autostash", "--quiet"]);
@@ -398,6 +399,13 @@ module.exports = function createGitAdapter() {
       // A push is one pack of objects, applied by diffing two commits:
       // there are no pages of changes
       pages: "Git has no pages of changes: a push is applied whole",
+      // With the applied commit lost (the record gone, or rewritten away
+      // by a force push) served/sync.js diffs from the empty tree: every
+      // file is written, but a file removed meanwhile stays on disk and
+      // published until a resync. TODO: "Remove files a Git push deleted
+      // when the applied commit is lost".
+      "cursor-reset":
+        "with the applied commit lost, a file removed meanwhile stays published (TODO: Remove files a Git push deleted when the applied commit is lost)",
       // served/materialize.js applies a push's moves and removals, then
       // writes its files 8 at a time, and rejects part way when one can't be
       // read: the folder is left half applied, with files written but not
