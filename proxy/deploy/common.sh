@@ -354,7 +354,7 @@ sync_static() { # sync_static <image>
 #     Screenshots run in its browser jail, and the app's fetches of untrusted
 #     URLs run as sandbox jobs (fetch, fetch-image) with their own network jail.
 #     Without it there is neither, and production refuses those features
-#     (helper/egress, helper/screenshot) rather than fetching directly; load_unit_settings has already refused if a subtree is
+#     (helper/screenshot and its egress check) rather than fetching directly; load_unit_settings has already refused if a subtree is
 #     missing.
 # The env files: secrets.env (what Node gets), then proxy.env,
 # then the -e settings below, each overriding the one before; load_unit_settings
@@ -612,14 +612,33 @@ drop_expired() {
   awk -v list="${EXPIRED_CERTS:-}" 'BEGIN { n = split(list, a, "\n"); for (i = 1; i <= n; i++) if (a[i] != "") e[a[i]] = 1 } !($1 in e)'
 }
 
-# cert_sweep [port] -> sorted "<domain> <sha256 fingerprint | none>" lines
-cert_sweep() {
-  local port="${1:-443}" domains
-  domains="$(custom_cert_domains)" || return 1
-  printf '%s\n' "$domains" | sed '/^$/d' | xargs -r -P 16 -I{} bash -c '
+# cert_probe <port> -> "<domain> <sha256 fingerprint | none>" lines (unsorted)
+# for the domains on stdin, 16 handshakes at a time, 5 s each
+cert_probe() {
+  local port="$1"
+  sed '/^$/d' | xargs -r -P 16 -I{} bash -c '
     fp=$(echo | timeout 5 openssl s_client -connect "$1:$2" -servername "$3" 2>/dev/null \
       | openssl x509 -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2)
-    echo "$3 ${fp:-none}"' _ "$SITE_IP" "$port" {} | sort
+    echo "$3 ${fp:-none}"' _ "$SITE_IP" "$port" {}
+}
+
+# cert_sweep [port] -> sorted "<domain> <sha256 fingerprint | none>" lines.
+# A domain that came back with none is probed once more after a pause: when
+# the whole proxy stalls for a few seconds (a stretch of 69 domains in a row
+# timed out together on 20 Nov 2026), every handshake in that stretch fails
+# at once, and the stall is over by the second look. A domain with no
+# certificate stays none and costs one more timeout.
+cert_sweep() {
+  local port="${1:-443}" domains first none again
+  domains="$(custom_cert_domains)" || return 1
+  first="$(printf '%s\n' "$domains" | cert_probe "$port")"
+  none="$(printf '%s\n' "$first" | awk '$2 == "none" { print $1 }')"
+  if [ -n "$none" ]; then
+    sleep 5
+    again="$(printf '%s\n' "$none" | cert_probe "$port")"
+    first="$( { printf '%s\n' "$first" | awk '$2 != "none"'; printf '%s\n' "$again"; } )"
+  fi
+  printf '%s\n' "$first" | sed '/^$/d' | sort
 }
 
 # stored_cert_fps: domains on stdin -> "<domain> <fingerprint>" lines for the
