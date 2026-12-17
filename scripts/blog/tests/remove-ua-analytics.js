@@ -26,8 +26,12 @@ describe("remove-ua-analytics", function () {
     ).toBe(false);
   });
 
-  it("leaves a disabled plugin alone, so a re-run changes nothing", function () {
-    expect(matches(google("UA-12345-1", false))).toBe(false);
+  it("matches a disabled plugin that still stores a UA- ID", function () {
+    expect(matches(google("UA-12345-1", false))).toBe(true);
+  });
+
+  it("finds nothing once the ID is cleared, so a re-run changes nothing", function () {
+    expect(matches({ plugins: disabled(google("UA-1").plugins) })).toBe(false);
     expect(matches({ plugins: {} })).toBe(false);
     expect(matches({})).toBe(false);
   });

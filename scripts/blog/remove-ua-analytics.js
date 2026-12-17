@@ -1,4 +1,4 @@
-// Turns off the analytics plugin on blogs that use a Universal Analytics ID
+// Turns off the analytics plugin on blogs with a Universal Analytics ID
 // (starts with UA-). Google stopped processing those in 2023/2024, so they
 // collect nothing, and Blot no longer supports them.
 //
@@ -11,13 +11,13 @@
 // touches a blog folder. Safe to re-run: a blog it already changed no longer
 // matches.
 
-// A blog matches when the analytics plugin is enabled with provider Google
-// and a tracking ID starting with UA-. A plugin that is already disabled
-// collects nothing and is left alone, so a re-run changes nothing.
+// A blog matches when its analytics plugin has provider Google and a tracking
+// ID starting with UA-, enabled or not, so no old ID is left stored. The
+// change clears the ID, so a re-run finds nothing.
 function matches(blog) {
   const analytics = blog && blog.plugins && blog.plugins.analytics;
 
-  if (!analytics || !analytics.enabled) return false;
+  if (!analytics) return false;
 
   const { provider, trackingID } = analytics.options || {};
 
@@ -52,7 +52,11 @@ async function main(argv = process.argv.slice(2)) {
     if (!matches(blog)) continue;
 
     total++;
-    console.log(id, blog.handle);
+    console.log(
+      id,
+      blog.handle,
+      blog.plugins.analytics.enabled ? "enabled" : "already off"
+    );
 
     if (apply) await Blog.set(id, { plugins: disabled(blog.plugins) });
   }
