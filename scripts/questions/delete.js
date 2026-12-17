@@ -17,9 +17,21 @@ const flushProxies = require("../../app/helper/flushProxies");
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
 const empty = args.includes("--empty");
-const ids = args
-  .filter((arg) => !arg.startsWith("--"))
-  .map((arg) => (arg.match(/(?:questions\/)?(\d+)\/?$/) || [])[1]);
+// A bare number, or a question's URL: only its path counts, so digits in a
+// query string or fragment are never taken for the id
+const questionID = (arg) => {
+  if (/^\d+$/.test(arg)) return arg;
+  try {
+    const { pathname } = new URL(
+      /^https?:\/\//.test(arg) ? arg : "https://" + arg
+    );
+    return (pathname.match(/^\/questions\/(\d+)\/?$/) || [])[1];
+  } catch (err) {
+    return undefined;
+  }
+};
+
+const ids = args.filter((arg) => !arg.startsWith("--")).map(questionID);
 
 const blank = (text) => !(text || "").trim();
 
