@@ -13,7 +13,7 @@ ARG NODE_BASE
 FROM ${NODE_BASE} AS base
 
 ARG PANDOC_VERSION
-# sharp 0.35 needs libvips >= 8.18.6 but the Alpine release this base image is
+# sharp 0.35.6 needs libvips >= 8.18.8 but the Alpine release this base image is
 # built on ships 8.18.2, so the vips packages (and whatever they pull in) come
 # from Alpine edge. Drop these once the stable release catches up.
 ARG ALPINE_EDGE="--repository=https://dl-cdn.alpinelinux.org/alpine/edge/main --repository=https://dl-cdn.alpinelinux.org/alpine/edge/community"
