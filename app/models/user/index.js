@@ -6,6 +6,7 @@ module.exports = {
   checkAccessToken: require("./checkAccessToken"),
   checkPassword: require("./checkPassword"),
   create: require("./create"),
+  emailChange: require("./emailChange"),
   extend: require("./extend"),
   generateAccessToken: require("./generateAccessToken"),
   generateId: require("./generateId"),

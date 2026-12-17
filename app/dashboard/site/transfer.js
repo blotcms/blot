@@ -7,7 +7,7 @@ const passwordLimit = require("../account/util/passwordLimit");
 const transferInvite = require("../../models/blog/transferInvite");
 const Email = require("../../helper/email");
 const escapeMarkdown = require("../util/escapeMarkdown");
-const client = require("../../models/client");
+const dailyLimit = require("../util/daily-limit");
 
 // The owner offers the site to someone by email: they get a link, valid for
 // a week, to accept it (dashboard/account/transfer.js). The owner sees the
@@ -28,15 +28,8 @@ function looksLikeEmail(email) {
 // this many a day, counted in Redis so every container agrees
 const OFFERS_PER_DAY = 10;
 
-async function overDailyLimit(uid) {
-  const counter = "transfer:sent:" + uid;
-  // The day starts with the first offer (Redis 6.2 has no EXPIRE NX)
-  const [, count] = await client
-    .multi()
-    .set(counter, "0", { NX: true, EX: 24 * 60 * 60 })
-    .incr(counter)
-    .exec();
-  return Number(count) > OFFERS_PER_DAY;
+function overDailyLimit(uid) {
+  return dailyLimit("transfer:sent:" + uid, OFFERS_PER_DAY);
 }
 
 const BEING_ACCEPTED =

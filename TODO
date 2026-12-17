@@ -36,6 +36,14 @@ Give each site its own Git password
 - Git password is per account (28 Nov 2026, found planning #3026): `user:<uid>:git:token` and `authenticate.js` let one token push to every Git site its owner has, so a password shared for one site grants them all and can only be reset for all. Consider per-site tokens for the Git method too, alongside #3026 step 1.
 
 
+Ask for the email before an account without a password sets one
+- 17 Dec 2026, found while confirming email changes. An account with no password (signed up, never set one) can set one at `/sites/account/password/set` with no check, since `requireTokenOrLackOfPassword` in `app/dashboard/account/password.js` lets it through. So a stolen session of such an account can set a password, then change the email or turn on two-factor authentication, both of which ask only for that password. The old address is told when the email changes, which is the only safeguard left.
+- Fix idea: for these accounts, send the reset link (`checkReset`'s `SET_PASSWORD` email) to the current address instead of showing the form.
+
+Check Google Drive webhook requests come from a channel Blot opened
+- 17 Dec 2026, found reviewing the Google Drive sync contract (#3515). `POST /clients/google-drive/webhook/changes.watch/:serviceAccountId` (`app/clients/google-drive/routes/site.js`) never compares `X-Goog-Channel-ID` and `X-Goog-Resource-ID` with the channels `serviceAccount/watchChanges.js` stored (`database/channel.js`), so anyone who knows or guesses a service account's client ID can POST to it and start a detection walk of every blog on that account, each one Drive calls against Blot's quota.
+- Fix idea: answer 200 but sync nothing unless the channel ID is a stored `changes.watch` channel for that service account and the resource ID matches; consider a channel token (`token` in the watch request, sent back as `X-Goog-Channel-Token`) too.
+
 Follow sensible SOC 2 practices
 - We should follow sane soc 2 practices
 
@@ -134,6 +142,11 @@ Lift the GitHub sync client's known limits
 
 Send a form submitted after signing out to the log-in page
 - Found 17 Dec 2026 by the route-access spec (`app/dashboard/tests/route-access.js`). A signed-out POST to a dashboard page (a form left open until the session ended) gets the error page with a 400, not the log-in page: `message.errorHandler` in `app/dashboard/index.js` handles the NOUSER error for any request with a body, but `res.message` is only set up after `require-authentication`, so it throws "res.message is not a function" and `renderError` answers instead. Let NOUSER pass through `errorHandler` to the handler below it, then tighten the spec's signed-out check to expect the redirect.
+
+Let the Google Drive change reader recover from a refused page token
+- 17 Dec 2026, found by the Google Drive sync contract (`app/clients/tests/contract/google-drive.js`, #3515), where cursor-reset is pending for it. Drive answers a page token it won't take with 400 "Invalid Value", reason `invalid`, location `pageToken` (locationType `parameter`). `isInvalidToken` in `app/clients/google-drive/serviceAccount/readChanges.js` only accepts 404, 410 or "page token" in the message, so the reader keeps the token and logs `read failed: Invalid Value` every second for good. Changes then wait for the webhook, the other pollers and the hourly walk, so they go live seconds later than they should.
+- The reader's own spec (`serviceAccount/tests/readChanges.js`, "starts again from a fresh token when Drive refuses the stored one") models the refusal as a 404, which disagrees with Drive. Accept a 400 whose error names `pageToken`, fix that spec, then take cursor-reset out of the contract adapter's pending list.
+
 ---
 
 Make Google Drive syncs cheaper once the change sources are measured
@@ -1506,7 +1519,7 @@ Improve the dashboard
 - Indicate that some posts' permalink will not change (if metadata) on the dashboard when setting the blog's permalink format. Tell Chet.
 - Dumb quotes are still smartified, even without typeset enabled, possibly by pandoc?
 - Undo option for form changes
-- Add transactional emails notifying customer of changes to their email or password?
+- Add transactional emails notifying customer of changes to their password?
 - When a customer pastes the whole tracking script into the preferences page on the dashboard, strip out everything except the ID which we need... perhaps create a page explaining what
 is happening before doing this.
 - Handle noscript on dashboard / signup gracefully (remove all dashboard js?)
