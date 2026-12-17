@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const archiver = require("archiver");
+const { ZipArchive } = require("archiver");
 const config = require("../config");
 const client = require("../models/client");
 const Blog = require("../models/blog");
@@ -152,7 +152,7 @@ async function start(blogID, options = {}) {
 
 // Builds the export into the bucket. Resolves to the finished record.
 async function build(blogID, exportID) {
-  const archive = archiver("zip", { zlib: { level: 6 } });
+  const archive = new ZipArchive({ zlib: { level: 6 } });
   const objectName = objectKey(blogID, exportID);
   let progress = { phase: "settings", files: 0 };
   let written = progress;

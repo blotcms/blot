@@ -4,7 +4,7 @@ describe("restore of a format 1 export", function () {
   const fs = require("fs-extra");
   const { join } = require("path");
   const crypto = require("crypto");
-  const archiver = require("archiver");
+  const { ZipArchive } = require("archiver");
   const Blog = require("../../models/blog");
   const Entry = require("../../models/entry");
   const Template = require("../../models/template");
@@ -19,7 +19,7 @@ describe("restore of a format 1 export", function () {
   async function legacyZip() {
     await fs.ensureDir(tmp);
     const path = join(tmp, crypto.randomBytes(8).toString("hex") + ".zip");
-    const archive = archiver("zip");
+    const archive = new ZipArchive();
     const out = fs.createWriteStream(path);
     const closed = new Promise((resolve, reject) => {
       out.on("close", resolve);
