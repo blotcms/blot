@@ -3,7 +3,7 @@ const TemplateEditor = new Express.Router();
 const formJSON = require("../../util/formJSON");
 const Template = require("../../../models/template");
 const Blog = require("../../../models/blog");
-const archiver = require("archiver");
+const { ZipArchive } = require("archiver");
 const duplicateTemplate = require("./save/duplicate-template");
 const persistTemplateUpdate = require("./save/persist-template-update");
 const removeTemplateAssetsIfUnreferenced =
@@ -425,7 +425,7 @@ TemplateEditor.route("/:templateSlug/download-zip").get(
     );
     res.setHeader("Content-Type", "application/zip");
 
-    const archive = archiver("zip", {
+    const archive = new ZipArchive({
       zlib: { level: 9 }, // Sets the compression level.
     });
 

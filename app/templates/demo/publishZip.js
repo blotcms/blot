@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
 const { join } = require("path");
-const archiver = require("archiver");
+const { ZipArchive } = require("archiver");
 const s3 = require("../../storage/s3");
 const tempDir = require("../../helper/tempDir");
 const { listFiles, hashFolder } = require("./contents");
@@ -25,7 +25,7 @@ function keyFor(name, hash) {
 function writeZip(directory, files, path) {
   return new Promise((resolve, reject) => {
     const output = fs.createWriteStream(path);
-    const archive = archiver("zip", { zlib: { level: 1 } });
+    const archive = new ZipArchive({ zlib: { level: 1 } });
 
     output.on("close", resolve);
     output.on("error", reject);

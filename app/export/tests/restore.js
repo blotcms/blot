@@ -10,7 +10,7 @@ describe("restore", function () {
 
   const fs = require("fs-extra");
   const { join } = require("path");
-  const archiver = require("archiver");
+  const { ZipArchive } = require("archiver");
   const client = require("../../models/client");
   const Blog = require("../../models/blog");
   const Entry = require("../../models/entry");
@@ -34,7 +34,7 @@ describe("restore", function () {
   async function zipTo(name, fill) {
     await fs.ensureDir(tmp);
     const path = join(tmp, name + "-" + randomString(8) + ".zip");
-    const archive = archiver("zip");
+    const archive = new ZipArchive();
     const out = fs.createWriteStream(path);
     const closed = new Promise((resolve, reject) => {
       out.on("close", resolve);

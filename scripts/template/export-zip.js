@@ -7,7 +7,7 @@
 // localEditing enabled, since its files already live in the blog's folder.
 // Status messages go to stderr so stdout stays a clean zip stream.
 
-const archiver = require("archiver");
+const { ZipArchive } = require("archiver");
 // Blog.get rather than scripts/get/blog, which mints a dashboard login token
 const Blog = require("../../app/models/blog");
 const Template = require("../../app/models/template");
@@ -54,7 +54,7 @@ async function main() {
   }
 
   const slug = metadata.slug;
-  const archive = archiver("zip");
+  const archive = new ZipArchive();
 
   archive.on("error", function (err) {
     fail(err.message);
