@@ -209,6 +209,9 @@ describe("restore", function () {
   });
 
   it("keeps the updated time of a folder post", async function () {
+    // Sorts first and is skipped by the build, so it mustn't be the folder's
+    // only trigger
+    await this.blog.write({ path: "/Album+/_notes.txt", content: "Notes" });
     await this.blog.write({ path: "/Album+/a.txt", content: "First" });
     await this.blog.write({ path: "/Album+/b.txt", content: "Second" });
     await this.blog.rebuild();
