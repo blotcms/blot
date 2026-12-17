@@ -1,0 +1,11 @@
+Confirm your new Blot email address
+
+Someone asked to use this address for their Blot account. To make the change, open this link while logged in to that account:
+
+[Confirm your new email address]({{{url}}})
+
+Or copy and paste this link into your browser:
+
+{{{url}}}
+
+This link can only be used once and it will expire in an hour. If you did not ask for this, ignore this email and nothing will change.

@@ -4,15 +4,21 @@
   <input type="hidden" name="_csrf" value="{{csrftoken}}">
 
   {{> message}}
-  
-  <label for="account-email">Your email address:</label>  
+
+  <p>We'll email a link to your new address. Your email changes when you open it.</p>
+
+  <label for="account-email">Your new email address:</label>
   <input class="noMargin" id="account-email" type="text" name="email" autocomplete="email" maxlength="{{maxEmailLength}}" value="{{user.email}}" autofocus placeholder=""/>
 
+  <label>Enter your password:
+    <input type="password" name="password" autocomplete="current-password" maxlength="{{maxPasswordLength}}" />
+  </label>
+
   <div class="buttons">
-    <button type="submit">Save email address</button>
+    <button type="submit">Send confirmation link</button>
     <a href="/sites">Cancel</a>
   </div>
 
   <br><br><br>
-  
+
 </form>
