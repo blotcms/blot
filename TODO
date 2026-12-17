@@ -1629,10 +1629,6 @@ Stop the unit swap load test failing on one reset connection
 - Earlier failures: `b-to-a-warm` (reset: 1) and `a-to-b` (sse: 2, fixed by #3458), both 16 Dec.
 - Investigate: what resets a connection accepted at the moment the outgoing unit's OpenResty starts its graceful quit when no queued connection is migrated (a connection in the accept queue of a listener that closes, a SYN arriving as the socket closes, or the load generator itself), with a packet capture or `ss` snapshots around the drain line.
 
-Fix the proxy matrix check that ten simultaneous misses ask Node once
-- 16 Dec 2026: integration `proxy-matrix`, "site: ten simultaneous misses ask Node once", failed with "asked 3" on #3460 (debug 4, which can't affect the proxy cache lock): https://github.com/blotcms/blot/actions/runs/49914244047/job/153835501728
-- Investigate: whether the cache lock in `proxy/config/diskcache.lua` lets a second request through when the first's lock times out on a starved runner, or whether the check's ten requests don't all arrive while the first is still fetching.
-
 Fix the storage folder spec reading names with special characters on S3
 - 16 Dec 2026: `app/storage/tests/folder.js`, "storage/folder on S3 read reads names with non-ASCII, spaces and control characters", ran 7.6 s against the 5 s limit, then threw `NotFoundError: Not a file: /100% #hash ?q.txt` from `app/storage/s3.js:280`. Failed in test 1 on #3450 at 2080f12 (a spec-timeout change that doesn't touch storage): https://github.com/blotcms/blot/actions/runs/49899213985/job/153781097734
 - Investigate: whether the NotFound is a real encoding bug for names with `%`, `#` or `?` (a key encoded twice, or decoded once too often) that a slow run exposes, or only the timeout leaving the next read to race the write.
