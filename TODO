@@ -36,6 +36,10 @@ Give each site its own Git password
 - Git password is per account (28 Nov 2026, found planning #3026): `user:<uid>:git:token` and `authenticate.js` let one token push to every Git site its owner has, so a password shared for one site grants them all and can only be reset for all. Consider per-site tokens for the Git method too, alongside #3026 step 1.
 
 
+Ask for the email before an account without a password sets one
+- 17 Dec 2026, found while confirming email changes. An account with no password (signed up, never set one) can set one at `/sites/account/password/set` with no check, since `requireTokenOrLackOfPassword` in `app/dashboard/account/password.js` lets it through. So a stolen session of such an account can set a password, then change the email or turn on two-factor authentication, both of which ask only for that password. The old address is told when the email changes, which is the only safeguard left.
+- Fix idea: for these accounts, send the reset link (`checkReset`'s `SET_PASSWORD` email) to the current address instead of showing the form.
+
 Follow sensible SOC 2 practices
 - We should follow sane soc 2 practices
 
@@ -1490,7 +1494,7 @@ Improve the dashboard
 - Indicate that some posts' permalink will not change (if metadata) on the dashboard when setting the blog's permalink format. Tell Chet.
 - Dumb quotes are still smartified, even without typeset enabled, possibly by pandoc?
 - Undo option for form changes
-- Add transactional emails notifying customer of changes to their email or password?
+- Add transactional emails notifying customer of changes to their password?
 - When a customer pastes the whole tracking script into the preferences page on the dashboard, strip out everything except the ID which we need... perhaps create a page explaining what
 is happening before doing this.
 - Handle noscript on dashboard / signup gracefully (remove all dashboard js?)

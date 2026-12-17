@@ -16,6 +16,12 @@ module.exports = {
     return "user:" + uid + ":sessions_after";
   },
 
+  // A change of email waiting for the new address to confirm it, under the
+  // SHA-256 of the link's token (models/user/emailChange)
+  emailChange: function (tokenHash) {
+    return "email_change:" + tokenHash;
+  },
+
   accessToken: function (token) {
     return "token:" + token;
   },
