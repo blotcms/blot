@@ -86,7 +86,7 @@
     "qrcode-generator": "2.0.4",
     "rate-limit-redis": "4.3.1",
     "re2": "1.26.1",
-    "redis": "6.1.0",
+    "redis": "6.4.0",
     "sharp": "0.35.5",
     "stripe": "23.2.0",
     "text-to-svg": "3.1.5",
@@ -105,17 +105,16 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@faker-js/faker": "10.6.0",
-    "dir-compare": "4.0.0",
     "eslint": "10.15.0",
     "eslint-plugin-promise": "7.3.0",
     "globals": "17.13.0",
     "jasmine": "3.3.1",
     "nock": "13.5.4",
     "nodemon": "3.1.0",
-    "nyc": "17.1.0",
+    "nyc": "18.0.0",
     "pixelmatch": "5.3.0",
     "prettier": "3.9.10",
-    "seedrandom": "2.4.4"
+    "seedrandom": "3.0.5"
   },
   "prettier": {
     "trailingComma": "es5",
