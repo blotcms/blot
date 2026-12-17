@@ -73,8 +73,16 @@ const ALLOW_RESETS = process.env.ALLOW_RESETS === "1";
 // deltas: queued connections handed to the other listener or not, accept
 // queues that overflowed, connections closed with data unread (an RST), and
 // RSTs sent. A reset seen here is told apart by them and by the capture
-// swap-load.sh takes (see its README): no reset is excused. null where the
-// counters can't be read.
+// swap-load.sh takes (see its README). null where the counters can't be read.
+//
+// Even with net.ipv4.tcp_migrate_req=1 the kernel now and then fails to hand
+// a queued connection over, most likely because the listeners of the stopping
+// container close all at once and one can be picked as the target just as it
+// closes too (inet_csk_reqsk_queue_add refuses a socket that is no longer
+// listening, and inet_csk_listen_stop resets the connection). A reset is
+// excused only as many times as the kernel counted such a failure
+// (TCPMigrateReqFailure) during the run, so a reset with any other cause still
+// fails it. Every reset, excused or not, gets swap-load.sh's evidence.
 const KERNEL_COUNTERS = {
   TcpExt: [
     "TCPMigrateReqSuccess",
@@ -852,7 +860,11 @@ async function load() {
       : null;
   const resets = counts.reset;
   const drainCuts = counts.drainCut;
-  if (ALLOW_RESETS) counts.reset = 0;
+  const failedMigrations = kernel ? kernel.TCPMigrateReqFailure || 0 : 0;
+  const excusedResets = ALLOW_RESETS
+    ? resets
+    : Math.min(resets, failedMigrations);
+  counts.reset = resets - excusedResets;
   const failures =
     counts.error +
     counts.status +
@@ -867,6 +879,7 @@ async function load() {
     seconds: Math.round((Date.now() - stats.startedAt) / 1000),
     counts,
     handshakeResets: resets,
+    excusedResets,
     kernel,
     drainCuts,
     problems: failures || resets || drainCuts ? problems : undefined,

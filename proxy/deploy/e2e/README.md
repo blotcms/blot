@@ -129,6 +129,16 @@ connections were reset before a response byte, per swap and in total, without
 failing on them. Run that way on a host, it tells how many requests a deploy
 there would lose.
 
+Even at 1 the migration can fail, most likely because the stopping container's
+listeners (one per worker) all close at once, and the kernel can pick one of
+them as the target for a queued connection just as that one closes as well:
+`inet_csk_reqsk_queue_add` refuses a socket that is no longer listening, and
+`inet_csk_listen_stop` resets the connection. The kernel counts each failure in
+`TcpExtTCPMigrateReqFailure`. In production it is a lost request too, rare, and
+nothing in the deploy scripts can prevent it. With the setting at 1, the load
+generator excuses a reset only as many times as the kernel counted a failed
+migration over the swap; a reset with any other cause fails the run.
+
 ### A reset nothing explains yet
 
 Even at 1, about one swap in 20 resets one new connection before its TLS
@@ -136,7 +146,8 @@ handshake, within some 40 ms of a "draining and stopping it" line (16 Dec
 2026, twice). On the second, the kernel counted no migration at all, handed
 over or failed, so it was not a queued connection the migration missed. Until
 the cause is known such a reset fails the run, and `swap-load.sh` gathers what
-tells the candidates apart, printed only for a swap with a reset:
+tells the candidates apart, printed for every swap with a reset, excused or
+not:
 
 - the client's view (`swap-load.js`): when the request was sent, whether and
   when its TCP handshake finished, and its client port;
