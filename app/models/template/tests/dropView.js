@@ -54,15 +54,6 @@ describe("template", function () {
     );
   });
 
-  it("dropView removes the URL key for the view", async function () {
-    const test = this;
-    await expectKeyDeleted(
-      "template:" + test.template.id + ":url:*",
-      test.template.id,
-      test.view.name
-    );
-  });
-
   it("dropView removes the URL patterns key for the view", async function () {
     const test = this;
     await expectKeyDeleted(

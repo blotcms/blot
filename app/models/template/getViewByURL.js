@@ -2,7 +2,6 @@ const key = require("./key");
 const client = require("../client");
 const debug = require("debug")("blot:template:getViewByURLPattern");
 const { parse } = require("url");
-const urlNormalizer = require("../../helper/urlNormalizer");
 const { parseViewPatterns, resolveView } = require("./viewURLPatterns");
 
 /**
@@ -11,6 +10,7 @@ const { parseViewPatterns, resolveView } = require("./viewURLPatterns");
  * @param {string} templateID - The ID of the template.
  * @param {string} url - The URL to match.
  * @returns {Promise<{viewName: ?string, pattern: ?string, params: ?object, query: ?object}>}
+ *   pattern is the raw pattern that matched; all null when no view matches.
  */
 module.exports = async function getViewByURLPattern(templateID, url) {
   debug("Looking up views for templateID:", templateID, "URL:", url);
@@ -32,20 +32,13 @@ module.exports = async function getViewByURLPattern(templateID, url) {
 
     debug("Normalized URL:", pathname);
 
-    // The exact-URL key is only used for views without patterns, so it is
-    // fetched alongside the patterns, in one round trip
-    const exactURL = urlNormalizer(url);
-    const [viewPatternStrings, exactKeyView] = await Promise.all([
-      client.hGetAll(key.urlPatterns(templateID)),
-      exactURL ? client.get(key.url(templateID, exactURL)) : null,
-    ]);
+    const viewPatternStrings = await client.hGetAll(
+      key.urlPatterns(templateID)
+    );
 
-    const entries = parseViewPatterns(viewPatternStrings);
     const matched = resolveView(
-      entries,
-      viewPatternStrings,
-      pathname,
-      exactKeyView
+      parseViewPatterns(viewPatternStrings),
+      pathname
     );
 
     if (matched) {
