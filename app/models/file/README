@@ -24,7 +24,7 @@ No key per file. There is a hash, a lookup and a sorted set per order (see Natur
 |-----|------|----------|
 | `blog:{blogID}:file:dir:{dirPath}` | hash | child name → packed record `type\|size\|modified\|sha1` |
 | `blog:{blogID}:file:lower:{dirPath}` | hash | lowercased child name → the child names that fold to it, joined by `/` and sorted |
-| `blog:{blogID}:file:sort:v1:{order}:{dirPath}` | sorted set | the directory's children in one of the orders in `sorts.js`, all at score 0 (see Natural order below). Today the one order is `all`: every child, in natural name order |
+| `blog:{blogID}:file:sort:v1:{order}:{dirPath}` | sorted set | the directory's children in one of the orders in `sorts.js`, all at score 0 (see Natural order below). The orders are `all`, every child in natural name order, and `dirs`, only the subfolders (see Folders first) |
 | `blog:{blogID}:file:totals` | hash | `bytes`, `files`: the folder's totals, for the storage quota |
 
 For a folder holding `/Posts/a.txt` (5 bytes), `/posts/b.txt` (3 bytes) and an empty directory `/drafts`:
@@ -55,13 +55,13 @@ Subtree queries (`subtree`, removing a directory, `removeAll`, `rebuild`'s count
 
 Listings are in natural name order, the order of each directory's `all` sorted set (see Natural order below). `list` reads a page with `ZRANGEBYLEX` on that set, from just after the member of the name `after` (which `key.sortMember` gives from the name alone, so a cursor need not name an entry still there), one more than the limit to tell whether another page follows, then `HMGET`s the page's records from the hash: a page costs the same however large the directory. `range` reads a page by position instead, for pages a person picks by number: the visible children (not hidden everywhere) are the first ranks of the set, so their total is one `ZLEXCOUNT` and the page one `ZRANGE` by rank.
 
-Every directory with children has the set (`scripts/storage/add-file-index-sorts.js` checks this; on 16 Dec 2026 it found none missing). An empty directory has none, since Redis drops an empty sorted set, and lists as empty. `range` with a `folders` option still reads a directory whole from its hash when its two sets disagree mid-write, sorted the same way with `key.compareSorted`.
+Every directory with children has every order's set (`scripts/storage/add-file-index-sorts.js` checks this; on 16 and 17 Dec 2026 it found none missing or mismatched, so nothing reads around a missing set any more). An empty directory has none, since Redis drops an empty sorted set, and lists as empty. `range` with a `folders` option still reads a directory whole from its hash when its two sets disagree mid-write, sorted the same way with `key.compareSorted`.
 
 ### Folders first
 
-The `dirs` order (`sorts.js`) is a second sorted set per directory holding only its subfolders, in the same natural order, so `range` can page folders first (or last, alone, or not at all) by position. A page of folders is a `ZRANGE` of `dirs`. A page of files starts at the rank in `all` of the n-th file, which a binary search over `dirs` finds (`ZRANK` on `all` of a folder tells how many files come before it), then reads `all` from there, skipping the folders (`ZMSCORE` on `dirs`). A set that is missing, or that disagrees with `all`, falls back to reading the hash whole.
+The `dirs` order (`sorts.js`) is a second sorted set per directory holding only its subfolders, in the same natural order, so `range` can page folders first (or last, alone, or not at all) by position. A page of folders is a `ZRANGE` of `dirs`. A page of files starts at the rank in `all` of the n-th file, which a binary search over `dirs` finds (`ZRANK` on `all` of a folder tells how many files come before it), then reads `all` from there, skipping the folders (`ZMSCORE` on `dirs`). A `dirs` set that disagrees with `all` part way (a write between reads) falls back to reading the hash whole.
 
-Redis deletes an empty sorted set, so every built `dirs` set holds a sentinel member, `\x03`, which sorts after every child: a directory with children but no `dirs` key has not been built yet. A directory with no children needs neither set. `checkSorts` counts the sentinel, and `scripts/storage/add-file-index-sorts.js --order dirs` builds the sets for directories that last changed before the order existed.
+Redis deletes an empty sorted set, so every built `dirs` set holds a sentinel member, `\x03`, which sorts after every child: `checkSorts` can tell a directory with no subfolders from one whose set was never built. A directory with no children needs neither set. `checkSorts` counts the sentinel, and `scripts/storage/add-file-index-sorts.js --order dirs` built the sets for directories that last changed before the order existed.
 
 ### Natural order
 
@@ -75,7 +75,7 @@ A member is a group, a sort key, NUL and the name (`key.sortMember`), so byte or
 
 `ZRANGEBYLEX` compares bytes, so code compares members with `key.compareSorted` (`Buffer.compare`), never `<`. The `v1` in the key is the member format: changing it means a new key and a backfill.
 
-A writer keeps a set complete: a directory with a hash but no set gets one built whole on its first new child. Code from before the sets, running beside the new code during a deploy or after a rollback, can still change a directory without them, so a set which exists is not trusted until checked: `checkSorts(blogID, { apply })` compares every directory's set with its hash member by member, and with `apply` rebuilds each one which is missing or differs, under another key (`sort:build`) renamed into place, so a run stopped part way never leaves a partial set. `scripts/storage/add-file-index-sorts.js` runs it for every blog under its sync lock, and estimates the sets' memory.
+A writer keeps every set complete: it changes a directory's hash and its sets in the same `exec`, and a directory's first child starts its sets with its hash, so writers and readers assume the sets are there and never build or read around a missing one. Code from before the sets, running beside the new code during a deploy or after a rollback, would change a directory without them, so after a rollback the sets are checked and repaired: `checkSorts(blogID, { apply })` compares every directory's set with its hash member by member, and with `apply` rebuilds each one which is missing or differs, under another key (`sort:build`) renamed into place, so a run stopped part way never leaves a partial set. `scripts/storage/add-file-index-sorts.js` runs it for every blog under its sync lock, and estimates the sets' memory.
 
 ---
 
