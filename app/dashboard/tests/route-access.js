@@ -219,7 +219,9 @@ describe("route access", function () {
       // The customer's own site, so a request would act if it got through
       handle: this.blog.handle,
       watch: [this.blog.id, this.user.uid],
-      refused: (res) => res.status === 403,
+      // 403 from the token check, or 404 where nothing answers the method
+      // (the read-only gate in front of /clients)
+      refused: (res) => res.status === 403 || res.status === 404,
     };
 
     // No token, then a token which doesn't match the cookie
