@@ -1341,7 +1341,7 @@ Tune the web server
 - [ ] tune performance of express-mustache in production and development
 - [ ] add optional HTML/JS/CSS minification to express-disk-cache
 - [ ] Test overdue subscription re-start
-- [ ] Prevent GET request to log in page from setting `connect.sid` cookie
+- [ ] Prevent GET request to log in page from setting `__Host-sid` cookie
   - [ ] or otherwise work out how to try and cache everything at nginx
   - [ ] log in route should clear 'logged_in_to_blot' cookie if not logged in
 - [ ] Use [Lory](http://loryjs.github.io/lory/) to add a slider to the homepage
