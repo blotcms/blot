@@ -7,11 +7,20 @@
 //   - signed in, a customer can't reach another customer's site
 //   - a state-changing request without a valid CSRF token is refused
 //
-// and that none of these requests changed anything in Redis. The routes
-// meant to be public or exempt from the CSRF check are listed below, so
-// adding one is a visible diff.
+// and that none of these requests changed anything: the Redis keys of the
+// account and site it aimed at, nor the site's folder. The routes meant to be
+// public or exempt from the CSRF check are listed below, so adding one is a
+// visible diff.
+//
+// Only the sync clients whose credentials are set are mounted, and CI sets
+// none but Git's, so the spec mounts the others' routers itself, where the
+// app would (clients/routes.js and dashboard/site/client.js), for its run.
 
 const site = require("../../site");
+const clients = require("../../clients");
+const clientSiteRoutes = require("../../clients/routes");
+const clientDashboardRoutes = require("../site/client");
+const folder = require("../../storage/folder");
 const Blog = require("../../models/blog");
 const client = require("../../models/client");
 const listRoutes = require("../../../scripts/tests/util/listRoutes");
@@ -29,14 +38,14 @@ const PUBLIC = [
   { path: /^\/(?!sites(\/|$)|clients(\/|$))/, methods: ["GET"] },
   // Anyone may ask a question; one asked signed out is emailed to the
   // maintainer to post (documentation/questions)
-  { path: /^\/questions\/ask$/, methods: ["POST", "ALL", "USE"] },
+  { path: /^\/questions\/ask$/, methods: ["POST"] },
   // Log in, reset a password, the second factor
   { path: /^\/sites\/log-in(\/|$)/ },
   // Sign up and pay
   { path: /^\/sites\/sign-up(\/|$)/ },
   // The link in a site transfer's email works signed out; the token is the
   // credential (account/transfer.js)
-  { path: /^\/sites\/transfer(\/|$)/ },
+  { path: /^\/sites\/transfer(\/|$)/, methods: ["GET"] },
   // The one-time "Add to Discover" links in the maintainer's daily email;
   // the token is the credential
   { path: /^\/sites\/discover\/add(\/|$)/ },
@@ -45,8 +54,7 @@ const PUBLIC = [
   // Payment webhooks, which check the provider's signature
   { path: /^\/(stripe|paypal)-webhook(\/|$)/ },
   // The sync clients' webhooks, which check the provider's signature or
-  // only queue a sync. Only the clients configured in this environment are
-  // mounted, so some of these may match nothing here.
+  // only queue a sync, and their syncs-finished checks for specs
   { path: /^\/clients\/(dropbox|github|onedrive|google-drive)\/webhook/ },
   // The iCloud macserver's routes, which check its shared secret
   { path: /^\/clients\/icloud(\/|$)/ },
@@ -81,11 +89,59 @@ const PENDING = [];
 
 const STATE_CHANGING = ["POST", "PUT", "PATCH", "DELETE"];
 
-const ROUTES = dedupe(listRoutes(site));
+// Every sync client, with routes each must have, so a client whose routes
+// went missing fails here rather than going unchecked
+const CLIENT_ROUTES = {
+  git: [
+    "GET /sites/:handle/sync/git",
+    "GET /clients/git/syncs-finished/:blogID",
+  ],
+  dropbox: [
+    "GET /sites/:handle/sync/dropbox",
+    "GET /sites/:handle/sync/dropbox/authenticate",
+    "GET /clients/dropbox/authenticate",
+    "POST /clients/dropbox/webhook",
+  ],
+  "google-drive": [
+    "GET /sites/:handle/sync/google-drive",
+    "POST /sites/:handle/sync/google-drive/set-up-folder",
+    "POST /clients/google-drive/webhook/changes.watch/:serviceAccountId",
+  ],
+  onedrive: [
+    "GET /sites/:handle/sync/onedrive",
+    "GET /sites/:handle/sync/onedrive/authenticate",
+    "GET /clients/onedrive/authenticate",
+    "POST /clients/onedrive/webhook",
+  ],
+  icloud: [
+    "GET /sites/:handle/sync/icloud",
+    "POST /sites/:handle/sync/icloud/set-up-folder",
+    "POST /clients/icloud/upload",
+  ],
+  github: [
+    "GET /sites/:handle/sync/github",
+    "GET /sites/:handle/sync/github/authenticate",
+    "GET /clients/github/authenticate",
+    "POST /clients/github/webhook",
+  ],
+};
+
+let ROUTES = [];
 
 describe("route access", function () {
   global.test.site({ login: true });
   global.test.timeout(10 * 60 * 1000);
+
+  let unmount;
+
+  beforeAll(function () {
+    unmount = mountClients(Object.keys(CLIENT_ROUTES));
+    ROUTES = dedupe(listRoutes(site));
+  });
+
+  afterAll(function () {
+    unmount();
+  });
 
   // The other customer, whose site the requests try to reach
   beforeEach(async function () {
@@ -94,6 +150,7 @@ describe("route access", function () {
     await util(createBlog, this.other);
     this.marker = "Marker " + randomString(20);
     await Blog.set(this.other.blog.id, { title: this.marker });
+    this.other.blog = await Blog.get({ id: this.other.blog.id });
   });
 
   afterEach(async function () {
@@ -113,6 +170,13 @@ describe("route access", function () {
     expect(
       has("GET", "/sites/:handle/template/:templateSlug/source-code")
     ).toBe(true);
+
+    for (const name in CLIENT_ROUTES) {
+      for (const route of CLIENT_ROUTES[name]) {
+        const [method, path] = route.split(" ");
+        expect(has(method, path)).withContext(name).toBe(true);
+      }
+    }
   });
 
   it("refuses signed-in routes to a visitor who is signed out", async function () {
@@ -144,10 +208,10 @@ describe("route access", function () {
       ),
       jar,
       handle: this.other.blog.handle,
-      watch: [this.other.blog.id, this.other.user.uid],
+      watch: watchOf(this.other),
       token,
-      // A POST signed out ends at the dashboard's error page (400), not the
-      // log-in page, which still refuses it
+      // Sent to log in, or turned away. A POST signed out ends at the
+      // dashboard's error page (400), not the log-in page (see TODO).
       refused: (res) =>
         [400, 401, 403, 404].includes(res.status) ||
         (isRedirect(res) && toLogIn(res)),
@@ -168,7 +232,7 @@ describe("route access", function () {
       cases,
       jar: this.cookies,
       handle: this.other.blog.handle,
-      watch: [this.other.blog.id, this.other.user.uid],
+      watch: watchOf(this.other),
       token: this.cookies["__Host-csrf"],
       refused: refusedSignedIn,
     });
@@ -185,7 +249,7 @@ describe("route access", function () {
         cases,
         jar,
         handle: this.other.blog.handle,
-        watch: [this.other.blog.id, this.other.user.uid],
+        watch: watchOf(this.other),
         token: jar["__Host-csrf"],
         refused: refusedSignedIn,
       });
@@ -218,10 +282,14 @@ describe("route access", function () {
       jar: this.cookies,
       // The customer's own site, so a request would act if it got through
       handle: this.blog.handle,
-      watch: [this.blog.id, this.user.uid],
-      // 403 from the token check, or 404 where nothing answers the method
-      // (the read-only gate in front of /clients)
-      refused: (res) => res.status === 403 || res.status === 404,
+      watch: watchOf(this),
+      // 403 from the token check. Under /sites the check comes before any
+      // route, so anything else got past it. The clients' routes under
+      // /clients don't take the token, and a 404 there means nothing
+      // answers the method.
+      refused: (res, path) =>
+        res.status === 403 ||
+        (res.status === 404 && /^\/clients(\/|$)/.test(path)),
     };
 
     // No token, then a token which doesn't match the cookie
@@ -241,7 +309,7 @@ describe("route access", function () {
 });
 
 // Requests each case in turn and expects it refused, with nothing changed
-// in Redis for the ids in watch. Returns how many cases it checked.
+// that watch covers. Returns how many cases it checked.
 async function check({
   name,
   label,
@@ -254,7 +322,7 @@ async function check({
 }) {
   const failures = [];
   const skipped = PENDING.filter((p) => p.check === name);
-  let before = await fingerprint(watch);
+  let before = await settle(watch);
   let count = 0;
 
   for (const { route, method } of cases) {
@@ -286,7 +354,10 @@ async function check({
     );
     before = after;
 
-    if (!refused(res) || (this.marker && body.includes(this.marker))) {
+    if (
+      !refused(res, path, method) ||
+      (this.marker && body.includes(this.marker))
+    ) {
       failures.push(
         `${method} ${route.path}: ${res.status} ${res.headers.get("location") || ""}`
       );
@@ -306,13 +377,17 @@ async function check({
   return count;
 }
 
-// Refused for a signed-in customer: not found or forbidden, or sent back
-// to a page of the dashboard with an error. A redirect to the log-in page
-// means the customer was signed out, so the check proves nothing.
-function refusedSignedIn(res) {
-  if ([400, 401, 403, 404].includes(res.status)) return true;
-  if (res.status >= 500) return true;
-  return isRedirect(res) && !toLogIn(res);
+// Refused for a signed-in customer, as load-blog refuses a site the account
+// doesn't own: a 404 page, or for a POST the redirect back to the same
+// address with the error (dashboard/util/message.js). Anything else, a
+// redirect to log in included, means the request wasn't refused that way.
+function refusedSignedIn(res, path, method) {
+  if (res.status === 404) return true;
+  return (
+    method === "POST" &&
+    res.status === 302 &&
+    res.headers.get("location") === path
+  );
 }
 
 function isRedirect(res) {
@@ -340,9 +415,7 @@ function allowed(list, route, method) {
   return list.some(
     (entry) =>
       entry.path.test(route.path) &&
-      (!entry.methods ||
-        entry.methods.includes(method) ||
-        entry.methods.includes(route.method))
+      (!entry.methods || entry.methods.includes(method))
   );
 }
 
@@ -367,9 +440,35 @@ function dedupe(routes) {
   });
 }
 
-// Every Redis key naming one of the ids, with its serialized value
-async function fingerprint(ids) {
+// What a request aimed at an account and its site must leave alone
+function watchOf({ user, blog }) {
+  const keys = [`handle:${blog.handle}`, `email:${user.email}`];
+  if (blog.domain) keys.push(`domain:${blog.domain}`);
+  return { ids: [blog.id, user.uid], keys, folder: blog.id };
+}
+
+// Waits for the background work of setting up the accounts and sites to
+// finish: until two readings a moment apart agree
+async function settle(watch) {
+  let before = await fingerprint(watch);
+  for (let i = 0; i < 20; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const after = await fingerprint(watch);
+    if (JSON.stringify(after) === JSON.stringify(before)) return after;
+    before = after;
+  }
+  return before;
+}
+
+// Every Redis key naming one of the ids, and the keys listed, with their
+// serialized values, and every entry of the site's folder with its size and
+// time
+async function fingerprint({ ids, keys, folder: blogID }) {
   const values = {};
+  for (const key of keys) {
+    values[key] = String(await client.sendCommand(["DUMP", key]));
+  }
+  await listFolder(blogID, "/", values);
   for (const id of ids) {
     for await (const keys of client.scanIterator({
       MATCH: `*${id}*`,
@@ -381,6 +480,65 @@ async function fingerprint(ids) {
     }
   }
   return values;
+}
+
+async function listFolder(blogID, dir, values) {
+  let entries;
+  try {
+    entries = await folder.listAll(blogID, dir);
+  } catch (err) {
+    values["folder:" + dir] = "missing";
+    return;
+  }
+  for (const entry of entries) {
+    const path = (dir === "/" ? "" : dir) + "/" + entry.name;
+    values["folder:" + path] = `${entry.isDirectory ? "d" : "f"} ${
+      entry.size
+    } ${entry.modified}`;
+    if (entry.isDirectory) await listFolder(blogID, path, values);
+  }
+}
+
+// Mounts the clients the app didn't, where it would, and returns a function
+// which takes them away again
+function mountClients(names) {
+  const mounted = [];
+
+  for (const name of names) {
+    if (clients[name]) continue;
+
+    const client = require("../../clients/" + name);
+    client.name = name;
+    clients[name] = client;
+
+    if (client.site_routes) {
+      clientSiteRoutes.use("/" + name, client.site_routes);
+      mounted.push([clientSiteRoutes.stack, clientSiteRoutes.stack.at(-1)]);
+    }
+
+    if (client.dashboard_routes) {
+      // Before the last layer, which sends any other client's address to
+      // the Sync page
+      const stack = clientDashboardRoutes.stack;
+      clientDashboardRoutes.use("/" + name, client.dashboard_routes);
+      const layer = stack.pop();
+      stack.splice(stack.length - 1, 0, layer);
+      mounted.push([stack, layer]);
+    }
+
+    mounted.push(name);
+  }
+
+  return function unmount() {
+    for (const item of mounted) {
+      if (typeof item === "string") {
+        delete clients[item];
+      } else {
+        const [stack, layer] = item;
+        stack.splice(stack.indexOf(layer), 1);
+      }
+    }
+  };
 }
 
 async function request(origin, jar, path, { method = "GET", form } = {}) {
@@ -415,12 +573,13 @@ async function request(origin, jar, path, { method = "GET", form } = {}) {
 
 async function signIn(origin, jar, user) {
   const page = await request(origin, jar, "/sites/log-in");
-  const match = (await page.text()).match(/name="_csrf" value="([^"]+)"/);
-  if (!match) throw new Error("No CSRF token on the log-in page");
+  await page.text();
+  const token = jar["__Host-csrf"];
+  if (!token) throw new Error("No CSRF cookie from the log-in page");
 
   const res = await request(origin, jar, "/sites/log-in", {
     method: "POST",
-    form: { email: user.email, password: user.fakePassword, _csrf: match[1] },
+    form: { email: user.email, password: user.fakePassword, _csrf: token },
   });
   await res.text();
   if (res.status !== 302 || !jar["connect.sid"])
