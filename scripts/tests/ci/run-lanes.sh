@@ -46,6 +46,13 @@ lane_tree() {
   if [ -e "$ROOT/$1/use-checkout" ]; then echo "$WORKSPACE"; else echo "$ROOT/$1/tree"; fi
 }
 
+# A running container's IP on its lane network, or its name if it has none
+container_address() {
+  local ip
+  ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$1" 2> /dev/null)
+  echo "${ip:-$1}"
+}
+
 start_lane() {
   local lane=$1 dir="$ROOT/$1" tree
   tree=$(lane_tree "$lane")
@@ -64,10 +71,20 @@ start_lane() {
   fi
   docker network create "lane-$lane" > /dev/null
   docker run -d --name "lane-$lane-redis" --network "lane-$lane" "$REDIS_IMAGE" > /dev/null
-  # The runner creates the bucket and waits for MinIO (scripts/tests/util/bucket.js)
+  # The runner creates the bucket and waits for MinIO (scripts/tests/util/bucket.js).
+  # A fixed console port: left to choose one, MinIO now and then picks a port
+  # already in use inside its own container and exits at once ("Unable to
+  # initialize console server: Specified port is already in use").
   docker run -d --name "lane-$lane-minio" --network "lane-$lane" --user root \
     -e MINIO_ROOT_USER=blot-test -e MINIO_ROOT_PASSWORD=blot-test-secret \
-    "$MINIO_IMAGE" server /data --address :9000 > /dev/null
+    "$MINIO_IMAGE" server /data --address :9000 --console-address :9001 > /dev/null
+  # The test processes reach Redis and MinIO by IP, not by name: every new
+  # connection to a name is a lookup through Docker's embedded DNS, and the S3
+  # client counts the lookup in its 5 s connection timeout, so a lookup that
+  # stalls costs a spec 5 s and a retry. Falls back to the name if a container
+  # has no IP (it exited), so the failure still names it.
+  container_address "lane-$lane-redis" > "$dir/redis-host"
+  container_address "lane-$lane-minio" > "$dir/minio-host"
   for i in $(seq 1 30); do
     docker exec "lane-$lane-redis" redis-cli ping > /dev/null 2>&1 && return 0
     sleep 1
@@ -90,9 +107,9 @@ run_process() {
   start=$(date +%s)
   timeout "$PROCESS_TIMEOUT" docker run --rm --name "$name" \
     --network "lane-$lane" \
-    -e BLOT_REDIS_HOST="lane-$lane-redis" \
+    -e BLOT_REDIS_HOST="$(cat "$dir/redis-host")" \
     -e BLOT_STORAGE_BUCKET=blot-test-storage \
-    -e BLOT_STORAGE_ENDPOINT="http://lane-$lane-minio:9000" \
+    -e BLOT_STORAGE_ENDPOINT="http://$(cat "$dir/minio-host"):9000" \
     -e BLOT_STORAGE_REGION=us-east-1 \
     -e BLOT_AWS_KEY=blot-test \
     -e BLOT_AWS_SECRET=blot-test-secret \
@@ -209,8 +226,8 @@ for lane in $(seq 0 $((LANE_COUNT - 1))); do
       echo "──────── $label failed (exit $status), lane $((lane + 1)) ────────"
       echo "Spec files:"; sed 's/^/  /' "$dir/meta/$n.files"
       cat "$dir/logs/$n.log"
-      # Now and then a lane's MinIO never answers (scripts/tests/util/bucket.js),
-      # for reasons not yet known: show what became of it
+      # If a lane's MinIO never answers (scripts/tests/util/bucket.js), show
+      # what became of it. Once it had exited at start over its console port.
       if grep -q "The simulated S3 at" "$dir/logs/$n.log"; then
         echo "MinIO for lane $((lane + 1)):"
         docker inspect "lane-$lane-minio" --format \
