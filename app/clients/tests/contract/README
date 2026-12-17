@@ -147,3 +147,51 @@ Dropbox
               path's entry, so the posts inside stay published until the
               hourly walk (see TODO, "Unpublish the posts in a folder removed
               from Dropbox")
+
+
+iCloud
+
+  stubs       the config the client reads the macserver's address and secret
+              from, in each module that reads it, so they point at the fake;
+              and, in routes/site/status.js, initialTransfer, validateBlog and
+              syncReport, wrapped (not changed) to note when the work they
+              start after answering the macserver is done. The modules
+              between those and the routes are loaded fresh with the stubs in
+              place. Everything else is the real code.
+  remote      FakeMacserver (icloud/fake.js), the macserver's two parts: the
+              requests its watcher sends Blot, and the routes Blot calls on
+              it. The folder ignores case, as the Mac's disk does. It serves
+              /macserver on an in-process HTTP server, beside the client's
+              site routes (/clients/icloud) and dashboard routes; the server
+              is closed once the spec file is done. writeOutside writes to
+              another blog's folder on the Mac, which the macserver sends
+              with that blog's ID
+  connect     routes/dashboard.js (/set-up-folder) asks the fake to /setup;
+              it answers at once and reports the link accepted through
+              /status, which runs sync/initialTransfer.js (copy to iCloud,
+              walk iCloud into Blot, /watch)
+  notify      one batch of requests, as the watcher sends them: each path
+              touched since the last batch, looked at as it is now. A path
+              gone, or there only in another case, is one /delete, even for a
+              folder; a folder is a /mkdir and a walk that uploads its files;
+              a file is an /upload unless it is unchanged since its last
+              push. A move is the /delete of the old path and the new one's
+              /mkdir and uploads. A change that fails asks for a resync
+              (/status) at the end of the batch. The fake sends system files
+              too (the real watcher drops them first), and keeps sending
+              after /disconnect, so the routes' own checks are what keep them
+              out
+  fail, hold  the macserver's download of the file from iCloud before it
+              pushes it (failed: never pushed, and a resync is requested),
+              and Blot's /download of it in a walk (a 500)
+  retry       the resync walk found the download still failing, so the file
+              comes back through the hourly validation walk,
+              sync/validateBlog.js
+  ignored     none: the macserver's marker file is in blog_<id>, above the
+              blog's folder
+  pending     pages and cursor-reset: the macserver sends each change as a
+              request of its own, with no pages and no cursor. overlap: a
+              request waits for the folder lock (routes/lock.js, up to 23 s
+              for an upload), then gets a 423, which the macserver retries
+              before asking for a resync; nothing hands the change to the
+              sync holding the lock
