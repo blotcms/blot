@@ -111,15 +111,11 @@ function sortKeys(blogID, dir) {
 }
 
 // Queues adding children ({ name, type }) to each of a directory's sorted
-// sets that holds them, a page per ZADD. children is either one list for
-// every order, or a Map from order name to its own list (setMany's, when
-// some of a directory's sets are built whole and others only gain a child).
-// An order with a sentinel gets it too, so its set exists once written to:
-// callers only write to a set which already exists or is built whole here.
+// sets that holds them, a page per ZADD. An order with a sentinel gets it
+// too, so its set exists once the directory has a child.
 function addSorted(multi, blogID, dir, children) {
   for (const order of SORTS) {
-    const list = children instanceof Map ? children.get(order.name) : children;
-    const members = list.filter(order.holds).map(function (entry) {
+    const members = children.filter(order.holds).map(function (entry) {
       return { score: 0, value: order.member(entry.name) };
     });
 
@@ -357,76 +353,68 @@ function arrange(dirs, files, folders) {
 // their own: the file at a given offset is at rank offset + j in the all
 // set, where j is the number of subfolders before it, which a binary search
 // over the dirs set finds, a ZRANK per step. The page is then read from the
-// all set from that rank, leaving out the subfolders it meets. A directory
-// without both sets (the dirs backfill hasn't reached it) is read whole
-// from its hash, as range's fallback is, so either way the order and the
-// totals are exact.
+// all set from that rank, leaving out the subfolders it meets. An empty
+// directory has neither set and pages as empty. If the two sets disagree
+// part way (a write between reads), the directory is read whole from its
+// hash instead, so the order and the totals are still exact.
 async function rangeGrouped(blogID, dir, offset, limit, descending, folders) {
   const allKey = key.sort(blogID, ALL, dir);
   const dirsKey = key.sort(blogID, DIRS, dir);
 
-  const [record, hasAll, hasDirs, total, dirTotal] = await Promise.all([
+  const [record, total, dirTotal] = await Promise.all([
     get(blogID, dir),
-    client.exists(allKey),
-    client.exists(dirsKey),
     client.zLexCount(allKey, VISIBLE[0], VISIBLE[1]),
     client.zLexCount(dirsKey, VISIBLE[0], VISIBLE[1]),
   ]);
 
   if (!record || record.type !== "dir") return null;
 
-  let names = null;
-  let grandTotal = 0;
+  const fileTotal = total - dirTotal;
+  const parts = arrange(
+    [{ kind: "dirs", count: dirTotal }],
+    [{ kind: "files", count: fileTotal }],
+    folders
+  );
+  const grandTotal = parts.reduce(function (sum, part) {
+    return sum + part.count;
+  }, 0);
 
-  if (hasAll && hasDirs) {
-    const fileTotal = total - dirTotal;
-    const parts = arrange(
-      [{ kind: "dirs", count: dirTotal }],
-      [{ kind: "files", count: fileTotal }],
-      folders
-    );
+  let names = [];
+  let start = offset;
+  let want = limit;
 
-    names = [];
-    grandTotal = parts.reduce(function (sum, part) {
-      return sum + part.count;
-    }, 0);
-
-    let start = offset;
-    let want = limit;
-
-    for (const part of parts) {
-      if (want <= 0) break;
-      if (start >= part.count) {
-        start -= part.count;
-        continue;
-      }
-
-      const count = Math.min(want, part.count - start);
-      const got =
-        part.kind === "dirs"
-          ? await dirNames(dirsKey, part.count, start, count, descending)
-          : await fileNames(
-              allKey,
-              dirsKey,
-              total,
-              dirTotal,
-              part.count,
-              start,
-              count,
-              descending
-            );
-
-      // The sets disagree with each other (a write mid-read, or a set the
-      // backfill hasn't repaired): read the directory whole instead
-      if (got === null) {
-        names = null;
-        break;
-      }
-
-      names.push(...got);
-      want -= got.length;
-      start = 0;
+  for (const part of parts) {
+    if (want <= 0) break;
+    if (start >= part.count) {
+      start -= part.count;
+      continue;
     }
+
+    const count = Math.min(want, part.count - start);
+    const got =
+      part.kind === "dirs"
+        ? await dirNames(dirsKey, part.count, start, count, descending)
+        : await fileNames(
+            allKey,
+            dirsKey,
+            total,
+            dirTotal,
+            part.count,
+            start,
+            count,
+            descending
+          );
+
+    // The sets disagree with each other (a write mid-read): read the
+    // directory whole instead
+    if (got === null) {
+      names = null;
+      break;
+    }
+
+    names.push(...got);
+    want -= got.length;
+    start = 0;
   }
 
   if (names === null) {
@@ -707,12 +695,10 @@ async function setMany(blogID, items) {
     })
   );
 
-  // The sorted sets which gain a child. A directory which already had a hash
-  // but has no set for an order yet gets that set built from its hash in the
-  // same exec, so a set, once there, is complete; adding just the new child
-  // would leave it partial. Each order is checked on its own, since an order
-  // added later (dirs) is missing from directories whose other sets exist
-  // until the backfill reaches them.
+  // The sorted sets which gain a child. Every directory with children has
+  // every order's set, written with its hash in the same exec, so a new
+  // child is just added to each (addSorted). A directory with no children
+  // has no hash and no set, so its first child starts them both.
   const sorted = new Map();
 
   for (const [path, record] of writes) {
@@ -725,49 +711,9 @@ async function setMany(blogID, items) {
     sorted.get(parent).push({ name: nameOf(path), type: record.type });
   }
 
-  // A directory new in this call has no hash to build from
-  const older = [...sorted.keys()].filter(function (dir) {
-    return dir === "/" || !!existing.get(dir);
-  });
-
-  // Per directory, each order's children: the new ones, plus the whole hash
-  // for an order whose set is missing
-  const perOrder = new Map();
-
-  for (const [dir, children] of sorted) {
-    const lists = new Map();
-    for (const order of SORTS) lists.set(order.name, children.slice());
-    perOrder.set(dir, lists);
-  }
-
-  await Promise.all(
-    older.map(async function (dir) {
-      const keys = sortKeys(blogID, dir);
-      const present = await Promise.all(
-        keys.map(function (sortKey) {
-          return client.exists(sortKey);
-        })
-      );
-      const missing = SORTS.filter(function (order, i) {
-        return !present[i];
-      });
-
-      if (!missing.length) return;
-
-      const whole = await scan(blogID, dir);
-
-      // One at a time: spreading a large directory into push's arguments
-      // overflows the stack
-      for (const order of missing) {
-        const list = perOrder.get(dir).get(order.name);
-        for (const child of whole) list.push(child);
-      }
-    })
-  );
-
   const multi = client.multi();
 
-  for (const [dir, lists] of perOrder) addSorted(multi, blogID, dir, lists);
+  for (const [dir, children] of sorted) addSorted(multi, blogID, dir, children);
   let bytes = 0;
   let files = 0;
 

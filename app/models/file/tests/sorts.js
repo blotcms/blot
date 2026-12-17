@@ -263,20 +263,6 @@ describe("models/file sorted sets", function () {
       expect(err && err.message).toContain("NUL");
     });
 
-    it("builds a directory's set whole on its first new child", async function () {
-      await File.setMany(this.blog.id, [
-        Object.assign({ path: "/d/b" }, file()),
-        Object.assign({ path: "/d/a" }, file()),
-      ]);
-
-      // As a directory last changed before the sets existed
-      await client.del(key.sort(this.blog.id, "all", "/d"));
-
-      await File.set(this.blog.id, "/d/c", file());
-
-      expect(await stored(this.blog.id, "/d")).toEqual(["a", "b", "c"]);
-    });
-
     it("keeps every child when two writes create a directory at once", async function () {
       // Writers outside the sync lock, as specs and some callers are, can
       // both find the directory new; neither may clear what the other adds
@@ -474,30 +460,6 @@ describe("models/file sorted sets", function () {
       });
     });
 
-    it("is built whole for a directory whose other sets already exist", async function () {
-      await File.setMany(this.blog.id, [
-        Object.assign({ path: "/d/a" }, dir()),
-        Object.assign({ path: "/d/b" }, dir()),
-        Object.assign({ path: "/d/c.txt" }, file()),
-      ]);
-
-      // As a directory last changed before the dirs order existed
-      await client.del(key.sort(this.blog.id, "dirs", "/d"));
-
-      await File.set(this.blog.id, "/d/z.txt", file());
-
-      expect(await storedDirs(this.blog.id, "/d")).toEqual({
-        names: ["a", "b"],
-        sentinel: true,
-      });
-      expect(await stored(this.blog.id, "/d")).toEqual([
-        "a",
-        "b",
-        "c.txt",
-        "z.txt",
-      ]);
-    });
-
     it("is checked and rebuilt by checkSorts", async function () {
       await File.setMany(this.blog.id, [
         Object.assign({ path: "/d/a" }, dir()),
@@ -601,7 +563,7 @@ describe("models/file sorted sets", function () {
       }
     });
 
-    it("pages exactly as a directory without the dirs set does", async function () {
+    it("pages exactly as when the sets disagree mid-read", async function () {
       const blogID = this.blog.id;
       const modes = ["first", "last", "hidden", "only"];
       const orders = ["asc", "desc"];
@@ -632,10 +594,15 @@ describe("models/file sorted sets", function () {
 
       const withSets = await every();
 
-      // The fallback reads the hash whole
-      await client.del(key.sort(blogID, "dirs", "/d"));
+      // A write between reads makes the binary search miss a subfolder in
+      // the all set, so the page is read whole from the hash instead
+      spyOn(client, "zRank").and.returnValue(Promise.resolve(null));
+      spyOn(client, "hScan").and.callThrough();
 
       expect(await every()).toEqual(withSets);
+      expect(client.hScan).toHaveBeenCalled();
+
+      client.zRank.and.callThrough();
 
       // And the descending order is the ascending one reversed
       const asc = await File.range(blogID, "/d", {

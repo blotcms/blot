@@ -423,7 +423,7 @@ describe("models/file", function () {
     });
 
     describe("a directory without a sorted set", function () {
-      // As a directory last changed before they existed is stored
+      // As code from before the sets, run after a rollback, leaves it
       async function forget(blogID, dir) {
         await client.del(File.key.sort(blogID, "all", dir));
       }
@@ -453,32 +453,6 @@ describe("models/file", function () {
         await forget(this.blog.id, "/old");
         await forget(this.blog.id, "/old/sub");
         await forget(this.blog.id, "/");
-      });
-
-      it("gets complete sets from its first new name, and keeps them through removes", async function () {
-        await File.set(this.blog.id, "/old/0600x", file(1));
-        await File.remove(this.blog.id, "/old/0000");
-        await File.remove(this.blog.id, "/old/sub");
-
-        const expected = natural(
-          this.expected
-            .filter((name) => name !== "0000" && name !== "sub")
-            .concat("0600x")
-        );
-
-        expect(
-          await client.zCard(File.key.sort(this.blog.id, "all", "/old"))
-        ).toEqual(expected.length);
-        expect(await pages(this.blog.id, "/old", 101)).toEqual(expected);
-      });
-
-      it("changing an existing name, or removing one, builds nothing", async function () {
-        await File.set(this.blog.id, "/old/0001", file(2));
-        await File.remove(this.blog.id, "/old/0002");
-
-        expect(
-          await client.exists(File.key.sort(this.blog.id, "all", "/old"))
-        ).toEqual(0);
       });
 
       it("is given one by checkSorts, after which listings don't read the hash", async function () {
