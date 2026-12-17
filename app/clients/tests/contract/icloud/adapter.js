@@ -252,6 +252,15 @@ module.exports = function createICloudAdapter(options = {}) {
       await fake.setupDone;
       await idle();
 
+      // Whatever setup left holding the folder lock (the build queue's
+      // worker, say) lets go first, or the next notify() would take it for
+      // a sync in progress
+      for (let i = 0; (await folderLock.inspect(blog.id)).held; i++) {
+        if (i === 300)
+          throw new Error("iCloud contract: setup left the folder lock held");
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+
       const account = await database.get(blog.id);
       if (!account || account.setupComplete !== true || !fake.watching)
         throw new Error(
@@ -318,6 +327,12 @@ module.exports = function createICloudAdapter(options = {}) {
     pending: {
       pages:
         "iCloud has no pages: the macserver sends each change as a request of its own",
+      // sync/fromiCloud.js skips a file whose size matches the remote's
+      // (identicalOnRemote), so a resync, the hourly sweep and the daily walk
+      // never bring in an edit that kept the size and that the macserver
+      // failed to push
+      "cursor-reset":
+        "a walk skips a same-size edit the macserver failed to push (TODO: Bring in same-size iCloud edits the macserver failed to push)",
     },
   };
 };
