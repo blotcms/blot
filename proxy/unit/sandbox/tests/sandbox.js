@@ -136,6 +136,10 @@ describe("sandbox broker and jail", function () {
     // as long as the build waits for a thumbnail (app/build/thumbnail/create.js)
     assert.strictEqual(jail.JOBS.thumbnail.timeSeconds, 20);
     for (const name of ["thumbnail", "resize", "to-png"]) {
+      // one whole-image decode at a time: two large ones don't fit the
+      // unit's sandbox subtree
+      assert.strictEqual(jail.JOBS[name].group, "heavy-image");
+      assert.strictEqual(jail.JOBS[name].maxRunning, 1);
       if (name !== "thumbnail")
         assert.strictEqual(jail.JOBS[name].timeSeconds, 60);
       assert.strictEqual(jail.JOBS[name].maxOutputBytes, 64 * 1024 * 1024);

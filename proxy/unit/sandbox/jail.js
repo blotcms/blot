@@ -43,11 +43,13 @@ const node = (name) => [
 ];
 
 // The sharp jobs that decode a whole image (thumbnail, resize, to-png) share one
-// limit: two of them at once per unit, however they mix. One takes up to about
-// 4 bytes a pixel of a 100 MP image (app/sandbox/jobs/encode.js), so more would
-// not fit the unit's sandbox subtree. Jobs wait their turn in the broker's
+// limit: one of them at a time per unit, however they mix. One takes up to about
+// 4 bytes a pixel of a 100 MP image (app/sandbox/jobs/encode.js), about 400 MB,
+// so two large ones don't fit the unit's 512 MiB sandbox subtree. Neither is
+// killed there: the kernel reclaims the jails' cached files until both reach
+// their time limit (blue, 17 Dec 2026). Jobs wait their turn in the broker's
 // queue, which answers busy after 32 and drops what has waited 60s.
-const HEAVY_IMAGE = { group: "heavy-image", maxRunning: 2 };
+const HEAVY_IMAGE = { group: "heavy-image", maxRunning: 1 };
 
 // A job is a name from this table, never a path or a command from the client
 const JOBS = {
