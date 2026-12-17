@@ -9,6 +9,8 @@ an in-memory fake of the remote. No network, no real accounts.
   dropbox/         the Dropbox adapter and its fake remote (FakeDropbox)
   onedrive.js      the spec for the OneDrive client
   onedrive/        the OneDrive adapter and its fake remote (FakeGraph)
+  git.js           the spec for the Git client
+  git/             the Git adapter, which pushes from a real local clone
 
 The behaviours (ids as in index.js):
 
