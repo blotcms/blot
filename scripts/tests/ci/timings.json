@@ -414,6 +414,7 @@
   "app/clients/onedrive/tests/validName.js": 0.0,
   "app/clients/onedrive/tests/webhook.js": 0.0,
   "app/clients/onedrive/tests/write-order.js": 0.6,
+  "app/clients/tests/contract/dropbox.js": 20.0,
   "app/clients/tests/folder.js": 0.8,
   "app/clients/tests/health.js": 0.0,
   "app/clients/tests/webhooks.js": 0.8,
@@ -428,7 +429,7 @@
   "app/clients/util/tests/resyncProgress.js": 0.7,
   "app/clients/util/tests/setClient.js": 0.0,
   "app/clients/util/tests/syncReport.js": 0.0,
-  "app/clients|app/clients/git": 74,
+  "app/clients|app/clients/git": 94,
   "app/dashboard": 212,
   "app/dashboard/account/tests/cancel.js": 0.0,
   "app/dashboard/account/tests/cardPayment.js": 0.0,
@@ -899,5 +900,5 @@
   "scripts/storage/tests/redis-vestiges.js": 2.9,
   "scripts/storage/tests/replaced-avatars.js": 0.4,
   "scripts/stripe/tests/backfill-subscriptions.js": 0.4,
-  "scripts/template/tests/backfill-url-patterns.js": 0.3
+  "scripts/template/tests/delete-url-keys.js": 0.1
 }

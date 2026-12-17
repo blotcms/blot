@@ -216,4 +216,15 @@ describe("google drive fetchDoc", function () {
     expect(await h.fetch()).toBeNull();
     expect(h.files.size).toBe(0);
   });
+
+  it("leaves a Doc with an image that has no contentUri to the zip export", async function () {
+    const h = harness();
+    h.doc = doc("Hello");
+    delete h.doc.tabs[0].documentTab.inlineObjects["kix.1"]
+      .inlineObjectProperties.embeddedObject.imageProperties.contentUri;
+
+    expect(await h.fetch()).toBeNull();
+    expect(h.files.size).toBe(0);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
 });

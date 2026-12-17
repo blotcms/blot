@@ -129,25 +129,7 @@ module.exports = async function setView(templateID, updates, options = {}) {
     } else {
       throw new Error("The provided `url` must be a string or an array");
     }
-
-    // Only update Redis if url is still defined (not deleted due to empty array)
-    if (updates.url !== undefined) {
-      enqueueRedisWrite(() =>
-        client.set(key.url(templateID, updates.url), name)
-      );
-
-      if (updates.url !== view.url) {
-        enqueueRedisWrite(() => client.del(key.url(templateID, view.url)));
-      }
-    } else {
-      // If url was deleted (empty array), remove the old URL mapping
-      if (view.url) {
-        enqueueRedisWrite(() => client.del(key.url(templateID, view.url)));
-      }
-    }
   }
-
-  await redisWriteChain;
 
   // SHORT-CIRCUIT: Check if content and other critical fields are unchanged
   // This avoids expensive operations (parsing, dependency detection, Redis writes, CDN updates)

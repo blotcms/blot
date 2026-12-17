@@ -529,7 +529,7 @@ before implementing). Key facts:
 - A template is owned by a `blogID` or by the literal string `"SITE"`.
 - Template ID = `<owner>:<slug>`, e.g. `SITE:blog`, `blog_abc…:mytheme`.
 - All state lives in **Redis** (`template:{id}:info`, `template:{id}:view:{name}`,
-  `template:{id}:all_views`, `template:{id}:url_patterns`, `template:{id}:url:{url}`).
+  `template:{id}:all_views`, `template:{id}:url_patterns`).
 - Metadata fields: `id name slug owner cloneFrom shareID errors previewPath
   description localEditing thumb locals cdn`.
 - View fields: `name content partials locals retrieve url urlPatterns`.

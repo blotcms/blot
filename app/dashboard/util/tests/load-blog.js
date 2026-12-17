@@ -59,7 +59,7 @@ describe("loading a site for the dashboard", function () {
     expect(req.blog).toBeUndefined();
   });
 
-  it("gives another account without sites nothing to work with", async function () {
+  it("refuses another account without sites", async function () {
     const user = await User.create(
       "load-blog-empty-" + Date.now() + "@example.com",
       await User.hashPassword("another-password"),
@@ -68,10 +68,17 @@ describe("loading a site for the dashboard", function () {
     );
 
     try {
-      const { req, res } = await load(user.uid, this.blog.handle);
+      const { req, res, error } = await load(user.uid, this.blog.handle);
 
+      expect(error && error.message).toBe("No blog");
       expect(req.blog).toBeUndefined();
       expect(res.locals.blog).toBeUndefined();
+
+      // A page that names no site still loads, as before
+      const page = await load(user.uid, undefined);
+
+      expect(page.error).toBeUndefined();
+      expect(page.req.blog).toBeUndefined();
     } finally {
       await User.remove(user.uid);
     }

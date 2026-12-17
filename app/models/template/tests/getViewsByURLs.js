@@ -1,9 +1,6 @@
 describe("template", function () {
   const getViewsByURLs = require("..").getViewsByURLs;
 
-  const client = require("../../client");
-  const key = require("../key");
-
   require("./setup")({ createTemplate: true });
 
   beforeEach(function () {
@@ -48,19 +45,14 @@ describe("template", function () {
     await this.setView({ name: "entry.html", url: ["/:slug"] });
     await this.setView({ name: "style.css", url: ["/style.css"] });
     await this.setView({ name: "catchall.html", url: ["/{*path}"] });
-    await client.set(key.url(this.template.id, "/old"), "old.html");
-    // The view has patterns, so its exact-URL key is ignored
-    await client.set(key.url(this.template.id, "/other"), "style.css");
 
-    const urls = ["/style.css", "/hello", "/a/b", "/old", "/other", "/"];
+    const urls = ["/style.css", "/hello", "/a/b", "/"];
     const viewNames = await this.getViewsByURLs(urls);
 
     expect(viewNames).toEqual([
       "style.css",
       "entry.html",
       "catchall.html",
-      "old.html",
-      "entry.html",
       "catchall.html",
     ]);
 

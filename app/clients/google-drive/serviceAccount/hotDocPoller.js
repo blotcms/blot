@@ -706,8 +706,8 @@ class HotDocPoller {
     await this.saveItem(item.id, { lastChanged: String(detectedAt) });
     await this.touch(item.id, item.serviceAccountId, detectedAt);
 
-    // For the live line: an open Doc's modifiedTime lags its edits, so for
-    // a Doc the gaps between seen_ms, download_ms and lag_ms are what matter
+    // For the live line: an open Doc's modifiedTime lags its edits, so the
+    // lag is measured from this (dirty.force records it)
     item.detectedAt = detectedAt;
     item.revision = revision;
     const outcome = await this.applyChange(item);
@@ -776,7 +776,7 @@ class HotDocPoller {
       return "full-sync";
     }
 
-    await database.dirty.force(item.blogID, item.fileId);
+    await database.dirty.force(item.blogID, item.fileId, item.detectedAt);
     await database.dirty.add(item.blogID, [dirId], "hotdoc");
 
     // establishSyncLock's own retries take over 5s when the lock is visibly
