@@ -69,6 +69,36 @@ describe("typeset plugin", function () {
     expect(/&mdash;|—/.test(entry.html)).toEqual(true);
   });
 
+  describe("hanging punctuation", function () {
+    const plugin = require("../../plugins/typeset");
+
+    function run(html, punctuation) {
+      return plugin.prerender(html, {
+        punctuation,
+        smallCaps: false,
+        hangingPunctuation: true,
+      });
+    }
+
+    it("hangs curly quotes", async function () {
+      expect(await run("<p>He said “hello”.</p>", false)).toContain(
+        '<span class="pull-double">“</span>'
+      );
+    });
+
+    it("leaves straight quotes alone when punctuation is off", async function () {
+      const html = await run("<p>He said \"hello\" and 'bye'.</p>", false);
+
+      expect(html).not.toContain("pull-");
+    });
+
+    it("hangs the curly quotes punctuation makes", async function () {
+      expect(await run('<p>He said "hello".</p>', true)).toContain(
+        '<span class="pull-double">“</span>'
+      );
+    });
+  });
+
   describe("quotes", function () {
     const plugin = require("../../plugins/typeset");
 
@@ -142,6 +172,9 @@ describe("typeset plugin", function () {
     [true, false].forEach((punctuation) =>
       [true, false].forEach((smallCaps) =>
         [true, false].forEach((hangingPunctuation) => {
+          // Straight quotes don't hang here, unlike in typeset: that case is
+          // covered by "hanging punctuation" below
+          if (!punctuation && hangingPunctuation) return;
           const disable = ["ligatures", "hyphenate"];
           if (!punctuation) disable.push("spaces", "quotes", "punctuation");
           if (!smallCaps) disable.push("smallCaps");

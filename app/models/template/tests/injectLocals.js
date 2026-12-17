@@ -107,4 +107,23 @@ describe("injectLocals", function () {
     expect(locals.text_font.styles).toContain(".pull-double");
     expect(locals.title_font.styles).not.toContain(".pull-double");
   });
+
+  it("keeps the small caps rule only on the body font", function () {
+    const font = {
+      id: "small-caps-spec-font",
+      styles:
+        "@font-face {font-family: X}\n.small-caps {font-family: Xsmall-caps;text-transform:lowercase}\n.pull-double {margin-left:-0.3em}",
+    };
+
+    for (const key of ["font", "text_font"]) {
+      expect(injectLocals.fontStylesFor(key, font)).toContain(".small-caps");
+    }
+
+    for (const key of ["title_font", "syntax_highlighter_font"]) {
+      const styles = injectLocals.fontStylesFor(key, font);
+      expect(styles).toContain("@font-face");
+      expect(styles).not.toContain(".small-caps");
+      expect(styles).not.toContain(".pull-double");
+    }
+  });
 });

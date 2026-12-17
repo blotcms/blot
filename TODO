@@ -57,9 +57,6 @@ Don't lose work when Blot restarts during a deploy
 Protect sites from floods of requests to their tag pages
 - Distributed crawl, 21 Nov 21:36-21:38 UTC: 7,160 requests in two minutes from 6,253 IPs (no /24 above 27, the blog's own URL as referer) for one customer's two blogs' `/tag.rss?name=<tag>` and `/tagged/<tag>` pages, plus the homepage. The rate limit answered 4,348 with 429; the ~175 that reached node-a each missed the tagged cache, took 5-21s, and between them stalled all four node processes (blue node-a 13.7s); 63 got 504. The blogs are in that hour's access log. Banning ranges can't stop this; look at a per-blog limit on uncached tag pages, and at why a 404 for an unknown tag in `tag.rss` loads the archives first. (22 Nov 2026)
 
-Find why a deploy sometimes fails the custom domain certificate check
-- Deploy: on 20 Nov 2026 00:17 UTC (run https://github.com/blotcms/blot/actions/runs/44643019427, 2e49c7493) replacing blot-green failed the custom-domain certificate sweep (`cert_sweep` in proxy/deploy/common.sh): 69 domains in a row, all starting with "n", came back with no certificate, so a stretch of the 16-way `openssl s_client` handshakes timed out together for ~20 s. Blue had passed the same sweep on the same image two minutes before, there was no memory pressure, and a re-run passed. Find what stalls the handshakes (a new unit's auto-ssl lookups while its cache warms? Redis?), or retry a domain that times out once before counting it as changed.
-
 Finish the host cycle follow-ups
 - Host cycle follow-ups, from the live cycle onto a 30 GB root on 6 Nov 2026 (#2552)
 - The final data-volume snapshot (tagged `purpose=final-before-removal`) is the last cost left from the volume: move it to the archive tier around 20 Nov, or delete it once S3 plus B2 have run for a while. The maintainer decides.
@@ -73,6 +70,11 @@ Keep iCloud sync running when the Mac's host has an outage
 - Look into a cheap standby Mac at a second provider. HostMyApple's Mac VPS (Cloud Lite at $24.99/mo, 3 GB, 4 vCPU, 60 GB, macOS 26, dedicated IP; Cloud Basic at $34.99/mo, 4 GB, 80 GB) is the best candidate. Its pages don't say whether iCloud Drive sign-in works. On Apple silicon an Apple ID only works in a VM installed fresh from macOS 15+ on a macOS 15+ host (Apple support article 120468), so ask whether the VM is a fresh 15+ install, and whether `brctl`, admin/SSH, launch daemons and an inbound port on the dedicated IP are allowed. Ask through its support ticket form, then trial one month: sign into the iCloud account, check the shared blog folders appear, and run the macserver passively for a few days.
 - Other options: a Mac mini we own on a separate network (the most independent, for the one-off cost of a base Mac mini), Mac Mini Vault's rented Mac mini (whole machine, from about $85/mo), MacinCloud's Dedicated plan. Avoid macOS VPSs on non-Apple hardware (ishosting, UltaHost, SolidVPS), which break Apple's licence.
 - Then design the switch-over: one macserver active at a time (two would push every change twice), a runbook to point `BLOT_ICLOUD_SERVER_ADDRESS` at the standby and deploy, and practise it once. Automatic failover only if outages turn out to be frequent.
+
+Forget an interrupted account removal once the customer pays
+- 16 Dec 2026, found by the pending spec "a removal cut short is forgotten once the customer has paid" in `app/scheduler/tests/overdue-timeline.js` (#3454).
+- When `removal.deleteAccount` is cut short, the account stays in `users:removing` (`key.removing`). If the customer then pays and the account reopens, `confirmRemoval` keeps it ("the account is open") but only takes it out of the set once the account no longer exists. So every daily lifecycle run lists it as kept in the removal summary, and if the account later closes again it is removed as "finishing a removal cut short", skipping the deletion warning and its week's notice.
+- Drop the uid from the set when `confirmRemoval` keeps an open account, or when `User.enable` reopens one, then un-pend the spec.
 
 Honour Dropbox's Retry-After header
 - Noticed on #3448 (16 Dec 2026): `app/clients/dropbox/util/retryRequest.js` and `waitForErrorTimeout.js` read `err.headers["retry-after"]`, but the headers are a `Headers` object, so that is always undefined (under node-fetch too). Only the `retry_after` in the response body has ever been honoured. Read it with `headers.get("retry-after")`.
@@ -109,9 +111,6 @@ Make syncing faster
 - Check after 20 Nov's deploys (#2838-#2846): Dropbox download times (`Downloading` to `Downloaded to folder successfully`) were p50 0.86s before keep-alive; compare after a day. The one blog whose orphaned templates were rebuilt and deleted on every sync (#2838) should log "removing template" for them once, at its next template build, and never again. (The walk-time part is confirmed: walks take seconds since #2844 and #2960.)
 - Retry builds that fail for temporary reasons (a sandbox job killed or timed out, a fetch that failed) once or twice where they happen, and keep a per-blog set of paths whose build still failed, rebuilt by the next sync or Fix() and shown on the dashboard. Today such an entry stays built without the failed part (no thumbnail, an unoptimised image) until something rebuilds it.
 - Nothing warms the cache after a change goes live, so the first reader (usually the author) gets a cold render. Covered by the pre-building work in #2476; don't build a separate warmer.
-
-Fix small caps and hanging punctuation in fonts
-- Fonts, found reviewing #2770: `.small-caps` (`font-family: <name>small-caps`) is a global class like `.pull-double`, so a title or code font that has small caps overrides the body font's (4 fonts generate it). Also, with "punctuation" off and "hanging punctuation" on, the typographer pulls straight quotes, which now get the curly quote's width (in Computer Modern 0.33em instead of 0.5em). (17 Nov 2026)
 
 Stop two sign-up tabs both charging a card
 - From the review of the sign-up payment form (4 Dec 2026, #3122). The idempotency keys cover the same card sent twice, but two tabs of one session paying with different cards, or one with a card and one with PayPal, can each start a subscription, and the session keeps only the last. Hold a short per-session lock in Redis (`SET NX PX`) around the payment step in `dashboard/sign-up/index.js` and `paypal.js`, and send the loser to create-account if the winner paid.
@@ -211,7 +210,6 @@ Update old dependencies
 - Update these: Stale dependencies
 - stripe@6.36.0, a 2019 client, on your payments path.
 - highlight.js@10 (end-of-life) and jasmine@3.3.1.
-- faker@4.1.0 and colors@1.3.2. Their author sabotaged both projects in 2022, and you still carry them.
 - moment, debug@3, async@2, node-fetch@2.
 - You have a skill that checks Node, nginx and the OS for advisories, but nothing checks npm packages. The checking points at the wrong place.
 
@@ -347,7 +345,7 @@ Finish the Redis host follow-ups
 - TLS handshakes were about a quarter of billed egress on 21 Oct (#2107): ECDSA certificates shrink each by about a third, and few TLS connections resume today, so look at session reuse and keep-alive (about 1.7 requests per connection). No `ssl_session_tickets` without a shared key (#2271)
 - restore.sh --offsite: have the host download from B2 with a short-lived presigned URL (aws s3 presign on the maintainer's machine, passed over stdin), so a restore doesn't depend on the maintainer's upload speed and the read key still stays off servers. Not tested yet
 - cycle.sh --drill hosts have no AWS credentials (no instance profile), so restoring an S3 backup onto one means copying keys onto it or using --offsite, which streams the dump through the maintainer's machine: on 3 Nov a 2 GB dump took about 30 minutes at 1.2 MB/s. Give drill hosts a read-only instance profile scoped to s3://blot-redis-backups (or reuse the presigned-URL idea above for S3 too), so the host fetches it directly in about a minute
-- Upgrade the Redis server from 6.2 to 8.4+ for native compare-and-set (SET ... IFEQ, DELEX), then drop Lua: helper/lock extend/release become plain commands; helper/alarm claim/renew/complete need per-id claim keys to go native; also the legacy scripts in sync/lock.js, models/user/set.js, helper/flushCachePending.js, clients/icloud/database.js
+- Upgrade the Redis server from 6.2 to 8.4+ for native compare-and-set (SET ... IFEQ, DELEX), then drop Lua: helper/lock extend/release become plain commands; helper/alarm claim/renew/complete need per-id claim keys to go native; also the legacy scripts in sync/lock.js, models/user/set.js, helper/flushProxies/flushCachePending.js, clients/icloud/database.js
 
 Finish checking the proxy container
 - Proxy container follow-ups (cut over 8 Oct 2026, #1941)
@@ -1639,37 +1637,23 @@ Upgrade the Dropbox SDK past 10.34
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
-Fix the proxy matrix check that ten simultaneous misses ask Node once
-- 16 Dec 2026: integration `proxy-matrix`, "site: ten simultaneous misses ask Node once", failed with "asked 3" on #3460 (debug 4, which can't affect the proxy cache lock): https://github.com/blotcms/blot/actions/runs/49914244047/job/153835501728
-- Investigate: whether the cache lock in `proxy/config/diskcache.lua` lets a second request through when the first's lock times out on a starved runner, or whether the check's ten requests don't all arrive while the first is still fetching.
+Stop the unit swap load test failing on one reset connection
+- 16 Dec 2026: #3458 excused drain-timeout cuts of event streams and resets the kernel counts as failed listener migrations (`TCPMigrateReqFailure`). On #3472 at 7022c9922 (seedrandom, dev-only) `a-to-b-again` failed again with one new connection reset before any response byte, at 23:42:58.297, the second blot-green began draining, while the kernel counted 0 migrations handed over and 0 failed. So that reset is not a failed migration: https://github.com/blotcms/blot/actions/runs/49932550367/job/153899629728
+- Earlier failures: `b-to-a-warm` (reset: 1) and `a-to-b` (sse: 2, fixed by #3458), both 16 Dec.
+- Investigate: what resets a connection accepted at the moment the outgoing unit's OpenResty starts its graceful quit when no queued connection is migrated (a connection in the accept queue of a listener that closes, a SYN arriving as the socket closes, or the load generator itself), with a packet capture or `ss` snapshots around the drain line.
 
 Fix the storage folder spec reading names with special characters on S3
 - 16 Dec 2026: `app/storage/tests/folder.js`, "storage/folder on S3 read reads names with non-ASCII, spaces and control characters", ran 7.6 s against the 5 s limit, then threw `NotFoundError: Not a file: /100% #hash ?q.txt` from `app/storage/s3.js:280`. Failed in test 1 on #3450 at 2080f12 (a spec-timeout change that doesn't touch storage): https://github.com/blotcms/blot/actions/runs/49899213985/job/153781097734
-- Investigate: whether the NotFound is a real encoding bug for names with `%`, `#` or `?` (a key encoded twice, or decoded once too often) that a slow run exposes, or only the timeout leaving the next read to race the write.
-
-Fix the storage bucket specs timing out connecting to Redis
-- 16 Dec 2026: the `config/storage-bucket` process failed before running a spec with `ConnectionTimeoutError: Connection timeout` from `@redis/client`. Failed in test 3 on a manual coverage run (nyc) of claude/ci-phase1-measurement at 3830f8ddd (#3379, CI timing and coverage changes only); the re-run passed: https://github.com/blotcms/blot/actions/runs/49767738659/job/153318371647
-- Investigate: whether the lane's Redis was starved by heavy suites sharing the runner under nyc (scripts/tests/ci/README, CPU_WEIGHT), and whether the test Redis client's connect timeout should be longer in CI.
-
-Fix the end-to-end stack failing to start its proxy
-- 9 Dec 2026: app-e2e "Start the stack" failed with `container blot-proxy-e2e-proxy-1 exited (1)` once Redis, the app and the upstream mux were healthy, on #3307 at 1c50c4b26 (Threads importer, no proxy changes). The re-run passed: https://github.com/blotcms/blot/actions/runs/48389943687/job/148610671859
-- 10 Dec 2026: the same on #3308 at 92dbca4f3 (Day One importer, no proxy changes): https://github.com/blotcms/blot/actions/runs/48504289260/job/149006090147
-- 16 Dec 2026: the same on #3372 at a5e66d331 (OneDrive polling, no proxy changes): https://github.com/blotcms/blot/actions/runs/49766236803/job/153313279491
-- Investigate: `proxy/e2e/start-stack.sh` (app-e2e's "Start the stack") now prints what holds :80 and :443, each container's state and logs when the start fails, and retries once. Read those diagnostics on the next failure: the 8 Dec and 15 Dec logs showed OpenResty failing to bind :443 because GitHub's egress proxy listened on 127.0.0.2:443 on some runners. CI proxies now listen on :443 at specific addresses (`PROXY_LISTEN_ADDRESSES`, set by `.github/actions/watch-ports`), so a failure from now on has another cause.
+- Found 17 Dec: not an encoding bug. The NotFound came from the Redis file index (`smallFile` in `app/storage/folder/s3.js`, before any S3 key is built), after the timeout had let the spec's afterEach remove the blog and its index while the loop went on. The spec normally takes about 160 ms and its neighbours ran in about 100 ms, so one storage request stalled for about 5 s on a runner that wasn't starved (the lane took 48 s against 43 to 45 s). That matches the S3 client's 5 s `connectionTimeout` followed by the SDK's retry. A new spec reads a `%`, `#` and `?` name straight from S3 under its raw key, and `app/storage/s3.js` now logs any request that took 4 s or more or needed more than one attempt (`storage/s3: <command> <key> took …`).
+- Investigate: on the next failure, find that log line in the job to confirm the stall is a connection that never opened (about 5000 ms, 2 attempts), then why connecting to the lane's MinIO stalls (name lookup through Docker's DNS is one candidate). The template image upload entry below looks like the same stall.
 
 Stop four test shards failing together in one CI job
 - 9 Dec 2026: in test 3 of `node` on master at 11a7f37f9 (#3278, which only changes the CDN prototype), the app/export, app/sandbox, proxy and app/sync shards all failed at once. app/export's `app/export/tests/restore.js`, "restore brings a site back as it was", timed out after 15000 ms ("Async callback was not invoked"). The re-run of the failed job passed: https://github.com/blotcms/blot/actions/runs/48300899424/job/148292590839
 - Found 16 Dec: the runner was starved, not the specs. The re-run (attempt 2, same lanes and plan) took 6 s for app/export against 47 s, 49 s for app/sandbox against 365 s, 171 s for app/sync against 598 s and 2 s for scripts/deploy against 15 s; even setting up the lanes took 6 s against 0 s. Pure CPU specs were only about 1.5 times slower, while process start (module loading) was about 7 times slower and config/storage-bucket's MinIO specs 16 times, which points at the disk more than the CPU. The other first failures were timeouts too: app/sync's "a larger blog Fix() is a no-op on a clean 200+ entry blog" (180 s), app/sandbox's "pandoc worker converts every markdown fixture" (120 s) and proxy's "broker: a worker that dies, answers nonsense or is too slow is replaced"; the rest of each shard's failures followed from them.
+- 16 Dec 2026: the same in test 2 on #3467 at 53fa3c013 (helper moves, nothing these specs load changes behaviour): the app/blog shard had 9 Jasmine 5 s timeouts (posts per page, popular tags, routing, backlinks, renames, entries) plus "Cannot sync blog" lock errors, and app/sync failed "dependents batch rebuilds ... drainDependents". The new runner line said tasks waited for the CPU 21% of the time. The re-run passed: https://github.com/blotcms/blot/actions/runs/49923527399/job/153868190347
 - Investigate: `run-lanes.sh` now prints how long tasks waited for the CPU, I/O and memory (/proc/pressure) and the steal time over the lanes ("Runner over the …s of the lanes"). On the next failure, compare that line with a passing job's to confirm a starved disk, and if it recurs, look at moving the test jobs to larger runners.
-
-Stop app-e2e failing when the app container exits at start
-- 8 Dec 2026: in "Start the stack", `blot-proxy-e2e-app-1` exited (1) about 3 s after starting, before any test ran; the log shows no error from the app. Failed on master at 8a2272161 (#3263, which only turns HTTP/2 and HTTP/3 on in the proxy) and passed on a re-run: https://github.com/blotcms/blot/actions/runs/48154696509/job/147790782257
-- Investigate: the 16 Dec failure (master at 07761da9c, unit mode) was the :443 clash with GitHub's egress proxy on 127.0.0.2:443, now avoided by `PROXY_LISTEN_ADDRESSES`. If the app container still exits at start, `proxy/e2e/start-stack.sh` prints the logs and what holds the ports.
-
-Fix the restore spec timing out when run again from any step
-- 11 Dec 2026: `app/export/tests/restore.js`, "restore can run again from any step without harm", timed out after 15000 ms ("Async callback was not invoked"). Failed in test 1 on master at 84f3b5d74 (#3334, which only removes CDN rule migrations): https://github.com/blotcms/blot/actions/runs/48772798947/job/149940980265
-- Investigate: which step of the restore hangs when it is repeated, and whether the spec does more restores than fit in 15 s on a busy runner.
 
 Fix the template image upload spec timing out
 - 7 Dec 2026: `app/dashboard/site/template/tests/upload-image.js`, "upload template image keeps the existing value when no file is submitted and rejects undeclared keys", timed out after 5000 ms ("Async callback was not invoked"). Failed in test 3 on #3241 at 2c705364b, which doesn't touch template uploads: https://github.com/blotcms/blot/actions/runs/47815626833/job/146616962599
-- Investigate: which request in the spec hangs (the POST without a file, or the undeclared key check), and whether the template screenshot job running at the same time slows it past the default timeout.
+- Found 17 Dec: the first upload in the spec stalled for about 6 s (the log goes quiet from 12:05:16 to 12:05:22, between creating the template and saving the local), on a runner that was otherwise idle: the other lanes had finished and the sibling specs took 200 to 560 ms. No template screenshot ran in that process. The upload makes its images in-process with sharp and writes them to S3, so this looks like the same 5 s storage stall as the storage folder entry above.
+- Investigate: on the next failure, look for a `storage/s3:` slow request line in the job's log (added with the storage folder fix).

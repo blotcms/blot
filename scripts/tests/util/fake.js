@@ -1,9 +1,22 @@
 // Docs
-// https://rawgit.com/Marak/faker.js/master/examples/browser/index.html
+// https://fakerjs.dev/api/
 
 const sharp = require("sharp");
-const fake = require("faker");
+const { faker } = require("@faker-js/faker");
 const join = require("path").join;
+
+// The specs' fake data. It keeps the names they call from the old faker
+// package (fake.random.uuid(), fake.random.word(), fake.lorem.*,
+// fake.internet.email()), which @faker-js/faker spells differently.
+const fake = {
+  seed: (seed) => faker.seed(seed),
+  lorem: faker.lorem,
+  internet: faker.internet,
+  random: {
+    uuid: () => faker.string.uuid(),
+    word: () => faker.word.sample(),
+  },
+};
 
 // Ensure we can reproduce fake data
 fake.seed(Math.floor(Math.random() * 1000));

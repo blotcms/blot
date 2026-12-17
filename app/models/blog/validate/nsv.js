@@ -1,4 +1,4 @@
-const ensure = require("./ensure");
+const ensure = require("../../../helper/ensure");
 const fs = require("fs");
 const _ = require("lodash");
 

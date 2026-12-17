@@ -400,7 +400,7 @@ async function run(args) {
   if (results.every(Boolean)) return answer();
 
   const started = Date.now();
-  // Puppeteer 25 is ESM
+  // Puppeteer is ESM
   const puppeteer = await import("puppeteer");
   const browser = await puppeteer.launch({
     headless: "shell",

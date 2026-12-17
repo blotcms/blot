@@ -23,7 +23,7 @@ const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
 const yauzl = require("yauzl");
-const archiver = require("archiver");
+const { ZipArchive } = require("archiver");
 
 const FORMATS = ["markdown", "docx", "odt", "rtf", "org"];
 const EXTENSION = /^\.[A-Za-z0-9]{1,16}$/;
@@ -74,7 +74,7 @@ async function markers(document) {
         err ? reject(err) : resolve(zipfile)
       )
     );
-    const archive = archiver("zip");
+    const archive = new ZipArchive();
     const chunks = [];
     archive.on("data", (chunk) => chunks.push(chunk));
     const finished = new Promise((resolve, reject) => {

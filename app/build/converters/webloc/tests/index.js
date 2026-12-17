@@ -81,4 +81,48 @@ describe("webloc converter", function () {
     expect(webloc.is("/file.URL")).toBe(true);
     expect(webloc.is("/file.txt")).toBe(false);
   });
+
+  // A binary plist holding an array of count integers (all 0): count + 1
+  // objects, with 2-byte references and 4-byte offsets
+  function plistWithObjects(count) {
+    const header = Buffer.from("bplist00", "latin1");
+    const array = Buffer.alloc(4 + 2 * count);
+    array.writeUInt8(0xaf, 0); // an array whose length follows as an int
+    array.writeUInt8(0x11, 1); // a 2-byte int
+    array.writeUInt16BE(count, 2);
+    for (let i = 0; i < count; i++) array.writeUInt16BE(i + 1, 4 + 2 * i);
+    const integers = Buffer.alloc(2 * count);
+    for (let i = 0; i < count; i++) integers.writeUInt8(0x10, 2 * i);
+    const offsets = Buffer.alloc(4 * (count + 1));
+    offsets.writeUInt32BE(header.length, 0);
+    for (let i = 0; i < count; i++)
+      offsets.writeUInt32BE(header.length + array.length + 2 * i, 4 * (i + 1));
+    const trailer = Buffer.alloc(32);
+    trailer.writeUInt8(4, 6); // offset size
+    trailer.writeUInt8(2, 7); // object reference size
+    trailer.writeBigUInt64BE(BigInt(count + 1), 8); // objects
+    trailer.writeBigUInt64BE(0n, 16); // top object
+    trailer.writeBigUInt64BE(
+      BigInt(header.length + array.length + integers.length),
+      24
+    ); // where the offset table starts
+    return Buffer.concat([header, array, integers, offsets, trailer]);
+  }
+
+  it("refuses a binary plist with more objects than a webloc needs", async function () {
+    const bplist = require("bplist-parser");
+    // A small plist still parses with the cap set (the converter sets it)
+    expect(bplist.parseBuffer(plistWithObjects(3))[0]).toEqual([0, 0, 0]);
+    expect(() => bplist.parseBuffer(plistWithObjects(40000))).toThrowError(
+      /maxObjectCount/
+    );
+
+    // The converter treats it as not a binary plist and moves on
+    const path = "/huge.webloc";
+    await folder.write(this.blog.id, path, plistWithObjects(40000));
+    const { err, result } = await read(this.blog, path);
+    expect(err).toBeTruthy();
+    expect(err.message).toEqual("Invalid webloc file");
+    expect(result).toBeUndefined();
+  });
 });
