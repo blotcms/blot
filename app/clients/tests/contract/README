@@ -7,6 +7,8 @@ an in-memory fake of the remote. No network, no real accounts.
   index.js         the behaviours, and the checks they share
   dropbox.js       the spec: runs every behaviour against the Dropbox adapter
   dropbox/         the Dropbox adapter and its fake remote (FakeDropbox)
+  onedrive.js      the spec for the OneDrive client
+  onedrive/        the OneDrive adapter and its fake remote (FakeGraph)
 
 The behaviours (ids as in index.js):
 
@@ -117,7 +119,8 @@ removal or a case-only rename, its IDs, cursors, pages and error shapes. Give
 the client the least kind answer the remote's documentation allows. Replace as
 little of the client as possible, with scripts/tests/util/loadWithStubs.js.
 
-Add each new spec file to scripts/tests/ci/timings.json.
+Don't add a new spec file to scripts/tests/ci/timings.json: pull requests
+never edit it, and it is refreshed weekly on master (scripts/tests/ci/README).
 
 
 Dropbox
@@ -147,3 +150,47 @@ Dropbox
               path's entry, so the posts inside stay published until the
               hourly walk (see TODO, "Unpublish the posts in a folder removed
               from Dropbox")
+
+
+OneDrive
+
+  stubs       none: every request the client sends, to Microsoft's sign-in
+              and to Graph, goes through util/fetch.js, whose impl (the seam
+              the client's own specs use) is the fake's for the spec. The
+              account is the real row in Redis. Graph's backoff is real too,
+              so a download that keeps failing takes about fifteen seconds.
+  remote      FakeGraph, a personal OneDrive. The blog's folder is the one
+              setup makes in the app folder ("/Apps/Blot"), found by its ID;
+              writeOutside writes to a sibling whose name starts the same.
+              IDs come in upper case in delta and lower case elsewhere, each
+              change brings its parent hierarchy up to the drive's root, a
+              moved or renamed folder comes alone, a deleted folder comes
+              alone and without a name, and an expired delta link is a 410
+              resyncChangesApplyDifferences. A delta is scoped to the
+              folder it is asked for, so the client never sees the sibling:
+              outside can only fail if the client takes the app folder or
+              the drive's root, which come in every delta, for part of the
+              site.
+  connect     routes/setup.js: trades the code for tokens, makes the site's
+              folder, transfers Blot's folder to it (sync/reset-from-blot)
+              and creates the subscription. Setup never connects to another
+              folder that already exists, so connect-existing reconnects a
+              site whose sign-in lapsed: its account row still names the
+              folder (by the lower-case ID Graph gave when it was made), its
+              subscription is still live, and setup keeps the folder and
+              lists it in full (keepFolder, then syncBlog with full)
+  notify      site.handleNotifications (routes/site.js) with what Graph
+              would post: a notification for each subscription the client
+              made, and still holds, that saw a change under its resource,
+              carrying the clientState and resource the client gave it. It
+              syncs through clients/util/followUpSync
+  fail, hold  the file's download (GET .../content), failing with Graph's
+              500 generalException
+  retry       a sync that fails to download a file keeps its ID
+              (sync/retry.js) for the next sync to fetch again. With nothing
+              new to notify, that is the hourly validation's delta sync, the
+              client's sync export
+  recorded    clients/util/remoteHashes has a record for the bytes' SHA-1
+              (the client stores a SHA-1 of the file's quickXorHash under it)
+  ignored     none: OneDrive keeps no files of its own in a folder
+  pending     none
