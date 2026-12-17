@@ -23,7 +23,7 @@
 // jail, with the put-off ones answered { deferred: true } for the caller to
 // send again when it has room; it holds at most one jail's bodies.
 //
-// In production a unit without a sandbox refuses, as helper/egress used to:
+// In production a unit without a sandbox refuses, as helper/screenshot/egress used to:
 // the job would run in this process, with nothing to keep it off internal
 // addresses.
 

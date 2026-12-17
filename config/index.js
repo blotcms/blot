@@ -215,7 +215,7 @@ module.exports = {
   egress: {
     // When true (production), a user-controlled fetch or screenshot that
     // can't run in the sandbox fails instead of falling back to a direct one
-    // (helper/egress, sandbox/fetch, helper/transformer/download). Read this
+    // (helper/screenshot/egress, sandbox/fetch, helper/transformer/download). Read this
     // rather than re-deriving from environment.
     required: environment === "production",
   },
