@@ -38,6 +38,9 @@ site.get("/authenticate", cookieParser(), function (req, res, next) {
     "/client/dropbox/authenticate?code=" +
     encodeURIComponent(req.query.code || "");
   if (req.query.full_access) redirect += "&full_access=true";
+  // The dashboard route checks it against the one in the session
+  if (typeof req.query.state === "string")
+    redirect += "&state=" + encodeURIComponent(req.query.state);
 
   res.clearCookie("blogToAuthenticate");
   // redirect is a same-origin path with all user input percent-encoded, so

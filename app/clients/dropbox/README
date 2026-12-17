@@ -40,8 +40,8 @@ The Dropbox client operates using a webhook-based event notification system comb
   - `GET /`: Main settings page showing current Dropbox account and folder information.
   - `GET /setup`: Initial setup page explaining what will happen during authentication.
   - `GET /edit`: Page to select a different Dropbox account.
-  - `GET /redirect`: Initiates OAuth flow by redirecting to Dropbox.
-  - `GET /authenticate`: OAuth callback that receives the authorization code from Dropbox.
+  - `GET /redirect`: Initiates OAuth flow by redirecting to Dropbox, with a random `state` stored in the session for this blog.
+  - `GET /authenticate`: OAuth callback that receives the authorization code from Dropbox. It refuses the code unless the `state` matches the one in the session for this blog, and uses each state once.
   - `GET /permission`: Explains permission levels (full vs. app folder).
   - `GET /disconnect`: Confirmation page before disconnecting.
   - `POST /disconnect`: Executes the disconnection.
@@ -265,8 +265,8 @@ The client uses the official Dropbox JavaScript SDK (`dropbox` npm package) to i
 ### Initial Setup (Customer Connects Blog to Dropbox)
 
 1. Customer clicks "Connect to Dropbox" on dashboard.
-2. Dashboard route `GET /redirect` initiates OAuth flow by redirecting to Dropbox.
-3. Dropbox redirects back to `POST /authenticate` (via `site/routes.js`) with authorization code.
+2. Dashboard route `GET /redirect` stores a random state in the session and initiates OAuth flow by redirecting to Dropbox with it.
+3. Dropbox redirects back to `GET /authenticate` (via `routes/site.js`) with the authorization code and the state, which must match the session's.
 4. Code is stored in session; customer is sent to dashboard.
 5. Setup function (in `routes/setup/index.js`) is called asynchronously:
    - `getAccount()`: Exchanges code for access/refresh tokens and retrieves account info.

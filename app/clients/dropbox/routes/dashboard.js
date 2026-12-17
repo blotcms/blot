@@ -1,4 +1,5 @@
 const express = require("express");
+const crypto = require("crypto");
 const dashboard = express.Router();
 const disconnect = require("../disconnect");
 const setup = require("./setup");
@@ -213,6 +214,15 @@ dashboard.get("/redirect", async function (req, res, next) {
           error_since: account.error_since,
         }
       : null;
+
+    // The callback trades a code only when it comes back with this state,
+    // for this site, so nobody else can send this browser back with a code
+    // for their own Dropbox account
+    req.session.dropboxState = {
+      state: crypto.randomBytes(24).toString("hex"),
+      blogID: req.blog.id,
+      fullAccess: !!req.query.full_access,
+    };
   } catch (err) {
     return next(err);
   }
@@ -233,14 +243,14 @@ dashboard.get("/redirect", async function (req, res, next) {
         // Redirect to Dropbox regardless
       }
 
-      redirectToDropbox(req, res);
+      await redirectToDropbox(req, res, req.session.dropboxState);
     } catch (err) {
       next(err);
     }
   });
 });
 
-function redirectToDropbox(req, res) {
+async function redirectToDropbox(req, res, pending) {
   let redirectUri, key, secret;
 
   const redirectHost =
@@ -262,7 +272,7 @@ function redirectToDropbox(req, res) {
     sameSite: "Lax",
   });
 
-  if (req.query.full_access) {
+  if (pending.fullAccess) {
     key = config.dropbox.full.key;
     secret = config.dropbox.full.secret;
     redirectUri += "?full_access=true";
@@ -279,23 +289,20 @@ function redirectToDropbox(req, res) {
 
   const dbx = new Dropbox(dbconfig);
 
-  // what are these mystery params
-  dbx.auth
-    .getAuthenticationUrl(
-      redirectUri,
-      null,
-      "code",
-      "offline",
-      null,
-      "none",
-      false
-    )
-    .then((authUrl) => {
-      res.writeHead(302, { Location: authUrl });
-      res.end();
-    });
+  // redirectUri, state, response type, token access type, scopes,
+  // include granted scopes, PKCE
+  const authUrl = await dbx.auth.getAuthenticationUrl(
+    redirectUri,
+    pending.state,
+    "code",
+    "offline",
+    null,
+    "none",
+    false
+  );
 
-  // res.redirect(authentication_url);
+  res.writeHead(302, { Location: authUrl });
+  res.end();
 }
 
 // Explains to the user what happens when they change the
@@ -320,7 +327,7 @@ async function authenticate(req, res, next) {
   //   return res.redirect(req.baseUrl);
   // }
 
-  const { code, full_access, error } = req.query;
+  const { code, error, state } = req.query;
 
   // /redirect stashed whatever durable error was on the account before it
   // optimistically cleared error_code to 0 (see the comment there). Unless
@@ -328,6 +335,10 @@ async function authenticate(req, res, next) {
   // a cancelled or failed reconnect would leave the blog reporting healthy.
   const priorError = req.session.dropboxPriorError;
   delete req.session.dropboxPriorError;
+
+  // The state /redirect sent the person out with, used once
+  const pending = req.session.dropboxState;
+  delete req.session.dropboxState;
 
   // Never rejects: restoring is best effort
   const restorePriorError = async function () {
@@ -349,16 +360,27 @@ async function authenticate(req, res, next) {
     }
   };
 
+  // A code is traded only with the state this browser was sent out with,
+  // for this site: without it, anyone could send the browser back with a
+  // code for their own Dropbox account and the site would sync to it
+  const stateOK =
+    !!pending &&
+    pending.blogID === req.blog.id &&
+    typeof state === "string" &&
+    typeof pending.state === "string" &&
+    sameState(state, pending.state);
+
   // The user pressed "Cancel" on Dropbox's authorization page (error is
   // usually access_denied), or Dropbox otherwise sent us back without a
-  // code. Either way there's no token to exchange, so don't call setup()
-  // at all - that would just fail deep inside getAccount() with nothing
-  // shown to the user.
-  if (error || !code) {
+  // code or with the wrong state. Either way there's no token to exchange,
+  // so don't call setup() at all - that would just fail deep inside
+  // getAccount() with nothing shown to the user.
+  if (error || !code || !stateOK) {
     console.log(
-      "Dropbox OAuth callback did not return a code",
+      "Dropbox OAuth callback did not return a usable code",
       req.blog.id,
-      error
+      error,
+      stateOK ? "" : "state mismatch"
     );
 
     delete req.session.dropbox;
@@ -386,14 +408,16 @@ async function authenticate(req, res, next) {
   let redirectUri =
     req.protocol + "://" + redirectHost + "/clients/dropbox/authenticate";
 
-  if (full_access) {
+  // Whether the person asked for full access is what /redirect stored, so
+  // the token is traded with the same app it was granted to
+  if (pending.fullAccess) {
     redirectUri += "?full_access=true";
   }
 
   const account = {
     code,
     redirectUri,
-    full_access: full_access === "true",
+    full_access: pending.fullAccess,
     preparing: true,
     // So the settings page can tell a setup still starting from one a deploy
     // killed (util/setupState.js's stopped)
@@ -424,6 +448,14 @@ async function authenticate(req, res, next) {
   req.session.save(function () {
     res.redirect(req.baseUrl);
   });
+}
+
+// Compares in constant time. timingSafeEqual throws on buffers of different
+// lengths, which a state with multibyte characters could otherwise reach
+function sameState(given, expected) {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 // Will remove the Dropbox account from the client's database

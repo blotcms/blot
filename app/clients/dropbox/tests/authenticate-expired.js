@@ -45,4 +45,16 @@ describe("dropbox authenticate", function () {
       "/sites/example/client/dropbox/authenticate?"
     );
   });
+
+  it("passes the state on to the site", async function () {
+    const res = await get(
+      "/clients/dropbox/authenticate?code=abc&state=s%26t",
+      { Cookie: "blogToAuthenticate=example" }
+    );
+
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toBe(
+      "/sites/example/client/dropbox/authenticate?code=abc&state=s%26t"
+    );
+  });
 });
