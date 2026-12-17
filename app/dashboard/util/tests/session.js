@@ -11,8 +11,10 @@ describe("dashboard session store", function () {
     app.use(session);
     app.get("/", (req, res) => {
       req.session.uid = "cookiespec";
+      sid = req.sessionID;
       res.send("ok");
     });
+    let sid;
     const server = await new Promise((resolve) => {
       const s = app.listen(0, () => resolve(s));
     });
@@ -30,7 +32,7 @@ describe("dashboard session store", function () {
       expect(session.COOKIE_NAME).toBe("__Host-sid");
     } finally {
       await new Promise((resolve) => server.close(resolve));
-      await client.del(["sess:cookiespec"]);
+      if (sid) await client.del(["sess:" + sid]);
     }
   });
 
