@@ -135,8 +135,6 @@ async function run(blogID, options) {
     }
   doom(held.stale);
 
-  const legacyKeys = Array.from(doomed.values()).filter((e) => e.legacy).length;
-
   const sum = (names) =>
     names.reduce((bytes, name) => bytes + dirs.get(name).bytes, 0);
 
@@ -150,8 +148,8 @@ async function run(blogID, options) {
       `sweep generated ${blogID}: ${candidates.length} candidates ` +
         `(${sum(candidates)} bytes), ${toDelete.length} directories ` +
         `${apply ? "deleted" : "to delete"} (${sum(toDelete)} bytes), ` +
-        `${doomed.size} cache keys ${apply ? "deleted" : "to delete"} ` +
-        `(${legacyKeys} legacy), ${missing.length} directories missing, ` +
+        `${doomed.size} cache keys ${apply ? "deleted" : "to delete"}, ` +
+        `${missing.length} directories missing, ` +
         `${rebuild.length} entries ${apply ? "queued" : "to queue"} to rebuild` +
         (apply ? "" : " (report only)")
     );
@@ -200,7 +198,6 @@ async function run(blogID, options) {
   totals.deletedDirs += toDelete.length;
   totals.deletedBytes += sum(toDelete);
   totals.cacheKeysDeleted += doomed.size;
-  totals.legacyCacheKeys += legacyKeys;
   totals.missingDirs += missing.length;
   totals.rebuildsQueued += rebuild.length;
 
