@@ -27,9 +27,11 @@ function hasConvertedAssets(path) {
   return EXTENSIONS.includes(extname(path).toLowerCase());
 }
 
-// A reconversion of a path overwrites the same directory, but a file which is
-// removed or renamed leaves its directory behind, and nothing else points at
-// it: the derived files may go with their source. Called once the file's
+// A reconversion of a path writes into the same directory (docx, odt and rtf
+// into a subdirectory per version of the file's bytes, build/converters/
+// media.js), but a file which is removed or renamed leaves its directory
+// behind, and nothing else points at it: the derived files may go with their
+// source, every version included. Called once the file's
 // entry has been dropped. A failure is logged and never thrown: the sync
 // goes on, and scripts/storage/assets-of-removed-files.js deletes any
 // directory this missed. The CDN's copies aren't purged here: the Perma-Cache

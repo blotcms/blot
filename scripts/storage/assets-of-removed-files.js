@@ -1,8 +1,9 @@
 // Deletes the {blogID}/_assets/<hash>/ directories whose source file is gone
 // (#2760 item 4). A converter (docx, odt, rtf, gdoc, the images img converts,
 // the Google Drive import) writes what it extracts from a file to
-// _assets/<md5 of the file's path>/, and a reconversion of the same path
-// overwrites it. Removing or renaming the file now deletes the directory
+// _assets/<md5 of the file's path>/ (docx, odt and rtf into a subdirectory per
+// version of the file's bytes), and a reconversion of the same path writes
+// into it again. Removing or renaming the file now deletes the directory
 // (app/sync/update/removeConvertedAssets.js); this removes the ones left by
 // removals before that.
 //

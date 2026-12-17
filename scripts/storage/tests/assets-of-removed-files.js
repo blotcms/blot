@@ -64,6 +64,19 @@ describe("scripts/storage/assets-of-removed-files", function () {
     expect(remaining).toContain(this.hashes.unicode);
   });
 
+  it("deletes every version in a stale directory", async function () {
+    const id = this.blog.id;
+    const nested = "_assets/" + this.hashes.stale + "/" + "a".repeat(40);
+
+    await assets.write(id, nested + "/media/image1.png", "png");
+
+    const result = await cleanBlog(id, true, Date.now() + TWO_DAYS);
+
+    expect(result.objects).toBe(2);
+    expect(await names(id)).not.toContain(this.hashes.stale);
+    expect(await assets.exists(id, nested + "/media/image1.png")).toBe(false);
+  });
+
   it("keeps a directory newer than a day", async function () {
     const result = await cleanBlog(this.blog.id, true);
 
