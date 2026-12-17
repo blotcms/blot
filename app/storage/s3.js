@@ -2,6 +2,7 @@ const config = require("../config");
 const fs = require("fs-extra");
 const crypto = require("crypto");
 const { pipeline, Transform } = require("stream");
+const clfdate = require("../helper/clfdate");
 const contentTypeFor = require("./contentType");
 const { isScopeName } = require("./util");
 
@@ -110,9 +111,54 @@ function client(options) {
 
   const created = new (SDK().S3Client)(settings);
 
+  logSlowRequests(created);
+
   current.clients.set(socketTimeout, created);
 
   return created;
+}
+
+// Logs a request the SDK had to send more than once, or which took longer
+// than SLOW_REQUEST_MS, retries included: a connection that never opens
+// costs connectionTimeout (5s) before the SDK tries again, which is enough on
+// its own to fail a spec. The line names the command, the key, the time and
+// the attempts, so the next stall can be told apart from a slow runner.
+const SLOW_REQUEST_MS = 4000;
+
+function logSlowRequests(created) {
+  created.middlewareStack.add(
+    function (next, context) {
+      return async function (args) {
+        const started = Date.now();
+        let metadata;
+
+        try {
+          const result = await next(args);
+          metadata = result.output && result.output.$metadata;
+          return result;
+        } catch (err) {
+          metadata = err && err.$metadata;
+          throw err;
+        } finally {
+          // The log must never replace the response or the request's error
+          try {
+            const ms = Date.now() - started;
+            const attempts = (metadata && metadata.attempts) || 1;
+            const waited = (metadata && metadata.totalRetryDelay) || 0;
+            const target = (args.input && args.input.Key) || "";
+
+            if (ms >= SLOW_REQUEST_MS || attempts > 1)
+              console.log(
+                clfdate(),
+                `storage/s3: ${context.commandName} ${target} took ${ms}ms ` +
+                  `in ${attempts} attempt(s), ${waited}ms of it waiting to retry`
+              );
+          } catch (e) {}
+        }
+      };
+    },
+    { step: "initialize", name: "blotSlowRequestLog" }
+  );
 }
 
 // Forgets the client so the next call builds one from the current config.
