@@ -145,7 +145,7 @@ describe("create site subscription change", function () {
   }
 
   it("charges for an added site now, prorated, before raising the quantity", async function () {
-    const { err, called } = await run(user({}, ["blog_1"]));
+    const { err, called, req } = await run(user({}, ["blog_1"]));
 
     expect(called).toBe(true);
     expect(err).toBeUndefined();
@@ -159,6 +159,7 @@ describe("create site subscription change", function () {
     expect(User.set).toHaveBeenCalledWith("uid", {
       subscription: jasmine.objectContaining({ id: "sub_1", quantity: 2 }),
     });
+    expect(req.siteChangedBill).toBe(true);
   });
 
   it("charges monthly subscriptions the same way", async function () {
@@ -217,10 +218,11 @@ describe("create site subscription change", function () {
   });
 
   it("leaves the first site of a subscription that isn't cancelling alone", async function () {
-    const { called } = await run(user({}, []));
+    const { called, req } = await run(user({}, []));
 
     expect(called).toBe(true);
     expect(this.update).not.toHaveBeenCalled();
+    expect(req.siteChangedBill).toBeUndefined();
   });
 
   it("charges nothing for a site the subscription already pays for", async function () {
@@ -520,6 +522,46 @@ describe("create site with the template chosen before signing up", function () {
     expect(this.create.calls.mostRecent().args[1].template).toBe(
       "SITE:notebook"
     );
+  });
+
+  it("alerts the maintainer to a new account's first site", async function () {
+    const req = {
+      user: { uid: "uid", blogs: [], created: Date.now() - 60 * 1000 },
+      body: { title: "My site", timeZone: "UTC" },
+      session: {},
+    };
+    await new Promise((resolve) => saveBlog()(req, {}, resolve));
+
+    expect(Email.CREATED_BLOG).toHaveBeenCalledWith("uid");
+  });
+
+  it("alerts the maintainer to a site that changed the bill", async function () {
+    const req = {
+      user: { uid: "uid", blogs: ["blog_1"], created: Date.UTC(2022, 11, 26) },
+      body: { title: "My site", timeZone: "UTC" },
+      session: {},
+      siteChangedBill: true,
+    };
+    await new Promise((resolve) => saveBlog()(req, {}, resolve));
+
+    expect(Email.CREATED_BLOG).toHaveBeenCalledWith("uid");
+  });
+
+  it("sends no alert for an old account's site that changed nothing", async function () {
+    const req = {
+      user: {
+        uid: "uid",
+        blogs: [],
+        subscription: { created: Date.UTC(2022, 11, 26) / 1000 },
+      },
+      body: { title: "My site", timeZone: "UTC" },
+      session: {},
+    };
+    const err = await new Promise((resolve) => saveBlog()(req, {}, resolve));
+
+    expect(err).toBeUndefined();
+    expect(this.create).toHaveBeenCalled();
+    expect(Email.CREATED_BLOG).not.toHaveBeenCalled();
   });
 
   it("ignores a form's template that isn't one of Blot's", async function () {

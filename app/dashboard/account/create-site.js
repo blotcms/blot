@@ -542,7 +542,11 @@ async function requirePaidPayPalSeat(req, res, next) {
     ? parseInt(req.user.paypal.quantity, 10)
     : 0;
 
-  if (paidQuantity > blogCount) return next();
+  // They were sent here to pay for this site, so it changed their bill
+  if (paidQuantity > blogCount) {
+    req.siteChangedBill = true;
+    return next();
+  }
 
   res.redirect(req.baseUrl + "/inform-paypal");
 }
@@ -645,11 +649,29 @@ async function saveBlog(req, res, next) {
 
   if (chosen) delete req.session.signupTemplate;
 
-  Email.CREATED_BLOG(req.user.uid);
+  if (shouldAlert(req)) Email.CREATED_BLOG(req.user.uid);
 
   req.blog = blog;
 
   next();
+}
+
+// The "User created site" alert is for a change to what someone pays, as the
+// "User deleted site" alert is (helper/decreaseSubscription). A site that goes
+// into a place already paid for, such as a customer replacing the only site
+// they deleted, changes nothing and sends none. A new account's first site
+// still does: signing up sends no alert of its own.
+const NEW_ACCOUNT = 24 * 60 * 60 * 1000;
+
+function shouldAlert(req) {
+  if (req.siteChangedBill) return true;
+
+  const user = req.user;
+  const subscription = user.subscription || {};
+  const created =
+    user.created || (subscription.created ? subscription.created * 1000 : 0);
+
+  return !created || Date.now() - created < NEW_ACCOUNT;
 }
 
 function canSkip(user) {
@@ -684,6 +706,7 @@ async function updateSubscription(req, res, next) {
     if (returned) {
       subscription = await cardPayment.finishQuantity(req, FLOW, returned);
       await User.set(req.user.uid, { subscription: subscription });
+      req.siteChangedBill = true;
 
       // The site this paid for was taken meanwhile by another Create site:
       // this one needs a payment of its own
@@ -706,6 +729,7 @@ async function updateSubscription(req, res, next) {
       if (!subscription) return;
 
       await User.set(req.user.uid, { subscription: subscription });
+      req.siteChangedBill = true;
     }
 
     // Restarting charges nothing, and neither does a subscription that
@@ -724,6 +748,7 @@ async function updateSubscription(req, res, next) {
       if (!subscription) return next(new Error(ERR));
 
       await User.set(req.user.uid, { subscription: subscription });
+      req.siteChangedBill = true;
     }
   } catch (err) {
     return next(err);
