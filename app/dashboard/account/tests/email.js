@@ -157,7 +157,7 @@ describe("account email change", function () {
   });
 
   it("emails a link to the new address without changing the email", async function () {
-    const email = "new-" + user.uid + "@example.com";
+    const email = "new-" + user.uid.toLowerCase() + "@example.com";
     const token = await ask(email);
 
     expect(token).toMatch(/^[a-f0-9]{64}$/);
@@ -180,7 +180,7 @@ describe("account email change", function () {
   });
 
   it("only shows a button when the link is opened", async function () {
-    const email = "new-" + user.uid + "@example.com";
+    const email = "new-" + user.uid.toLowerCase() + "@example.com";
     const token = await ask(email);
 
     const page = await request("GET", "/confirm/" + token);
@@ -191,7 +191,7 @@ describe("account email change", function () {
 
   it("changes the email once with a valid link, and tells the old address", async function () {
     const former = user.email;
-    const email = "new-" + user.uid + "@example.com";
+    const email = "new-" + user.uid.toLowerCase() + "@example.com";
     const token = await ask(email);
 
     const result = await request("POST", "/confirm/" + token);
@@ -222,7 +222,7 @@ describe("account email change", function () {
       expect(post.error).toBe(true);
     }
 
-    const email = "new-" + user.uid + "@example.com";
+    const email = "new-" + user.uid.toLowerCase() + "@example.com";
     const token = await ask(email);
     // Lapsed: Redis has dropped the key
     await client.del(
@@ -237,11 +237,11 @@ describe("account email change", function () {
   });
 
   it("refuses a link opened by another account and leaves it usable", async function () {
-    const email = "new-" + user.uid + "@example.com";
+    const email = "new-" + user.uid.toLowerCase() + "@example.com";
     const token = await ask(email);
 
     other = await User.create(
-      "other-" + user.uid + "@example.com",
+      "other-" + user.uid.toLowerCase() + "@example.com",
       await User.hashPassword("right"),
       {},
       {}
@@ -260,7 +260,7 @@ describe("account email change", function () {
   });
 
   it("refuses the change if another account took the address meanwhile", async function () {
-    const email = "taken-" + user.uid + "@example.com";
+    const email = "taken-" + user.uid.toLowerCase() + "@example.com";
     const token = await ask(email);
 
     other = await User.create(email, await User.hashPassword("x"), {}, {});
@@ -274,7 +274,7 @@ describe("account email change", function () {
 
   it("signs out every other session and keeps this one", async function () {
     const elsewhere = { uid: user.uid, authenticatedAt: Date.now() - 1000 };
-    const token = await ask("new-" + user.uid + "@example.com");
+    const token = await ask("new-" + user.uid.toLowerCase() + "@example.com");
 
     await request("POST", "/confirm/" + token);
 
@@ -285,10 +285,10 @@ describe("account email change", function () {
 
   it("limits how many links an account can send in a day", async function () {
     for (let i = 0; i < 5; i++)
-      await ask("new-" + i + "-" + user.uid + "@example.com");
+      await ask("new-" + i + "-" + user.uid.toLowerCase() + "@example.com");
 
     const result = await request("POST", "/", {
-      email: "new-6-" + user.uid + "@example.com",
+      email: "new-6-" + user.uid.toLowerCase() + "@example.com",
       password: "right",
     });
     expect(result.error).toMatch(/too many/);
