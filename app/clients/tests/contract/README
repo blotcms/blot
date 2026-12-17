@@ -147,3 +147,40 @@ Dropbox
               path's entry, so the posts inside stay published until the
               hourly walk (see TODO, "Unpublish the posts in a folder removed
               from Dropbox")
+
+
+Google Drive
+
+  stubs       serviceAccount/createDriveClient (a new client of the fake's
+              for every call, never a cached Google client), config in
+              routes/setup.js (a copy naming the fake's service account),
+              helper/email in validate.js, and sync/followUps where the
+              webhook, syncChanges and sync.js use it (the real queue,
+              wrapped so notify() can wait for the syncs it starts).
+              Everything else is the real code, with the client's records
+              (account, folder mapping, page token, channel, dirty and
+              recent directories) in Redis.
+  remote      the blog is "/Blog Folder" in the owner's My Drive, shared
+              with a service account of its own; writeOutside writes to
+              "/Blog Folder copy", shared too. A removed file is deleted for
+              good, a removed folder goes to the trash. A move, rename or
+              trash is one change for the item alone, and leaves
+              modifiedTime alone. An expired page token gets 400 "Invalid
+              Value". Google Docs aren't modelled.
+  connect     what routes/dashboard.js does with the person's email: the
+              account is stored as preparing, the service account's
+              changes.watch channel is set up (init.js), and routes/setup.js
+              finds the shared folder, checks it may edit it and copies the
+              blog's files into it (resetToDrive)
+  notify      one pass of the changes.list reader (serviceAccount/
+              readChanges.js with syncChanges.js, as init.js runs it every
+              second), then Drive's push to each channel, through the
+              webhook in routes/site.js
+  fail, hold  the file's download (files.get with alt=media), which the
+              detection walk's prefetch makes too
+  retry       a sync logs a failed download and carries on, so the file
+              comes back through the hourly validation walk,
+              validate.validateAllBlogs
+  recorded    util/hashes.js pairs the bytes' SHA-1 with an md5Checksum
+  ignored     desktop.ini and .tmp.driveupload, Drive for desktop's own
+  pending     connect-existing: setup waits for an empty folder, by design
