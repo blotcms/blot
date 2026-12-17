@@ -19,15 +19,22 @@
 //   newStartPageToken on the last page. A change is recorded for the item
 //   changed alone: nothing for its parent folder, and nothing for the items
 //   inside a folder that is moved, renamed or trashed
-// - a folder moved to the trash takes everything inside it out of listings
-//   (trashed = false) without a change of their own. A file removed is
-//   deleted for good, and changes.list reports it as removed, with no file
+// - a file or folder removed goes to the trash, as the web page and Drive
+//   for desktop do: changes.list reports it with trashed: true, not as
+//   removed. A folder in the trash takes everything inside it out of
+//   listings (trashed = false) without a change of their own. An item the
+//   service account can no longer see (deleted for good, or no longer
+//   shared) is reported as removed, with no file
 // - a move or rename leaves modifiedTime alone
-// - a page token can expire (expireCursor): changes.list then fails with 400
-//   "Invalid Value" on pageToken, and the client must start again
+// - Drive documents that page tokens don't expire, but it refuses one it
+//   won't take with 400 "Invalid Value", reason invalid, location pageToken.
+//   refuseCursor() simulates that: the tokens handed out so far are refused,
+//   and the client must start again from a new one
 // - a listing's order is not promised, so it comes newest first
 // - only the fields asked for are returned (fields), and Drive's own few
-//   when none are
+//   when none are (about.get, which has none, refuses a request without)
+// - files.get with alt=media gives a stream only when responseType "stream"
+//   is asked for
 // - a push channel (changes.watch) is kept until channels.stop; push() lists
 //   the channels Drive would notify
 // - Google Docs, Sheets and the rest are not modelled: the contract writes
@@ -56,6 +63,17 @@ function driveError(status, reason, message) {
   };
   return err;
 }
+
+// Drive's answer to a page token it won't take
+const invalidPageToken = () => {
+  const err = driveError(400, "invalid", "Invalid Value");
+  // The same list is in err.response.data.error.errors
+  Object.assign(err.errors[0], {
+    locationType: "parameter",
+    location: "pageToken",
+  });
+  return err;
+};
 
 const notFound = (id) => driveError(404, "notFound", "File not found: " + id);
 
@@ -114,6 +132,11 @@ function project(value, tree) {
 const DEFAULT_FILE = { kind: true, id: true, name: true, mimeType: true };
 const DEFAULTS = {
   get: DEFAULT_FILE,
+  permissions: {
+    kind: true,
+    nextPageToken: true,
+    permissions: { kind: true, id: true, type: true, role: true },
+  },
   list: {
     kind: true,
     nextPageToken: true,
@@ -285,18 +308,11 @@ class FakeDrive {
     });
   }
 
-  // A file is deleted for good; a folder goes to the trash, with everything
-  // in it
+  // Moves a file or folder to the trash, a folder with everything in it
   async remove(path) {
     const id = this.existing(path);
-    const wasVisible = this.visible(id);
-    const item = this.items.get(id);
-    if (item.mimeType === FOLDER) {
-      item.trashed = true;
-    } else {
-      this.items.delete(id);
-    }
-    this.record(id, wasVisible);
+    this.items.get(id).trashed = true;
+    this.record(id, true);
   }
 
   async move(from, to) {
@@ -336,8 +352,8 @@ class FakeDrive {
     return { reached, release };
   }
 
-  // Page tokens handed out so far stop working
-  expireCursor() {
+  // Page tokens handed out so far are refused from now on
+  refuseCursor() {
     this.epoch++;
   }
 
@@ -345,7 +361,7 @@ class FakeDrive {
     return String(this.epoch * 1e9 + this.log.length + 1);
   }
 
-  // The log position a start page token names, or null if it has expired
+  // The log position a start page token names, or null if Drive refuses it
   position(token) {
     const n = Number(token);
     if (!Number.isInteger(n) || n < 1) return null;
@@ -484,7 +500,7 @@ class FakeDrive {
       return fileId;
     };
 
-    const download = async (fileId) => {
+    const download = async (fileId, { responseType } = {}) => {
       seen(fileId);
       const hold = drive.holds.get(fileId);
       if (hold) {
@@ -503,7 +519,9 @@ class FakeDrive {
           "fileNotDownloadable",
           "Only files with binary content can be downloaded."
         );
-      return { data: Readable.from([Buffer.from(item.contents)]) };
+      if (responseType === "stream")
+        return { data: Readable.from([Buffer.from(item.contents)]) };
+      return { data: item.contents.toString() };
     };
 
     return {
@@ -513,7 +531,7 @@ class FakeDrive {
           let page;
           if (pageToken) {
             page = drive.continued(pageToken);
-            if (!page) throw driveError(400, "invalid", "Invalid Value");
+            if (!page) throw invalidPageToken();
           } else {
             const size = Math.min(pageSize || LIST_PAGE_SIZE, drive.pageSize);
             page = drive.page(drive.query(q || ""), size, 0, () => ({}));
@@ -530,9 +548,9 @@ class FakeDrive {
           );
         },
 
-        async get({ fileId, fields, alt } = {}) {
+        async get({ fileId, fields, alt } = {}, options = {}) {
           check();
-          if (alt === "media") return download(fileId);
+          if (alt === "media") return download(fileId, options);
           return answer(drive.metadata(seen(fileId)), fields, DEFAULTS.get);
         },
 
@@ -598,8 +616,7 @@ class FakeDrive {
           if (!page) {
             const position = drive.position(pageToken);
             // Drive's answer to a page token it doesn't take
-            if (position === null)
-              throw driveError(400, "invalid", "Invalid Value");
+            if (position === null) throw invalidPageToken();
             const end = drive.startPageToken();
             const size = Math.min(
               pageSize || CHANGES_PAGE_SIZE,
@@ -623,8 +640,7 @@ class FakeDrive {
 
         async watch({ pageToken, requestBody = {} } = {}) {
           check();
-          if (drive.position(pageToken) === null)
-            throw driveError(400, "invalid", "Invalid Value");
+          if (drive.position(pageToken) === null) throw invalidPageToken();
           const channel = {
             kind: "api#channel",
             id: requestBody.id,
@@ -674,7 +690,7 @@ class FakeDrive {
               ],
             },
             fields,
-            true
+            DEFAULTS.permissions
           );
         },
 
@@ -701,6 +717,12 @@ class FakeDrive {
       about: {
         async get({ fields } = {}) {
           check();
+          if (!fields)
+            throw driveError(
+              400,
+              "required",
+              "The 'fields' parameter is required for this method."
+            );
           return answer(
             {
               kind: "drive#about",
@@ -711,7 +733,7 @@ class FakeDrive {
               },
             },
             fields,
-            true
+            DEFAULTS.get
           );
         },
       },

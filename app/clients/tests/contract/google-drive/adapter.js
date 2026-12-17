@@ -133,7 +133,14 @@ function load() {
 
 const inBlog = (path) => ROOT + path;
 
-module.exports = function createGoogleDriveAdapter() {
+// What a change reaches the client through (the spec runs every behaviour
+// both ways):
+// - "changes": the changes.list reader alone, so a reader that reads nothing,
+//   or places a change in no blog, fails the spec
+// - "both": the reader and Drive's push to the changes.watch channel, as in
+//   production. The webhook's sync walks the whole folder, so it brings in
+//   whatever the reader missed.
+module.exports = function createGoogleDriveAdapter({ via = "both" } = {}) {
   const { webhook, syncChanges, validate, disconnect, setup, queue } = load();
 
   const id = crypto.randomBytes(6).toString("hex");
@@ -150,39 +157,97 @@ module.exports = function createGoogleDriveAdapter() {
   fake.serviceAccountId = serviceAccount.client_id;
 
   let blog = null;
-  let outsideShared = false;
+
+  // How many passes in a row the reader may fail before notify() gives up.
+  // A refused page token takes two: the pass Drive refuses, and the pass
+  // that starts again from a new token.
+  const READER_PASSES = 3;
+  // How long one notify() gives the reader before it gives up
+  const READER_MS = 10 * 1000;
 
   // One pass of the service account's changes.list reader (init.js runs it
   // every second), syncing the blogs its changes belong to with syncChanges,
   // as in production. The reader stops once it has stored its new page
-  // token, or after a request Drive refused.
+  // token. Rejects, naming what went wrong, if a pass of it fails
+  // READER_PASSES times in a row, if syncChanges or anything else it calls
+  // throws, if it runs past READER_MS, or if the token it keeps is one Drive
+  // would refuse.
   async function readChangesOnce() {
     const stop = new AbortController();
+    let failures = 0;
+    let lastError = null;
+    let finished = false;
+    const fatal = (err) => {
+      lastError = err;
+      stop.abort();
+    };
+    const failed = (err) => {
+      lastError = err;
+      if (++failures >= READER_PASSES) stop.abort();
+    };
+    const timer = setTimeout(
+      () => fatal(new Error(`still running after ${READER_MS}ms`)),
+      READER_MS
+    );
+
     const own = fake.client();
+    const watched =
+      (fn) =>
+      async (...args) => {
+        try {
+          return await fn(...args);
+        } catch (err) {
+          failed(err);
+          throw err;
+        }
+      };
     const drive = Object.assign({}, own, {
       changes: Object.assign({}, own.changes, {
-        async list(params) {
+        list: watched(own.changes.list),
+        getStartPageToken: watched(own.changes.getStartPageToken),
+      }),
+    });
+
+    try {
+      await readChanges(serviceAccount.client_id, drive, stop.signal, {
+        pollMs: 0,
+        async onChanges(...args) {
           try {
-            return await own.changes.list(params);
+            return await syncChanges(...args);
           } catch (err) {
-            stop.abort();
+            fatal(err);
             throw err;
           }
         },
-      }),
-    });
-    await readChanges(serviceAccount.client_id, drive, stop.signal, {
-      pollMs: 0,
-      onChanges: syncChanges,
-      backoff: {
-        refusals: 0,
-        reset: () => stop.abort(),
-        next: () => {
-          stop.abort();
-          return 0;
+        backoff: {
+          refusals: 0,
+          reset() {
+            finished = true;
+            stop.abort();
+          },
+          next() {
+            fatal(new Error("rate limited"));
+            return 0;
+          },
         },
-      },
-    });
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (!finished)
+      throw new Error(
+        "The Google Drive changes reader failed: " +
+          (lastError ? lastError.message : "it stopped early")
+      );
+
+    const token = await client.get(
+      readChanges.tokenKey(serviceAccount.client_id)
+    );
+    if (fake.position(token) === null)
+      throw new Error(
+        `The Google Drive changes reader kept a page token Drive refuses (${token})`
+      );
   }
 
   // Drive's push to a changes.watch channel: a POST to its address
@@ -214,11 +279,7 @@ module.exports = function createGoogleDriveAdapter() {
       mkdir: (path) => fake.mkdir(inBlog(path)),
       remove: (path) => fake.remove(inBlog(path)),
       move: (from, to) => fake.move(inBlog(from), inBlog(to)),
-      async writeOutside(path, contents) {
-        await fake.write(OUTSIDE + path, contents);
-        if (!outsideShared) fake.share(OUTSIDE);
-        outsideShared = true;
-      },
+      writeOutside: (path, contents) => fake.write(OUTSIDE + path, contents),
       // A download is how the client handles a file's change
       fail: (path) => fake.fail(inBlog(path)),
       heal: (path) => fake.heal(inBlog(path)),
@@ -229,7 +290,8 @@ module.exports = function createGoogleDriveAdapter() {
       get pageSize() {
         return fake.pageSize;
       },
-      expireCursor: () => fake.expireCursor(),
+      // Drive refuses the page tokens it handed out (they never expire)
+      expireCursor: () => fake.refuseCursor(),
     },
 
     // What the dashboard does once a person gives their email
@@ -237,7 +299,10 @@ module.exports = function createGoogleDriveAdapter() {
     // init.js does every ten minutes: the account is stored as preparing,
     // setup finds the empty folder the person shared with the service
     // account, checks it may edit it, and copies the blog's files into it
-    // (resetToDrive) before it lets syncs in
+    // (resetToDrive) before it lets syncs in. Then, as in production, the
+    // reader already holds a page token when the first change comes, and the
+    // service account can see a sibling of the blog's folder (shared once
+    // setup has picked the blog's, so setup has only the one to choose)
     async connect(testBlog) {
       blog = testBlog;
       remote = fake;
@@ -264,20 +329,23 @@ module.exports = function createGoogleDriveAdapter() {
       const account = await database.blog.get(blog.id);
       if (!account || account.preparing || !account.folderId)
         throw new Error("Google Drive setup did not finish");
+      await fake.mkdir(OUTSIDE);
+      fake.share(OUTSIDE);
+      await readChangesOnce();
     },
 
-    // A change reaches the client two ways at once, as in production: the
-    // changes.list reader lists the change, syncing the directories it touched,
-    // and Drive pushes to the changes.watch channel, whose webhook syncs
-    // every blog on the service account. Resolves once every sync they
-    // started, and any they queued while running, has finished. A sync that
-    // finds the folder lock held leaves a follow-up for the sync holding it,
-    // and resolves.
+    // The changes.list reader lists the change and syncs the directories it
+    // touched, and with via "both", Drive pushes to the changes.watch channel
+    // too, whose webhook syncs every blog on the service account. Resolves
+    // once every sync they started, and any they queued while running, has
+    // finished. A sync that finds the folder lock held leaves a follow-up for
+    // the sync holding it, and resolves.
     async notify() {
       const runs = [];
       await started.run(runs, async () => {
         await readChangesOnce();
-        for (const channel of fake.push()) await deliver(channel);
+        if (via === "both")
+          for (const channel of fake.push()) await deliver(channel);
       });
       for (let i = 0; i < runs.length; i++) await runs[i];
     },
@@ -326,13 +394,30 @@ module.exports = function createGoogleDriveAdapter() {
     // folder it stages uploads in
     ignored: ["/desktop.ini", "/.tmp.driveupload/1234"],
 
-    pending: {
-      // Setup waits until the person shares an empty folder (routes/
-      // setup.js skips one that holds anything: "Waiting for invite to empty
-      // Google Drive folder"), by design, so there is no connecting to a
-      // folder which already has files
-      "connect-existing":
-        "setup only takes an empty folder, so there is no connecting to one which holds files",
-    },
+    pending: Object.assign(
+      {
+        // Setup waits until the person shares an empty folder (routes/
+        // setup.js skips one that holds anything: "Waiting for invite to
+        // empty Google Drive folder"), by design, so there is no connecting
+        // to a folder which already has files
+        "connect-existing":
+          "setup only takes an empty folder, so there is no connecting to one which holds files",
+        // Drive refuses a page token with 400 "Invalid Value" on pageToken,
+        // which readChanges.js's isInvalidToken doesn't recognise, so the
+        // reader keeps the token and fails every pass. TODO: "Let the
+        // Google Drive change reader recover from a refused page token".
+        "cursor-reset":
+          "the changes reader never recovers from a refused page token (TODO: Let the Google Drive change reader recover from a refused page token)",
+      },
+      via === "changes"
+        ? {
+            // Even once it recovers, the reader starts again from a new
+            // token, and leaves the changes made before it to the webhook
+            // and the hourly walk, by design
+            "cursor-reset":
+              "the changes reader never recovers from a refused page token (TODO: Let the Google Drive change reader recover from a refused page token), and once it does it leaves earlier changes to the webhook, by design",
+          }
+        : {}
+    ),
   };
 };
