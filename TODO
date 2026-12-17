@@ -211,7 +211,6 @@ Update old dependencies
 - Update these: Stale dependencies
 - stripe@6.36.0, a 2019 client, on your payments path.
 - highlight.js@10 (end-of-life) and jasmine@3.3.1.
-- faker@4.1.0 and colors@1.3.2. Their author sabotaged both projects in 2022, and you still carry them.
 - moment, debug@3, async@2, node-fetch@2.
 - You have a skill that checks Node, nginx and the OS for advisories, but nothing checks npm packages. The checking points at the wrong place.
 
