@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
 const directory = __dirname + "/themes";
 const titleCase = require("../../../helper/titlecase");
-const MinifyCSS = require("clean-css");
+const minifyCSS = require("../../../helper/minifyCSS");
 
 fs.outputJsonSync(
   __dirname + "/index.json",
@@ -22,7 +22,6 @@ fs.outputJsonSync(
       return textA < textB ? -1 : textA > textB ? 1 : 0;
     })
     .map(({ name, path }) => {
-      const minimize = new MinifyCSS({ level: 2 });
       const id = name.slice(0, -".css".length);
       const contents = fs.readFileSync(path, "utf8");
 
@@ -45,7 +44,7 @@ pre code.hljs {
 code.hljs, .hljs {padding: 0;margin:0}
 `;
 
-      const styles = minimize.minify(input).styles;
+      const styles = minifyCSS(input);
       const title = titleCase(id.split("-").join(" "));
 
       const bgregex = /background(?:-color)?:\s?([#0-9a-zA-Z]+)[;]?/gm;

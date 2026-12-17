@@ -1,6 +1,6 @@
-// clean-css minifies the dashboard's bundles; esbuild the docs bundle
-const CleanCSS = require("clean-css");
+// esbuild minifies every bundle
 const esbuild = require("esbuild");
+const minifyCSS = require("../../helper/minifyCSS");
 const { join } = require("path");
 const fs = require("fs-extra");
 const recursiveReadDir = require("./recursiveReadDirSync");
@@ -80,10 +80,8 @@ function bundlesFor(path) {
   };
 }
 
-// The docs bundle is minified by esbuild, which takes a few hundred ms
-// where clean-css took two to three seconds, for the same compressed size.
-// The targets keep it from writing newer syntax than the source uses.
-const DOCUMENTATION_TARGETS = ["chrome60", "edge79", "firefox60", "safari11"];
+// The targets keep esbuild from writing newer syntax than the source uses.
+const DOCUMENTATION_TARGETS = minifyCSS.TARGETS;
 
 const minifyDocumentationCSS = async (css) =>
   (
@@ -170,10 +168,7 @@ module.exports =
         ...sharedFiles,
         ...dashboardFiles.filter((i) => !isTemplateEditorFile(i)),
       ]);
-      await fs.writeFile(
-        join(destination, "dashboard.min.css"),
-        dashboardCSS.styles
-      );
+      await fs.writeFile(join(destination, "dashboard.min.css"), dashboardCSS);
       console.log(
         clfdate(),
         "dashboard.min.css built: ",
@@ -188,7 +183,7 @@ module.exports =
       });
       await fs.writeFile(
         join(destination, "template-editor.min.css"),
-        editorCSS.styles
+        editorCSS
       );
       console.log(
         clfdate(),
@@ -215,4 +210,4 @@ const concatenate = async (files, { callouts = true } = {}) => {
 };
 
 const mergeCSSFiles = async (files, options) =>
-  new CleanCSS({ level: 2 }).minify(await concatenate(files, options));
+  minifyCSS(await concatenate(files, options));

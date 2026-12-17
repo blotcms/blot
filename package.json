@@ -46,7 +46,6 @@
     "bplist-parser": "0.9.0",
     "cheerio": "1.2.0",
     "chokidar": "5.0.0",
-    "clean-css": "5.3.3",
     "codemirror": "5.65.20",
     "connect-redis": "10.0.0",
     "cookie-parser": "1.4.7",

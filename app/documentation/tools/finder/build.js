@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
 const path = require("path");
-const CleanCSS = require("clean-css");
+const minifyCSS = require("../../../helper/minifyCSS");
 const sharp = require("sharp");
 
 const MIME_TYPES = {
@@ -51,7 +51,7 @@ module.exports = async function (only) {
     css = css.split(name).join(datauri);
   }
 
-  css = new CleanCSS().minify(css).styles;
+  css = minifyCSS(css);
 
   return css;
 };
