@@ -3,9 +3,13 @@
 <p>Your site’s pages come from our servers in a facility in Oregon. Its images, stylesheets and scripts come through a CDN with edge servers in ten cities.</p>
 
 <!-- The CDN's edges on Tobler's hyperelliptical projection, drawn by
-     scripts/development/hosting-map/build.mjs -->
+     scripts/development/hosting-map/build.mjs, with larger labels in
+     their own places on phones -->
 <figure class="hosting-map">
+  <picture>
+  <source media="(max-width: 479px)" srcset="{{#cdn}}/images/configure/hosting-map-narrow.svg{{/cdn}}">
   <img src="{{#cdn}}/images/configure/hosting-map.svg{{/cdn}}" width="960" height="485" alt="A world map of our servers in Oregon and the CDN’s edge servers in Los Angeles, Dallas, Chicago, Miami, São Paulo, Paris, Frankfurt, Singapore, Hong Kong and Tokyo" decoding="async">
+  </picture>
   <figcaption>Our servers in Oregon and our CDN’s edge server locations.</figcaption>
 </figure>
 

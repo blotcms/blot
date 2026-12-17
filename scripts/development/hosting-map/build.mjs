@@ -99,7 +99,6 @@ circle { r: 2.75px; }
 @media (max-width: 719px) { text { font-size: 17px; } circle { r: 3.5px; } rect { transform: scale(1.27); } }
 .narrow { display: none; }
 @media (max-width: 559px) { text { font-size: 22px; } circle { r: 4.5px; } rect { transform: scale(1.64); } .wide { display: none; } .narrow { display: inline; } }
-@media (max-width: 419px) { text { font-size: 33px; } circle { r: 6.5px; } rect { transform: scale(2.36); } }
 </style>
 <g fill="none" stroke="#0098de" stroke-width="1" stroke-linejoin="round">
 <path d="${path(geo.geoGraticule10())}" stroke-opacity="0.08"/>
@@ -119,3 +118,51 @@ ${dots
 </svg>
 `;
 fs.writeFileSync(out, svg);
+
+// The map on phones, in its own file that the page picks with a media
+// query (<picture> in hosting.html). Its labels are larger, about 14px on a
+// 375px screen, too large to sit beside dots this close, so each has its
+// own place: [name, x, y, anchor, lines], in the map's units. Dallas, boxed
+// in by Los Angeles, Chicago and Miami, sits below with a line to its dot
+const NARROW_SIZE = 40;
+const NARROW = {
+  Oregon: [196, 70, "end"],
+  "Los Angeles": [14, 150, "start", ["LOS", "ANGELES"]],
+  Dallas: [240, 235, "middle"],
+  Chicago: [262, 76, "start"],
+  Miami: [290, 166, "start"],
+  "São Paulo": [375, 337, "start"],
+  Paris: [472, 120, "end"],
+  Frankfurt: [505, 55, "start"],
+  Singapore: [740, 251, "end"],
+  "Hong Kong": [760, 179, "end"],
+  Tokyo: [821, 100, "middle"],
+};
+const narrowText = (n) => {
+  const [x, y, anchor, lines] = NARROW[n];
+  if (!lines)
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}">${n.toUpperCase()}</text>`;
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}">${lines
+    .map((l, i) => `<tspan x="${x}" dy="${i ? "1em" : 0}">${l}</tspan>`)
+    .join("")}</text>`;
+};
+const dallas = dots[EDGES.findIndex(([n]) => n === "Dallas")];
+const narrow = svg
+  .replace(
+    /<style>[\s\S]*?<\/style>/,
+    `<style>\ntext { font-size: ${NARROW_SIZE}px; }\n</style>`
+  )
+  .replace(/r="2\.75"\/>/g, 'r="6.5"/>')
+  .replace(
+    '<rect x="-2.75" y="-2.75" width="5.5" height="5.5"',
+    '<rect x="-6.5" y="-6.5" width="13" height="13"'
+  )
+  .replace(
+    /<g fill="#0098de">\n[\s\S]*?<\/g>\n<\/svg>/,
+    `<path d="M${dallas.x} ${r(dallas.y + 9)}V${r(NARROW.Dallas[1] - NARROW_SIZE * 0.85)}" stroke="#0098de" stroke-width="1.5"/>
+<g fill="#0098de">
+${Object.keys(NARROW).map(narrowText).join("\n")}
+</g>
+</svg>`
+  );
+fs.writeFileSync(out.replace(/\.svg$/, "-narrow.svg"), narrow);
