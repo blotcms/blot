@@ -15,7 +15,13 @@ const setup = require("../../../onedrive/routes/setup");
 const site = require("../../../onedrive/routes/site");
 const disconnect = require("../../../onedrive/disconnect");
 const sync = require("../../../onedrive/sync");
+const subscriptions = require("../../../onedrive/subscriptions");
 const FakeGraph = require("./fake");
+
+// Taken once, so that an adapter whose cleanup never ran can't leave a later
+// one restoring a fake
+const ORIGINAL_FETCH = fetch.impl;
+const ORIGINAL_CONFIG = config.onedrive;
 
 const APPROOT = "/Apps/Blot";
 
@@ -24,15 +30,12 @@ const EARLIER = APPROOT + "/Blog Folder";
 
 module.exports = function createOneDriveAdapter() {
   const fake = new FakeGraph();
-  const originalFetch = fetch.impl;
-  const originalConfig = config.onedrive;
   let blog = null;
   // The site's folder on the drive, once known
   let root = null;
-  let subscription = null;
 
   fetch.impl = fake.fetch();
-  config.onedrive = Object.assign({}, originalConfig, {
+  config.onedrive = Object.assign({}, ORIGINAL_CONFIG, {
     webhook_secret: "contract-secret",
   });
 
@@ -84,17 +87,27 @@ module.exports = function createOneDriveAdapter() {
       await Blog.set(blog.id, { client: "onedrive" });
 
       if (root) {
-        // What an earlier connection leaves when its sign-in lapses
+        // What an earlier connection leaves when its sign-in lapses: the
+        // account row, with IDs as Graph's POST .../children gave them (in
+        // lower case), and the subscription that connection made, which
+        // lasts its month whatever happens to the sign-in
         const folder = fake.items.get(fake.lookup(root));
         await database.set(blog.id, {
           account_id: fake.account_id,
-          approot_id: fake.idOf(APPROOT),
-          folder_id: folder.id,
+          approot_id: fake.idOf(APPROOT).toLowerCase(),
+          folder_id: folder.id.toLowerCase(),
           folder: folder.name,
+          access_token: fake.accessToken(),
+          access_token_expires: Date.now() + 60 * 60 * 1000,
+          refresh_token: "contract-refresh",
           delta_link: "",
+          last_sync: Date.now(),
+        });
+        await subscriptions.ensure(blog.id);
+        await database.set(blog.id, {
           error_code: 401,
           error_source: "auth",
-          last_sync: Date.now(),
+          error_since: Date.now(),
         });
       }
 
@@ -105,22 +118,16 @@ module.exports = function createOneDriveAdapter() {
 
       const account = await database.get(blog.id);
       root = fake.pathOf(account.folder_id.toLowerCase());
-      subscription = [...fake.subscriptions.keys()].pop() || null;
     },
 
-    // Graph posts a notification for the subscription on the app folder,
-    // which carries no detail. The handler syncs every site on the account
-    // through clients/util/followUpSync: a sync which finds the folder lock
-    // held leaves a follow-up to the sync holding it, and resolves.
+    // Graph posts what the fake would: a notification, which carries no
+    // detail, for each subscription the client made that saw a change under
+    // its resource, with the clientState the client gave it. The handler
+    // syncs every site on the account through clients/util/followUpSync: a
+    // sync which finds the folder lock held leaves a follow-up to the sync
+    // holding it, and resolves.
     async notify() {
-      await site.handleNotifications([
-        {
-          subscriptionId: subscription,
-          clientState: config.onedrive.webhook_secret,
-          changeType: "updated",
-          resource: "/me/drive/special/approot",
-        },
-      ]);
+      await site.handleNotifications(fake.notifications());
     },
 
     // A sync which fails to download a file saves the delta link for the
@@ -153,8 +160,8 @@ module.exports = function createOneDriveAdapter() {
           await site.followUps.alarm.cancel(blog.id);
         }
       } finally {
-        fetch.impl = originalFetch;
-        config.onedrive = originalConfig;
+        fetch.impl = ORIGINAL_FETCH;
+        config.onedrive = ORIGINAL_CONFIG;
         blog = null;
       }
       if (fake.unhandled.length)

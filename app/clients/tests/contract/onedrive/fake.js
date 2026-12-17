@@ -3,9 +3,14 @@
 // util/fetch.js, whose impl the adapter replaces), the requests the OneDrive
 // client sends: Microsoft's token endpoint and /me for sign-in, the app
 // folder, folder creation, uploads, delta queries, item lookups, downloads
-// and subscriptions. Nothing goes over the network: any other host fails as
-// an unreachable one would. Paths here start at the drive's root, so the app
-// folder is "/Apps/Blot".
+// and subscriptions. Nothing goes over the network: a request to any other
+// host is recorded in unhandled and fails as an unreachable host would.
+// Paths here start at the drive's root, so the app folder is "/Apps/Blot".
+//
+// Graph's driveItem delta page documents a delta from the drive's root. The
+// client asks for one from the site's folder, which personal OneDrive allows,
+// so where the page is silent this follows what the client's README recorded
+// from a real account, and otherwise the least kind reading.
 //
 // It follows Graph's own rules where the client relies on them, giving the
 // least kind answer its documentation allows:
@@ -16,18 +21,35 @@
 //   everything inside it, parents first; from a token it lists every change
 //   since, with an item once for each time it changed (Graph says the same
 //   item may come more than once), always as the item is now
-// - a change to an item lists its parent folders too, up to the drive's root
+// - a delta lists each changed item's parent hierarchy too (Graph does
+//   unless asked not to with deltaExcludeParent), and here that hierarchy
+//   runs up to the drive's root, past the folder the delta was asked for:
+//   the app folder, /Apps and the root come in every delta that lists a
+//   change
+// - a change outside the folder is not listed: a delta is scoped to the
+//   folder it was asked for. An item moved out of the folder is listed as
+//   it is now, with its new parent and that parent's hierarchy, rather than
+//   as deleted: the page doesn't say which, and this is the less kind
 // - a renamed or moved item comes alone: what is inside a moved folder isn't
 //   listed
 // - a deleted item has its ID, its parent's ID and the deleted facet, and no
-//   name. A deleted folder comes alone, without what was inside it
+//   name (the page says consumer OneDrive omits only cTag and size; the
+//   client's README saw no name on a real account). A deleted folder comes
+//   alone, without what was inside it
 // - a rename which only changes case is the item with its new name
 // - pages hold pageSize items, with an @odata.nextLink; the last has an
 //   @odata.deltaLink
-// - an expired token (expireCursor) is a 410 resyncRequired, for the delta
-//   link and for a nextLink part way through the pages
-// - a download is a 302 to a pre-authenticated URL, fetched without the
-//   access token
+// - an expired token (expireCursor) is a 410 resyncChangesApplyDifferences,
+//   for the delta link and for a nextLink part way through the pages, with a
+//   Location that starts a fresh enumeration
+// - a download is a 302 to a pre-authenticated URL, which refuses a request
+//   that carries the access token
+// - a subscription is only made for a resource the fake knows (the app
+//   folder, the drive's root or an item by ID), with changeType "updated",
+//   an https notificationUrl and an expiry no more than 42,300 minutes away.
+//   notifications() gives one notification for each subscription it still
+//   holds which saw a change under its resource since the last call, with the
+//   subscription's own clientState and resource
 // - errors are { error: { code, message } } with Graph's status
 const crypto = require("crypto");
 const { posix } = require("path");
@@ -36,6 +58,9 @@ const { ofBuffer } = require("../../../onedrive/util/quickXorHash");
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const LOGIN = "https://login.microsoftonline.com";
 const DOWNLOADS = "https://public.contract-download.invalid";
+
+// Graph's longest driveItem subscription
+const MAX_SUBSCRIPTION_MS = 42300 * 60 * 1000;
 
 function normalize(path) {
   return posix.resolve("/", path);
@@ -91,7 +116,8 @@ class FakeGraph {
     // modified } for what is there, or { id, parent, deleted: true } for a
     // deleted item Graph still reports
     this.items = new Map();
-    // Every change, as the ID key of the item it changed
+    // Every change: { key, from }, the ID key of the item it changed and, for
+    // a move, the key of the folder it left
     this.events = [];
     this.epoch = 0;
     this.nextID = 101;
@@ -101,6 +127,8 @@ class FakeGraph {
     this.failing = new Set();
     this.holds = new Map();
     this.tokens = new Set();
+    // id -> the body the client posted, and whether a change under its
+    // resource awaits a notification
     this.subscriptions = new Map();
     this.unhandled = [];
 
@@ -125,13 +153,30 @@ class FakeGraph {
     return key;
   }
 
-  // Lists the item as changed, and each folder above it
-  changed(key) {
-    for (let at = key; at; at = this.items.get(at).parent) {
-      this.events.push(at);
-      const item = this.items.get(at);
-      if (!item.deleted) item.modified = Date.now();
+  // Lists the item as changed, where from is the folder a move took it
+  // from, and marks each subscription with the change under its resource
+  changed(key, from = null) {
+    this.events.push({ key, from });
+    const item = this.items.get(key);
+    if (!item.deleted) item.modified = Date.now();
+
+    for (const subscription of this.subscriptions.values()) {
+      const watched = subscription.watched;
+      const under = (at) => at === watched || this.inside(at, watched);
+      if (under(key) || (from && under(from))) subscription.changed = true;
     }
+  }
+
+  // The folders above an item, from the drive's root down
+  ancestors(key) {
+    const result = [];
+    for (
+      let at = this.items.get(key).parent;
+      at;
+      at = this.items.get(at).parent
+    )
+      result.unshift(at);
+    return result;
   }
 
   live(key) {
@@ -251,8 +296,7 @@ class FakeGraph {
     if (clash && clash !== key) throw new Error("Already there: " + to);
     item.parent = parent;
     item.name = posix.basename(to);
-    this.changed(key);
-    if (oldParent !== parent) this.changed(oldParent);
+    this.changed(key, oldParent === parent ? null : oldParent);
   }
 
   fail(path) {
@@ -331,25 +375,31 @@ class FakeGraph {
   }
 
   // Each change to the folder or inside it since position, as the item is
-  // now. What went with a removed folder is gone without a trace.
+  // now, after its parent hierarchy. An item moved out of the folder comes
+  // as it is now, outside. What went with a removed folder is gone without
+  // a trace.
   changesSince(folderKey, position) {
-    return this.events
-      .slice(position)
-      .filter(
-        (key) =>
-          this.items.has(key) &&
-          (key === folderKey || this.inside(key, folderKey))
-      )
-      .map((key) => this.resource(key));
+    const within = (key) => key === folderKey || this.inside(key, folderKey);
+    const keys = [];
+
+    for (const { key, from } of this.events.slice(position)) {
+      if (!this.items.has(key)) continue;
+      if (!within(key) && !(from && this.items.has(from) && within(from)))
+        continue;
+      keys.push(...this.ancestors(key), key);
+    }
+
+    return keys.map((key) => this.resource(key));
   }
 
+  // The folder's delta URL, from token, or from the start without one
   deltaURL(folderKey, token) {
     return (
       GRAPH +
       "/me/drive/items/" +
       encodeURIComponent(this.items.get(folderKey).id) +
-      "/delta?token=" +
-      encodeURIComponent(token)
+      "/delta" +
+      (token ? "?token=" + encodeURIComponent(token) : "")
     );
   }
 
@@ -383,25 +433,16 @@ class FakeGraph {
     if (!folder || folder.deleted)
       return graphError(404, "itemNotFound", "Item not found");
 
+    // The Location starts a fresh enumeration, which the client does anyway
     const resync = () =>
       graphError(
         410,
-        "resyncRequired",
-        "Resync required. Replace any local items with the server's version (including deletes) if you're sure that the service was up to date with your local changes when you last sync'd. Upload any local changes that the server doesn't know about.",
-        { Location: this.deltaURL(folderKey, "resync." + this.epoch) }
+        "resyncChangesApplyDifferences",
+        "Resync required. Replace any local items with the server's version (including deletes) if you're sure that the service was up to date with your local changes when you last synched. Upload any local changes that the server doesn't know about.",
+        { Location: this.deltaURL(folderKey) }
       );
 
-    if (token === "latest")
-      return this.page(
-        folderKey,
-        { entries: [], end: this.events.length, id: null },
-        0
-      );
-
-    if (!token || token.startsWith("resync.")) {
-      if (token && token !== "resync." + this.epoch) return resync();
-      return this.firstPage(folderKey, this.enumerate(folderKey));
-    }
+    if (!token) return this.firstPage(folderKey, this.enumerate(folderKey));
 
     const [kind, epoch, ...rest] = token.split(".");
     if (Number(epoch) !== this.epoch) return resync();
@@ -471,9 +512,10 @@ class FakeGraph {
     const body = await readBody(init.body);
 
     if (url.startsWith(LOGIN + "/")) return this.token(body);
-    if (url.startsWith(DOWNLOADS + "/")) return this.serve(url, signal);
+    if (url.startsWith(DOWNLOADS + "/")) return this.serve(url, init);
 
     if (!url.startsWith(GRAPH + "/")) {
+      this.unhandled.push(method + " " + url);
       const err = new TypeError("fetch failed");
       err.code = "ENOTFOUND";
       throw err;
@@ -502,16 +544,13 @@ class FakeGraph {
     if (route === "GET /me/drive/special/approot")
       return json(this.resource(this.approotKey, true));
 
-    if (path === "/subscriptions" && method === "POST") {
-      const request = JSON.parse(body.toString() || "{}");
-      const id = crypto.randomUUID();
-      this.subscriptions.set(id, request);
-      return json(Object.assign({ id }, request), 201);
-    }
+    if (path === "/subscriptions" && method === "POST")
+      return this.subscribe(JSON.parse(body.toString() || "{}"));
 
     let match = /^\/subscriptions\/([^/]+)$/.exec(path);
     if (match) {
-      if (!this.subscriptions.has(match[1]))
+      const subscription = this.subscriptions.get(match[1]);
+      if (!subscription)
         return graphError(404, "itemNotFound", "Subscription not found");
       if (method === "DELETE") {
         this.subscriptions.delete(match[1]);
@@ -519,10 +558,10 @@ class FakeGraph {
       }
       if (method === "PATCH") {
         const changes = JSON.parse(body.toString() || "{}");
-        Object.assign(this.subscriptions.get(match[1]), changes);
-        return json(
-          Object.assign({ id: match[1] }, this.subscriptions.get(match[1]))
-        );
+        const refused = this.refuseExpiry(changes.expirationDateTime);
+        if (refused) return refused;
+        subscription.body.expirationDateTime = changes.expirationDateTime;
+        return json(Object.assign({ id: match[1] }, subscription.body));
       }
     }
 
@@ -574,15 +613,97 @@ class FakeGraph {
     return graphError(400, "invalidRequest", "The fake can't answer " + route);
   }
 
-  // Microsoft's token endpoint: any code or refresh token is good
-  token() {
+  // The item a subscription's resource names, or undefined
+  watchedBy(resource) {
+    const path = "/" + String(resource || "").replace(/^\/+/, "");
+    if (path === "/me/drive/special/approot") return this.approotKey;
+    if (path === "/me/drive/root") return this.rootKey;
+    const match = /^\/me\/drive\/items\/([^/]+)$/.exec(path);
+    return match
+      ? this.live(match[1].toLowerCase()) && match[1].toLowerCase()
+      : undefined;
+  }
+
+  refuseExpiry(expirationDateTime) {
+    const expires = Date.parse(expirationDateTime);
+    if (
+      !Number.isFinite(expires) ||
+      expires <= Date.now() ||
+      expires > Date.now() + MAX_SUBSCRIPTION_MS
+    )
+      return graphError(
+        400,
+        "ExtensionError",
+        "Subscription expiration can only be 42300 minutes in the future."
+      );
+    return null;
+  }
+
+  // POST /subscriptions. Graph would first check the notificationUrl by
+  // posting it a validation token, which has nowhere to go here.
+  subscribe(body) {
+    const watched = this.watchedBy(body.resource);
+    if (!watched)
+      return graphError(
+        400,
+        "InvalidRequest",
+        "Resource not found or not supported: " + body.resource
+      );
+    if (body.changeType !== "updated")
+      return graphError(
+        400,
+        "InvalidRequest",
+        "driveItem subscriptions only support changeType 'updated'"
+      );
+    if (!/^https:\/\//.test(body.notificationUrl || ""))
+      return graphError(
+        400,
+        "InvalidRequest",
+        "The notificationUrl must be https"
+      );
+    const refused = this.refuseExpiry(body.expirationDateTime);
+    if (refused) return refused;
+
+    const id = crypto.randomUUID();
+    this.subscriptions.set(id, { body, watched, changed: false });
+    return json(Object.assign({ id }, body), 201);
+  }
+
+  // What Graph posts to each notificationUrl now: one notification for each
+  // subscription with a change under its resource since the last call
+  notifications() {
+    const result = [];
+    for (const [id, subscription] of this.subscriptions) {
+      if (!subscription.changed) continue;
+      subscription.changed = false;
+      const { body } = subscription;
+      if (Date.parse(body.expirationDateTime) <= Date.now()) continue;
+      result.push({
+        subscriptionId: id,
+        clientState: body.clientState,
+        changeType: "updated",
+        resource: body.resource,
+        subscriptionExpirationDateTime: body.expirationDateTime,
+        tenantId: "",
+      });
+    }
+    return result;
+  }
+
+  // A new access token Graph accepts
+  accessToken() {
     const access = "contract-access-" + crypto.randomBytes(6).toString("hex");
     this.tokens.add(access);
+    return access;
+  }
+
+  // Microsoft's token endpoint: any code or refresh token is good
+  token() {
     return json({
       token_type: "Bearer",
       scope: "Files.ReadWrite.AppFolder offline_access User.Read",
       expires_in: 3600,
-      access_token: access,
+      access_token: this.accessToken(),
       refresh_token:
         "contract-refresh-" + crypto.randomBytes(6).toString("hex"),
     });
@@ -624,7 +745,14 @@ class FakeGraph {
     });
   }
 
-  async serve(url) {
+  // The pre-authenticated URL carries its own authorisation
+  async serve(url, init) {
+    if (header(init.headers, "authorization"))
+      return graphError(
+        401,
+        "InvalidAuthenticationToken",
+        "A pre-authenticated download URL takes no Authorization header"
+      );
     const token = url.slice(DOWNLOADS.length + 1);
     const contents = this.downloads.get(token);
     if (!contents) return new Response("Not found", { status: 404 });
