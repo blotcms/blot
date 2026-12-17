@@ -171,9 +171,10 @@ Git
               repository: it is pointed at Blot and force pushed, as
               /how/sync/git says.
   notify      commits every change since the last notify, pulls (rebasing:
-              Blot commits too, a draft's preview say) and pushes, one push. Resolves once the commit the client has applied is the
-              store's master and no sync holds or waits for the lock; once the
-              push has left a follow-up for a sync already holding the lock
+              Blot commits too, a draft's preview say) and pushes, one push.
+              Resolves once the commit the client has applied is the store's
+              master and no sync holds or waits for the lock; once the push
+              has left a follow-up for a sync already holding the lock
               (followUpSync's dirty flag); or once the push's sync has failed.
   fail, hold  the read of the file's blob from the store (reader.stream), by
               the file's bytes
