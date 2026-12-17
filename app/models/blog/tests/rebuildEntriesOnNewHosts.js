@@ -5,6 +5,11 @@ describe("Blog.set rebuilds entries linking to a new handle or domain", function
   const client = require("../../client");
   const pendingRebuilds = require("../../../sync/pendingRebuilds");
 
+  // The blog forks SITE:blog when it is created, and only a forked template
+  // has a CDN manifest to rebuild. Each test process starts with an empty
+  // Redis, so build the global templates here rather than rely on an
+  // earlier spec in the same process having done it.
+  global.test.templates();
   global.test.blog();
 
   const getEntry = (blogID, path) => Entry.get(blogID, path);
