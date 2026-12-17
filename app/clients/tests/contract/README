@@ -236,8 +236,10 @@ iCloud
               failures while it is in flight. The fake sends system files too
               (the real watcher drops them first), and keeps sending after
               /disconnect, so the routes' own checks are what keep them out.
-              While a sync holds the folder lock, notify() starts the batch
-              and resolves: its requests wait for the lock in the routes
+              It resolves once the routes have let go of the folder lock,
+              which they do after answering the macserver, and any work the
+              answers started is done. While a sync holds the folder lock,
+              notify() starts the batch and resolves: its requests wait for the lock in the routes
               (routes/lock.js). The longer path, where a request gives up
               after 23 s with a 423, is retried and ends in a resync, isn't
               tested.

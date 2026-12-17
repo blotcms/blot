@@ -53,6 +53,19 @@ async function idle() {
   while (work.size) await Promise.allSettled([...work]);
 }
 
+// Once the client is done: the work above, and the folder lock let go. A
+// route answers the macserver before it releases the lock (routes/site),
+// and the release may start more work (the contract's overlap hook)
+async function finished(blogID) {
+  for (let i = 0; ; i++) {
+    await idle();
+    if (!(await folderLock.inspect(blogID)).held && !work.size) return;
+    if (i === 600)
+      throw new Error("iCloud contract: the folder lock is never let go");
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+}
+
 let server = null;
 let port = 0;
 let modules = null;
@@ -250,16 +263,7 @@ module.exports = function createICloudAdapter(options = {}) {
         throw new Error("iCloud contract: the macserver was never asked");
 
       await fake.setupDone;
-      await idle();
-
-      // Whatever setup left holding the folder lock (the build queue's
-      // worker, say) lets go first, or the next notify() would take it for
-      // a sync in progress
-      for (let i = 0; (await folderLock.inspect(blog.id)).held; i++) {
-        if (i === 300)
-          throw new Error("iCloud contract: setup left the folder lock held");
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
+      await finished(blog.id);
 
       const account = await database.get(blog.id);
       if (!account || account.setupComplete !== true || !fake.watching)
@@ -280,7 +284,7 @@ module.exports = function createICloudAdapter(options = {}) {
         return;
       }
       await fake.notify();
-      await idle();
+      await finished(blog.id);
     },
 
     // What brings in a file whose change failed: the macserver's resync
