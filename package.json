@@ -60,7 +60,7 @@
     "fontkit": "1.8.1",
     "form-data": "^4.0.0",
     "fs-extra": "11.4.1",
-    "he": "1.1.0",
+    "he": "2.0.0",
     "highlight.js": "10.4.1",
     "hls.js": "1.7.5",
     "http-auth": "4.2.1",
