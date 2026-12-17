@@ -757,6 +757,9 @@ Make reordering menu links accessible
 Make scrolling code blocks accessible
 - Fix bug with accessibility issues with scrolling and code blocks and tell [Eli](message:%3CCABTvy20uBdfXnfuFQwJ8pg2pK3xcc0L%2B8VBEvJLVwazgHf27DA@mail.gmail.com%3E) if I make any changes
 
+Fix the www redirect for domains with "www." inside them
+- 17 Dec: found reviewing the domain fixes for #3389. app/models/blog/util/backupDomain.js checks indexOf("www.") === -1 rather than whether the name starts with "www.", so a domain such as awww.example.com gets a wrong backup domain (its slice(4)), and the www form of it never redirects. Check startsWith("www.").
+
 ---
 
 Record new video

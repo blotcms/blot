@@ -150,7 +150,11 @@ Domain.route("/").post(saveLimit, async (req, res) => {
 
   if (!hostname) {
     if (!domainInput || !domainInput.trim()) {
-      await updateDomain(blogID, "");
+      try {
+        await updateDomain(blogID, "");
+      } catch (error) {
+        return res.message(res.locals.domainBase + "/custom", refusal(error));
+      }
       // Clear the domain error from the session
       delete req.session[`${blogID}:domainError`];
       delete req.session[`${blogID}:domainWarning`];
@@ -227,9 +231,9 @@ function refusal(error) {
   if (error instanceof Error) return error;
   const reason = error && error.domain;
   if (reason instanceof Error) return reason;
-  return new Error(
-    typeof reason === "string" ? reason : "Please enter a valid domain"
-  );
+  if (typeof reason === "string") return new Error(reason);
+  console.error("Domain could not be saved:", error);
+  return new Error("Domain could not be saved");
 }
 
 const updateDomain = (blogID, domain) => {
