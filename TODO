@@ -347,7 +347,7 @@ Finish the Redis host follow-ups
 - TLS handshakes were about a quarter of billed egress on 21 Oct (#2107): ECDSA certificates shrink each by about a third, and few TLS connections resume today, so look at session reuse and keep-alive (about 1.7 requests per connection). No `ssl_session_tickets` without a shared key (#2271)
 - restore.sh --offsite: have the host download from B2 with a short-lived presigned URL (aws s3 presign on the maintainer's machine, passed over stdin), so a restore doesn't depend on the maintainer's upload speed and the read key still stays off servers. Not tested yet
 - cycle.sh --drill hosts have no AWS credentials (no instance profile), so restoring an S3 backup onto one means copying keys onto it or using --offsite, which streams the dump through the maintainer's machine: on 3 Nov a 2 GB dump took about 30 minutes at 1.2 MB/s. Give drill hosts a read-only instance profile scoped to s3://blot-redis-backups (or reuse the presigned-URL idea above for S3 too), so the host fetches it directly in about a minute
-- Upgrade the Redis server from 6.2 to 8.4+ for native compare-and-set (SET ... IFEQ, DELEX), then drop Lua: helper/lock extend/release become plain commands; helper/alarm claim/renew/complete need per-id claim keys to go native; also the legacy scripts in sync/lock.js, models/user/set.js, helper/flushCachePending.js, clients/icloud/database.js
+- Upgrade the Redis server from 6.2 to 8.4+ for native compare-and-set (SET ... IFEQ, DELEX), then drop Lua: helper/lock extend/release become plain commands; helper/alarm claim/renew/complete need per-id claim keys to go native; also the legacy scripts in sync/lock.js, models/user/set.js, helper/flushProxies/flushCachePending.js, clients/icloud/database.js
 
 Finish checking the proxy container
 - Proxy container follow-ups (cut over 8 Oct 2026, #1941)
@@ -1624,36 +1624,20 @@ Upgrade the Dropbox SDK past 10.34
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
-Fix the proxy matrix check that ten simultaneous misses ask Node once
-- 16 Dec 2026: integration `proxy-matrix`, "site: ten simultaneous misses ask Node once", failed with "asked 3" on #3460 (debug 4, which can't affect the proxy cache lock): https://github.com/blotcms/blot/actions/runs/49914244047/job/153835501728
-- Investigate: whether the cache lock in `proxy/config/diskcache.lua` lets a second request through when the first's lock times out on a starved runner, or whether the check's ten requests don't all arrive while the first is still fetching.
+Stop the unit swap load test failing on one reset connection
+- 16 Dec 2026: #3458 excused drain-timeout cuts of event streams and resets the kernel counts as failed listener migrations (`TCPMigrateReqFailure`). On #3472 at 7022c9922 (seedrandom, dev-only) `a-to-b-again` failed again with one new connection reset before any response byte, at 23:42:58.297, the second blot-green began draining, while the kernel counted 0 migrations handed over and 0 failed. So that reset is not a failed migration: https://github.com/blotcms/blot/actions/runs/49932550367/job/153899629728
+- Earlier failures: `b-to-a-warm` (reset: 1) and `a-to-b` (sse: 2, fixed by #3458), both 16 Dec.
+- Investigate: what resets a connection accepted at the moment the outgoing unit's OpenResty starts its graceful quit when no queued connection is migrated (a connection in the accept queue of a listener that closes, a SYN arriving as the socket closes, or the load generator itself), with a packet capture or `ss` snapshots around the drain line.
 
 Fix the storage folder spec reading names with special characters on S3
 - 16 Dec 2026: `app/storage/tests/folder.js`, "storage/folder on S3 read reads names with non-ASCII, spaces and control characters", ran 7.6 s against the 5 s limit, then threw `NotFoundError: Not a file: /100% #hash ?q.txt` from `app/storage/s3.js:280`. Failed in test 1 on #3450 at 2080f12 (a spec-timeout change that doesn't touch storage): https://github.com/blotcms/blot/actions/runs/49899213985/job/153781097734
 - Investigate: whether the NotFound is a real encoding bug for names with `%`, `#` or `?` (a key encoded twice, or decoded once too often) that a slow run exposes, or only the timeout leaving the next read to race the write.
 
-Fix the storage bucket specs timing out connecting to Redis
-- 16 Dec 2026: the `config/storage-bucket` process failed before running a spec with `ConnectionTimeoutError: Connection timeout` from `@redis/client`. Failed in test 3 on a manual coverage run (nyc) of claude/ci-phase1-measurement at 3830f8ddd (#3379, CI timing and coverage changes only); the re-run passed: https://github.com/blotcms/blot/actions/runs/49767738659/job/153318371647
-- Investigate: whether the lane's Redis was starved by heavy suites sharing the runner under nyc (scripts/tests/ci/README, CPU_WEIGHT), and whether the test Redis client's connect timeout should be longer in CI.
-
-Fix the end-to-end stack failing to start its proxy
-- 9 Dec 2026: app-e2e "Start the stack" failed with `container blot-proxy-e2e-proxy-1 exited (1)` once Redis, the app and the upstream mux were healthy, on #3307 at 1c50c4b26 (Threads importer, no proxy changes). The re-run passed: https://github.com/blotcms/blot/actions/runs/48389943687/job/148610671859
-- 10 Dec 2026: the same on #3308 at 92dbca4f3 (Day One importer, no proxy changes): https://github.com/blotcms/blot/actions/runs/48504289260/job/149006090147
-- 16 Dec 2026: the same on #3372 at a5e66d331 (OneDrive polling, no proxy changes): https://github.com/blotcms/blot/actions/runs/49766236803/job/153313279491
-- Investigate: `proxy/e2e/start-stack.sh` (app-e2e's "Start the stack") now prints what holds :80 and :443, each container's state and logs when the start fails, and retries once. Read those diagnostics on the next failure: the 8 Dec and 15 Dec logs showed OpenResty failing to bind :443 because GitHub's egress proxy listened on 127.0.0.2:443 on some runners. CI proxies now listen on :443 at specific addresses (`PROXY_LISTEN_ADDRESSES`, set by `.github/actions/watch-ports`), so a failure from now on has another cause.
-
 Stop four test shards failing together in one CI job
 - 9 Dec 2026: in test 3 of `node` on master at 11a7f37f9 (#3278, which only changes the CDN prototype), the app/export, app/sandbox, proxy and app/sync shards all failed at once. app/export's `app/export/tests/restore.js`, "restore brings a site back as it was", timed out after 15000 ms ("Async callback was not invoked"). The re-run of the failed job passed: https://github.com/blotcms/blot/actions/runs/48300899424/job/148292590839
 - Found 16 Dec: the runner was starved, not the specs. The re-run (attempt 2, same lanes and plan) took 6 s for app/export against 47 s, 49 s for app/sandbox against 365 s, 171 s for app/sync against 598 s and 2 s for scripts/deploy against 15 s; even setting up the lanes took 6 s against 0 s. Pure CPU specs were only about 1.5 times slower, while process start (module loading) was about 7 times slower and config/storage-bucket's MinIO specs 16 times, which points at the disk more than the CPU. The other first failures were timeouts too: app/sync's "a larger blog Fix() is a no-op on a clean 200+ entry blog" (180 s), app/sandbox's "pandoc worker converts every markdown fixture" (120 s) and proxy's "broker: a worker that dies, answers nonsense or is too slow is replaced"; the rest of each shard's failures followed from them.
+- 16 Dec 2026: the same in test 2 on #3467 at 53fa3c013 (helper moves, nothing these specs load changes behaviour): the app/blog shard had 9 Jasmine 5 s timeouts (posts per page, popular tags, routing, backlinks, renames, entries) plus "Cannot sync blog" lock errors, and app/sync failed "dependents batch rebuilds ... drainDependents". The new runner line said tasks waited for the CPU 21% of the time. The re-run passed: https://github.com/blotcms/blot/actions/runs/49923527399/job/153868190347
 - Investigate: `run-lanes.sh` now prints how long tasks waited for the CPU, I/O and memory (/proc/pressure) and the steal time over the lanes ("Runner over the …s of the lanes"). On the next failure, compare that line with a passing job's to confirm a starved disk, and if it recurs, look at moving the test jobs to larger runners.
-
-Stop app-e2e failing when the app container exits at start
-- 8 Dec 2026: in "Start the stack", `blot-proxy-e2e-app-1` exited (1) about 3 s after starting, before any test ran; the log shows no error from the app. Failed on master at 8a2272161 (#3263, which only turns HTTP/2 and HTTP/3 on in the proxy) and passed on a re-run: https://github.com/blotcms/blot/actions/runs/48154696509/job/147790782257
-- Investigate: the 16 Dec failure (master at 07761da9c, unit mode) was the :443 clash with GitHub's egress proxy on 127.0.0.2:443, now avoided by `PROXY_LISTEN_ADDRESSES`. If the app container still exits at start, `proxy/e2e/start-stack.sh` prints the logs and what holds the ports.
-
-Fix the restore spec timing out when run again from any step
-- 11 Dec 2026: `app/export/tests/restore.js`, "restore can run again from any step without harm", timed out after 15000 ms ("Async callback was not invoked"). Failed in test 1 on master at 84f3b5d74 (#3334, which only removes CDN rule migrations): https://github.com/blotcms/blot/actions/runs/48772798947/job/149940980265
-- Investigate: which step of the restore hangs when it is repeated, and whether the spec does more restores than fit in 15 s on a busy runner.
 
 Fix the template image upload spec timing out
 - 7 Dec 2026: `app/dashboard/site/template/tests/upload-image.js`, "upload template image keeps the existing value when no file is submitted and rejects undeclared keys", timed out after 5000 ms ("Async callback was not invoked"). Failed in test 3 on #3241 at 2c705364b, which doesn't touch template uploads: https://github.com/blotcms/blot/actions/runs/47815626833/job/146616962599
