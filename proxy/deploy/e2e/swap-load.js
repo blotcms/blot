@@ -265,7 +265,7 @@ function decode(res) {
   throw new Error("unexpected content-encoding " + enc);
 }
 
-// One purge, as Node's helper/flushCache.js sends it (GET /purge?host=H), retried
+// One purge, as Node's helper/flushProxies/flushCache.js sends it (GET /purge?host=H), retried
 // the way it is: a proxy answers 503 until it has rebuilt its purge
 // index, and the connection to a container being stopped can fail
 async function purge(host, stats) {
