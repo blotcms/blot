@@ -131,7 +131,6 @@ function newTotals() {
     deletedDirs: 0,
     deletedBytes: 0,
     cacheKeysDeleted: 0,
-    legacyCacheKeys: 0,
     missingDirs: 0,
     rebuildsQueued: 0,
     generatedFailed: 0,

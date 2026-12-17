@@ -458,14 +458,14 @@ Blot no longer owns the domain.
     again, by their exact object keys; a directory a build made again is kept
     for another round. Cache entries that point at directories missing from
     the bucket, and `everything` members with nothing behind them, are
-    deleted in the main pass, and so are results from before the current layout that point at the old CDN (`blotcdn.com`, `/image-cache/`, `/thumbnails/<digits>/`; nothing can use them) with their URL keys, counted in `legacyCacheKeys`. A bookmark screenshot isn't in the transformer cache
+    deleted in the main pass. A bookmark screenshot isn't in the transformer cache
     (the plugin reuses a file if it exists), so a build that has just found
     one can link it in the seconds before the second pass deletes it, after six hours
     unreferenced; the next rebuild takes it again (accepted, #2745). The
     switch is `GENERATED` in `index.js`: `off`, `report` (reads everything and
     fills the totals, writes nothing, so that `apply` starts with the main pass) or
     `apply`, the default since #2745's report and test-blog runs. The totals (`generatedBlogs`, `candidates`,
-    `candidateBytes`, `deletedDirs`, `deletedBytes`, `cacheKeysDeleted`, `legacyCacheKeys`,
+    `candidateBytes`, `deletedDirs`, `deletedBytes`, `cacheKeysDeleted`,
     `generatedFailed`, `secondPassBlogs`) are in the hash and logged at the end of a run; a blog
     whose step fails (any read) has nothing deleted and still gets its
     Perma-Cache check. One blog by hand, in a unit:
