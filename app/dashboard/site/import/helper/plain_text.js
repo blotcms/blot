@@ -35,9 +35,12 @@ function escapeUnderscores(paragraph) {
   for (const i of opens) if (i < last) escape.add(i);
   for (const i of closes) if (i > first) escape.add(i);
 
-  return Array.from(paragraph, (char, i) =>
-    escape.has(i) ? "\\_" : char
-  ).join("");
+  // By UTF-16 index, as the scan above counted, so an emoji before an
+  // underscore doesn't shift which character is escaped
+  let out = "";
+  for (let i = 0; i < paragraph.length; i++)
+    out += escape.has(i) ? "\\_" : paragraph[i];
+  return out;
 }
 
 module.exports = function plainText(text) {

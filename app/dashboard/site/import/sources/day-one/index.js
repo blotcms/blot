@@ -225,7 +225,9 @@ function afterImages(entry) {
   if (typeof entry.content === "string") {
     entry.content = entry.content
       .replace(/\n[ \t]*(?:\n[ \t]*){2,}/g, "\n\n")
-      .trim();
+      // Blank lines only: leading spaces may make an indented code block
+      .replace(/^(?:[ \t]*\n)+/, "")
+      .replace(/\s+$/, "");
     if (hadMedia && !entry.content) return null;
   }
 

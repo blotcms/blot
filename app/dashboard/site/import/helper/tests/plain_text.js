@@ -33,5 +33,6 @@ describe("import plain text", function () {
     expect(plainText("say _this and that_ now")).toBe(
       "say \\_this and that\\_ now"
     );
+    expect(plainText("😀 _hello_")).toBe("😀 \\_hello\\_");
   });
 });
