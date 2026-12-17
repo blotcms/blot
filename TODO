@@ -638,6 +638,7 @@ Improve Dropbox sync
 - A restart mid-transfer now resumes it (#2923), but a file over 140 MB restarts its upload session from zero. Persist the session id and offset if that turns out to matter.
 - Bug: run reset-to-blot when sync fails / errors
 - Bug: ensure you can move the folder in full-folder permission mode
+- Check what case Dropbox gives a deleted file's name. The sync resolves only the parent folders of a deleted path against the folder (`determinePathOnDisk` in `app/clients/dropbox/sync/index.js`), so if Dropbox lowercases the last part too, as the comment in `app/sync/fix/entry-ghosts.js` says it does, a removed `Hello.md` or `Photos` folder stays on Blot until the hourly walk. The contract's fake (`app/clients/tests/contract/dropbox/fake.js`) follows Dropbox's documentation, which promises the last part's case (16 Dec 2026, #3453).
 - Surface errors during setup on dashboard: a first connect that fails after sign-in loses its error (the setup record is dropped, so the sign-in step shows no problem), and a stalled copy shows only in the Status line, not on the copy step (#2914).
 
 Improve git sync
@@ -658,6 +659,14 @@ Improve iCloud sync
 - Investigate setting up paralell server with 'Advanced Data Protection' enabled so users with this setting can sync to Blot as well
 
 ---
+
+Unpublish the posts in a folder removed from Dropbox
+- 16 Dec 2026, found by the sync client contract (#3453). The contract's fake reports a removed folder as one deleted entry, not one per file inside, as Dropbox may (check on the dbtest site whether it sends an entry per file). Then the webhook sync (`app/clients/dropbox/sync/index.js`) removes the folder from disk but queues only the folder's own path, and `app/sync/update` drops only the entry at that path, so the posts inside stay published until the hourly walk or Fix()'s entry-ghosts check removes them. A folder moved on Dropbox is reported the same way (a deleted entry for the old path, then the new folder and its files), so its posts are published twice, at the old path and the new, meanwhile.
+- Queue the folder's descendants as the walk does (`localDescendants`, `reset-to-blot.js`), or have update drop the entries under a vanished folder for every client. Then take `folder-remove` and `folder-move` out of the Dropbox adapter's pending list (`app/clients/tests/contract/dropbox/adapter.js`).
+
+Stop macOS folder icon files syncing
+- 16 Dec 2026, found by the sync client contract (#3453). `app/clients/util/shouldIgnoreFile.js` trims the whole path before it looks for `Icon\r`, so an `Icon\r` file at the end of a path (macOS puts one in every folder given a custom icon) is not recognised, and every client syncs it into the folder. Check the last component before trimming.
+- The Dropbox contract leaves `/Icon\r` out of its ignored files until this is fixed (`app/clients/tests/contract/dropbox/adapter.js`): add it back with the fix.
 
 Fix wrong next bill dates for some PayPal customers
 - Fix bug with the paypal next bill dates are not syncing correctly for some users (e.g.slopserve)
@@ -1621,6 +1630,11 @@ Upgrade the Dropbox SDK past 10.34
 ---
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
+
+Fix the Fix() regression spec timing out on a larger blog
+- 16 Dec 2026: `app/sync/fix/tests/regression.js`, "sync/fix regression (outcome-based) a larger blog Fix() is a no-op on a clean 200+ entry blog, and touches only the entries that were corrupted", timed out after 180000 ms, then failed with "TypeError: Fix: Expected blog as first argument". The only failure in app/sync (169 of 170 passed, the suite took 364 s). Failed in test 2 on #3453 at 1f362c01d (sync client contract specs, nothing in app/sync): https://github.com/blotcms/blot/actions/runs/49927073884/job/153880612155
+- It also timed out on 16 Dec alongside the starved-runner failures (see "Stop four test shards failing together in one CI job").
+- Investigate: how long building and fixing the 200+ entry blog takes on a busy lane, and why the spec's cleanup calls Fix() without a blog once it has timed out.
 
 Stop the unit swap load test failing on one reset connection
 - 16 Dec 2026: #3458 excused drain-timeout cuts of event streams and resets the kernel counts as failed listener migrations (`TCPMigrateReqFailure`). On #3472 at 7022c9922 (seedrandom, dev-only) `a-to-b-again` failed again with one new connection reset before any response byte, at 23:42:58.297, the second blot-green began draining, while the kernel counted 0 migrations handed over and 0 failed. So that reset is not a failed migration: https://github.com/blotcms/blot/actions/runs/49932550367/job/153899629728
