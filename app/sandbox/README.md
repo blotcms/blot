@@ -376,7 +376,7 @@ Their jails differ from the others (`networkArgs` in `proxy/unit/sandbox/jail.js
   wait for an import batch that is running (the verification's 5s covers the
   request, not the wait).
 - **The fetch shares the unit's sandbox subtree** (`system-blot-<unit>.slice/sandbox`,
-  512 MiB) with the image jobs (each up to 512 MiB, but two at once for the three sharp jobs that decode a whole image). The fetch
+  512 MiB) with the image jobs (each up to 512 MiB, and one at a time for the three sharp jobs that decode a whole image). The fetch
   jobs' cgroups are in it, so their 256 + 256 MiB are limited by its 512 MiB, not added to it: the image jobs
   have whatever the fetch jobs aren't using. (The retired proxy jail's
   128 MiB cgroup is gone from it.) The subtree's final size is for
