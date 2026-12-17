@@ -1,3 +1,37 @@
+/* Code on the public site and in the docs, in Plex Mono from the font
+   library (app/blog/static/fonts/plex-mono), which the CDN serves at
+   /fonts/ beside this stylesheet. The dashboard keeps its own (base.css) */
+@font-face {
+  font-family: "Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/plex-mono/regular.woff2") format("woff2"),
+    url("/fonts/plex-mono/regular.woff") format("woff");
+}
+
+@font-face {
+  font-family: "Plex Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/plex-mono/italic.woff2") format("woff2"),
+    url("/fonts/plex-mono/italic.woff") format("woff");
+}
+
+@font-face {
+  font-family: "Plex Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/plex-mono/bold.woff2") format("woff2"),
+    url("/fonts/plex-mono/bold.woff") format("woff");
+}
+
+code {
+  font-family: "Plex Mono", Consolas, monaco, monospace;
+}
+
 html:has(.documentation-layout) {
   overflow-y: scroll;
 }

@@ -21,6 +21,9 @@ const LANGUAGE_CLASSES = [
   "plaintext",
 ];
 
+// Recognised, so they're framed like the rest, but not coloured
+const PLAIN = ["markdown"];
+
 function getLanguageFromClass(classAttr) {
   if (!classAttr || typeof classAttr !== "string") return null;
   const classes = classAttr.trim().split(/\s+/);
@@ -45,6 +48,13 @@ module.exports = function ($) {
 
     const lang = getLanguageFromClass($pre.attr("class"));
     if (!lang) return;
+
+    // Markdown samples stay plain: colouring them hides what they show. The
+    // class keeps the block's frame (css/hljs.css)
+    if (PLAIN.includes(lang)) {
+      $code.addClass("hljs");
+      return;
+    }
 
     let code = $code.html();
     // Unescape entities that may have been encoded by cheerio/HTML
