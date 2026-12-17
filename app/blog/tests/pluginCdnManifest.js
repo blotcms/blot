@@ -19,7 +19,7 @@ describe("plugin CDN manifest updates", function () {
 
     // Verify initial state has no analytics
     const initialScriptContent = await this.text(initialCDNUrl);
-    expect(initialScriptContent).not.toContain("www.google-analytics.com");
+    expect(initialScriptContent).not.toContain("www.googletagmanager.com");
 
     // Update analytics plugin - this should trigger CDN manifest update
     await this.blog.update({
@@ -77,7 +77,7 @@ describe("plugin CDN manifest updates", function () {
 
     // Verify analytics is present
     const initialScriptContent = await this.text(initialCdnUrl);
-    expect(initialScriptContent).toContain("www.google-analytics.com");
+    expect(initialScriptContent).toContain("www.googletagmanager.com");
 
     // Disable analytics plugin
     const pluginsWithoutAnalytics = {
@@ -96,7 +96,7 @@ describe("plugin CDN manifest updates", function () {
 
     // Verify analytics is no longer present
     const updatedScriptContent = await this.text(updatedCdnUrl);
-    expect(updatedScriptContent).not.toContain("www.google-analytics.com");
+    expect(updatedScriptContent).not.toContain("www.googletagmanager.com");
   });
 
   it("updates CDN manifest hash when analytics provider changes", async function () {
@@ -144,6 +144,6 @@ describe("plugin CDN manifest updates", function () {
     // Verify the new provider is present
     const updatedScriptContent = await this.text(updatedCdnUrl);
     expect(updatedScriptContent).toContain("plausible.io/js/plausible.js");
-    expect(updatedScriptContent).not.toContain("www.google-analytics.com");
+    expect(updatedScriptContent).not.toContain("www.googletagmanager.com");
   });
 });
