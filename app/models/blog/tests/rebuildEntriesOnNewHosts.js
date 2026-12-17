@@ -2,13 +2,17 @@ describe("Blog.set rebuilds entries linking to a new handle or domain", function
   const Blog = require("..");
   const Entry = require("../../entry");
   const BLOT_CDN_TOKEN = require("../../../blog/render/replaceFolderLinks/cdnToken");
-  const rebuildEntriesOnNewHosts = require("../rebuildEntriesOnNewHosts");
+  const client = require("../../client");
+  const pendingRebuilds = require("../../../sync/pendingRebuilds");
 
+  // The blog forks SITE:blog when it is created, and only a forked template
+  // has a CDN manifest to rebuild. Each test process starts with an empty
+  // Redis, so build the global templates here rather than rely on an
+  // earlier spec in the same process having done it.
+  global.test.templates();
   global.test.blog();
 
   const getEntry = (blogID, path) => Entry.get(blogID, path);
-
-  const getBlog = (blogID) => Blog.get({ id: blogID });
 
   const setBlog = (blogID, updates) => Blog.set(blogID, updates);
 
@@ -62,15 +66,56 @@ describe("Blog.set rebuilds entries linking to a new handle or domain", function
     expect(other.html).not.toContain(BLOT_CDN_TOKEN);
   }, 20000);
 
+  afterEach(async function () {
+    await pendingRebuilds.alarm.cancel(this.blog.id);
+    await client.del([
+      pendingRebuilds.pendingKey(this.blog.id),
+      pendingRebuilds.runningKey(this.blog.id),
+      pendingRebuilds.attemptsKey(this.blog.id),
+    ]);
+  });
+
   it("does nothing when the new hosts aren't in any entry", async function () {
-    const former = await getBlog(this.blog.id);
     const before = await getEntry(this.blog.id, "/linked.txt");
 
     await setBlog(this.blog.id, { domain: "unused.example.com" });
-    await rebuildEntriesOnNewHosts(this.blog.id, former);
+    await waitFor(
+      async () => !(await pendingRebuilds.pending(this.blog.id)).length
+    );
 
     const after = await getEntry(this.blog.id, "/linked.txt");
 
     expect(after.html).toEqual(before.html);
   });
+
+  it("records the rebuild, which a later process resumes", async function () {
+    // The process is killed after saving the change: it records the work
+    // but never starts it
+    spyOn(pendingRebuilds, "request").and.callFake((blogID, flags) =>
+      pendingRebuilds.queue(blogID, flags)
+    );
+
+    await setBlog(this.blog.id, { domain: "new.example.com" });
+
+    const flags = await pendingRebuilds.pending(this.blog.id);
+
+    expect(flags).toContain("host:new.example.com");
+
+    // Only a template of the blog's own has a manifest to update, and the
+    // test blog has none when copying the default template fails
+    const { template } = await Blog.get({ id: this.blog.id });
+    if (template && template.indexOf(this.blog.id + ":") === 0)
+      expect(flags).toContain("manifest");
+
+    const waiting = await getEntry(this.blog.id, "/linked.txt");
+    expect(waiting.html).not.toContain(BLOT_CDN_TOKEN);
+
+    // After the restart the alarm runs it
+    await pendingRebuilds.run(this.blog.id);
+
+    const rebuilt = await getEntry(this.blog.id, "/linked.txt");
+
+    expect(rebuilt.html).toContain(BLOT_CDN_TOKEN);
+    expect(await pendingRebuilds.pending(this.blog.id)).toEqual([]);
+  }, 20000);
 });

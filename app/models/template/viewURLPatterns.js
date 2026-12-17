@@ -5,8 +5,7 @@ const urlNormalizer = require("../../helper/urlNormalizer");
 /**
  * The URL patterns stored for a view: its own urlPatterns, or for a view saved
  * before patterns existed, its one URL. setView stores these in the template's
- * url_patterns hash, and scripts/template/backfill-url-patterns.js uses them
- * for views saved before setView did.
+ * url_patterns hash.
  *
  * @param {object} view - A deserialized view, with url and urlPatterns.
  * @returns {?Array} - The patterns, or undefined if the view has no URL.
@@ -170,33 +169,16 @@ function matchViewPatterns(entries, pathname, kind) {
 }
 
 /**
- * Resolve a pathname to a view: exact patterns, then the exact-URL key if the
- * view it names has no patterns, then parameter patterns, then wildcards.
+ * Resolve a pathname to a view: exact patterns, then parameter patterns, then
+ * wildcards.
  *
  * @param {Array} entries - As returned by parseViewPatterns.
- * @param {object} viewPatternStrings - The Redis hash the entries came from.
  * @param {string} pathname - The pathname to match, without a query string.
- * @param {?string} exactKeyView - The view named by the exact-URL key, if any.
- * @returns {object|null} - {viewName, pattern, params}; pattern is null for an
- *   exact-URL key match.
+ * @returns {object|null} - {viewName, pattern, params}.
  */
-function resolveView(entries, viewPatternStrings, pathname, exactKeyView) {
-  const exact = matchViewPatterns(entries, pathname, EXACT);
-  if (exact) return exact;
-
-  // Only views without stored patterns (legacy) are routed by their key
-  if (
-    exactKeyView &&
-    !isReadme(exactKeyView) &&
-    !Object.prototype.hasOwnProperty.call(
-      viewPatternStrings || {},
-      exactKeyView
-    )
-  ) {
-    return { viewName: exactKeyView, pattern: null, params: null };
-  }
-
+function resolveView(entries, pathname) {
   return (
+    matchViewPatterns(entries, pathname, EXACT) ||
     matchViewPatterns(entries, pathname, PARAMETERS) ||
     matchViewPatterns(entries, pathname, WILDCARDS)
   );

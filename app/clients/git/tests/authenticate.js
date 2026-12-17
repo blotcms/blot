@@ -100,6 +100,44 @@ describe("git client authenticate", function () {
     next.call(this);
   });
 
+  it("rejects another scheme and malformed Basic credentials", async function () {
+    const repo = require("../repo");
+    const handleSpy = spyOn(repo, "handleSmartHttp").and.callThrough();
+    const path =
+      "/clients/git/end/" +
+      this.blog.handle +
+      ".git/info/refs?service=git-upload-pack";
+    const headers = [
+      "Bearer " + url.parse(this.repoUrl).auth,
+      "Basic !!!not-base64!!!",
+      "Basic " + Buffer.from("no-colon").toString("base64"),
+      "Basic",
+    ];
+
+    for (const authorization of headers) {
+      const status = await new Promise((resolve, reject) => {
+        const req = http.request(
+          {
+            hostname: "127.0.0.1",
+            port: this.server.port,
+            path,
+            headers: { authorization },
+          },
+          (res) => {
+            res.resume();
+            res.on("end", () => resolve(res.statusCode));
+          }
+        );
+        req.on("error", reject);
+        req.end();
+      });
+
+      expect(status).toBe(401, authorization);
+    }
+
+    expect(handleSpy).not.toHaveBeenCalled();
+  });
+
   [
     ["rejects an unsupported method during authentication", false, 401, false],
     ["answers an authenticated unsupported method", true, 405, true],

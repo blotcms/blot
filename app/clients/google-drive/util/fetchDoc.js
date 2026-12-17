@@ -91,6 +91,8 @@ function unsupported(doc) {
       const embedded =
         (object.inlineObjectProperties || {}).embeddedObject || {};
       if (!embedded.imageProperties) return "drawing";
+      // The Docs API gave no URL to fetch it from
+      if (!embedded.imageProperties.contentUri) return "image without a source";
     }
     if (JSON.stringify(dt.body || {}).includes('"equation"')) return "equation";
   }

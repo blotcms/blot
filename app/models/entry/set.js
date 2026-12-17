@@ -21,7 +21,7 @@ const addToSchedule = require("./scheduled");
 const notifyDrafts = require("./_notifyDrafts");
 const assignToLists = require("./_assign");
 const { DELETED_ENTRY_TTL_SECONDS } = require("../entries/sweepExpiredDeleted");
-const serialByKey = require("../../helper/serialByKey");
+const serialByKey = require("./serialByKey");
 const guard = require("../../storage/folder/guard");
 
 // One blog's saves run one at a time in this process, each from its first

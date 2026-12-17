@@ -39,12 +39,18 @@ const {
   list,
   get,
   search,
+  drop,
 } = require("../../models/question");
 const render = require("./render");
 const Paginator = require("./paginator");
 const config = require("../../config");
 const flush = require("../tools/flush-cache");
 const client = require("../../models/client");
+
+// Only the maintainer may delete a question. Anyone signed in may edit one,
+// and blanking it was once the only way to remove it.
+const isMaintainer = (req) =>
+  !!(req.session && req.session.uid && req.session.uid === config.admin.uid);
 
 // Each question emails the maintainer, so one address, and one account,
 // may post this many per hour. The POST is not cached by the proxy
@@ -387,6 +393,8 @@ Questions.route("/:id/edit")
       req.log("Retrieving question", id);
       res.locals.topic = await get(id);
       req.log("Retrieved question", id);
+      res.locals.canDelete =
+        isMaintainer(req) && !!res.locals.topic && !res.locals.topic.parent;
       res.render("questions/edit");
     } catch (err) {
       next(err);
@@ -398,6 +406,15 @@ Questions.route("/:id/edit")
 
       if (!req.session || !req.session.uid)
         return res.redirect(`/log-in?then=/questions/${id}/edit`);
+
+      // The Delete button posts here: a POST to the question's own address
+      // would meet the proxy's cache (proxy/config/blot-site.conf)
+      if (req.body.delete) {
+        if (!isMaintainer(req)) return res.status(403).send("Forbidden");
+        await drop(id);
+        flush();
+        return res.redirect("/questions");
+      }
 
       const title = req.body.title || "";
       const body = req.body.body;

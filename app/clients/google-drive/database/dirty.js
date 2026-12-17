@@ -23,6 +23,7 @@ const key = (blogID) => `${PREFIX}dirty-dirs:${blogID}`;
 const seenKey = (blogID) => `${PREFIX}dirty-seen:${blogID}`;
 const movesKey = (blogID) => `${PREFIX}moved-folders:${blogID}`;
 const forcedKey = (blogID) => `${PREFIX}forced-files:${blogID}`;
+const forcedAtKey = (blogID) => `${PREFIX}forced-at:${blogID}`;
 
 module.exports = {
   FULL,
@@ -34,6 +35,7 @@ module.exports = {
       seenKey(blogID),
       movesKey(blogID),
       forcedKey(blogID),
+      forcedAtKey(blogID),
     ]);
   },
 
@@ -106,13 +108,29 @@ module.exports = {
   // Google Docs the hot doc poller saw change (serviceAccount/hotDocPoller.js),
   // which the next apply downloads whatever their modifiedTime says: an open
   // Doc's modifiedTime lags its edits by about 2 minutes. A file stays
-  // forced until a download of it succeeds (unforce).
-  async force(blogID, fileId) {
-    await client
+  // forced until a download of it succeeds (unforce). detectedAt is when the
+  // poller saw the change, ms since the epoch: the live line measures its lag
+  // from that, as Drive's modifiedTime is the lagging one (forcedAt).
+  async force(blogID, fileId, detectedAt = null) {
+    const multi = client
       .multi()
       .sAdd(forcedKey(blogID), fileId)
-      .expire(forcedKey(blogID), TTL_SECONDS)
-      .exec();
+      .expire(forcedKey(blogID), TTL_SECONDS);
+    if (detectedAt) {
+      multi
+        .hSet(forcedAtKey(blogID), fileId, String(detectedAt))
+        .expire(forcedAtKey(blogID), TTL_SECONDS);
+    }
+    await multi.exec();
+  },
+
+  // When the poller detected each forced Doc's change, as { fileId: ms }
+  async forcedAt(blogID) {
+    const stored = await client.hGetAll(forcedAtKey(blogID));
+    const at = {};
+    for (const id in stored)
+      if (Number(stored[id])) at[id] = Number(stored[id]);
+    return at;
   },
 
   async forced(blogID) {
@@ -120,13 +138,18 @@ module.exports = {
   },
 
   async unforce(blogID, fileId) {
-    await client.sRem(forcedKey(blogID), fileId);
+    await client
+      .multi()
+      .sRem(forcedKey(blogID), fileId)
+      .hDel(forcedAtKey(blogID), fileId)
+      .exec();
   },
 
   key,
   seenKey,
   movesKey,
   forcedKey,
+  forcedAtKey,
 };
 
 // A sync a disconnect cancelled can't write these back (sync/seize.js)

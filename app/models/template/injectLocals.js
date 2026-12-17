@@ -11,14 +11,15 @@ const SYNTAX_HIGHLIGHTER_PROPS_TO_DELETE = [
   "colors",
 ];
 
-// The hanging punctuation rules (.pull-double, .push-single, ...) in a
-// font's styles are global classes sized to that font's quotes. They're right
+// The hanging punctuation rules (.pull-double, .push-single, ...) and the
+// .small-caps rule in a font's styles are global classes sized to, or set in,
+// that font. They're right
 // only for the body font (`font`, or `text_font` in the Blog template), so
 // every other font local drops them, otherwise the last font's rules override
 // the body font's.
 const BODY_FONT_KEYS = ["font", "text_font"];
 const TYPESET_RULE =
-  /\.(?:pull|push)-(?:double|single)\s*\{[^}]*\}|\.push-double,\.push-single\s*\{[^}]*\}/g;
+  /\.(?:pull|push)-(?:double|single)\s*\{[^}]*\}|\.push-double,\.push-single\s*\{[^}]*\}|\.small-caps\s*\{[^}]*\}/g;
 
 // Cache for rendered font styles
 const fontStylesCache = new Map();
@@ -46,7 +47,7 @@ function renderFontStyles(fontStyles, fontId) {
 }
 
 // The styles stored for a font local: the registry's, rendered, without
-// the hanging punctuation rules unless it's the body font. Also used by
+// the hanging punctuation and small caps rules unless it's the body font. Also used by
 // templates/index.js to compare a bundled template with what's stored.
 function fontStylesFor(key, registryFont) {
   const styles = renderFontStyles(registryFont.styles, registryFont.id);

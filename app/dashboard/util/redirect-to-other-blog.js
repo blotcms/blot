@@ -1,5 +1,5 @@
 const loadBlogs = require("./load-blogs").basic;
-const Similarity = require("../../helper/similarity");
+const Similarity = require("./similarity");
 
 // Below this a handle is a different site, not a typo of one, so the
 // request gets the 404 page rather than another site's page
@@ -15,7 +15,8 @@ module.exports = async function (err, req, res, next) {
         resolve();
       });
     });
-    if (!req.handle || !req.blogs.length) return next(err);
+    // An account with no sites has no req.blogs
+    if (!req.handle || !req.blogs || !req.blogs.length) return next(err);
     const handle = req.handle;
     let handleToRedirect;
     // The rest of the URL after /sites/<handle>, query included (req.path is

@@ -374,7 +374,7 @@ in the browser from an uncached endpoint, as the footer's local prices ask
 ### Cache purging
 
 Node purges each proxy in `BLOT_REVERSE_PROXY_URLS` independently
-([`app/helper/flushCache.js`](../app/helper/flushCache.js)): a proxy that is
+([`app/helper/flushProxies/flushCache.js`](../app/helper/flushProxies/flushCache.js)): a proxy that is
 down, slow (5s timeout) or returning errors does not stop the others being
 purged. Hosts a proxy missed are recorded in Redis
 (`flushCache:pending:<proxy url>`) and re-sent every 30s until it accepts

@@ -4,7 +4,7 @@ describe("upload template route", function () {
   const fs = require("fs-extra");
   const os = require("os");
   const { join } = require("path");
-  const archiver = require("archiver");
+  const { ZipArchive } = require("archiver");
   const Blog = require("../../../../models/blog");
   const Template = require("../../../../models/template");
   const uploadTemplate = require("../save/upload-template");
@@ -68,7 +68,7 @@ describe("upload template route", function () {
 
   async function zipRequest(blog, files, body = {}) {
     const path = join(tmp, "template.zip");
-    const archive = archiver("zip", { zlib: { level: 9 } });
+    const archive = new ZipArchive({ zlib: { level: 9 } });
     const output = fs.createWriteStream(path);
 
     const finished = new Promise((resolve, reject) => {
@@ -332,36 +332,6 @@ describe("upload template route", function () {
     for (const path of paths) expect(await fs.pathExists(path)).toBe(false);
   });
 
-  it("leaves no url lookups behind after a rollback", async function () {
-    const client = require("../../../../models/client");
-    const key = require("../../../../models/template/key");
-    const setView = Template.setView;
-
-    // setView writes the exact-url key before the view hash, so the failing
-    // view leaves a mapping Template.drop cannot find: drop reads urls from
-    // view hashes and this view never got one
-    spyOn(Template, "setView").and.callFake(async function (id, view) {
-      if (view.name === "second.html") {
-        await client.set(key.url(id, "/second.html"), view.name);
-        throw new Error("Could not save this view");
-      }
-      return setView(id, view);
-    });
-
-    const { req } = await folderRequest(this.blog, {
-      "first.html": "<h1>Hi</h1>",
-      "second.html": "<h1>There</h1>",
-      "package.json": JSON.stringify({ name: "Urls" }),
-    });
-
-    await run(req);
-
-    const templateID = `${this.blog.id}:urls`;
-
-    expect(await client.exists(key.url(templateID, "/first.html"))).toEqual(0);
-    expect(await client.exists(key.url(templateID, "/second.html"))).toEqual(0);
-  });
-
   it("answers rather than hangs on a url which is not text", async function () {
     // setView maps urlNormalizer over a url array inside an asynchronous
     // callback nothing catches. A number there used to throw where no
@@ -398,46 +368,6 @@ describe("upload template route", function () {
     expect(result.body.problems[0].path).toEqual("index.html");
 
     for (const path of paths) expect(await fs.pathExists(path)).toBe(false);
-  });
-
-  it("clears url lookups before it releases the template id", async function () {
-    const client = require("../../../../models/client");
-    const key = require("../../../../models/template/key");
-    const setView = Template.setView;
-    const dropByID = Template.drop.byID;
-
-    spyOn(Template, "setView").and.callFake(async function (id, view) {
-      if (view.name === "second.html") {
-        await client.set(key.url(id, "/second.html"), view.name);
-        throw new Error("Could not save this view");
-      }
-      return setView(id, view);
-    });
-
-    // Dropping the template frees its id for reuse. If the urls were cleared
-    // after that, a second upload of the same name could create a template in
-    // between and have its mappings deleted out from under it.
-    let urlsAtDropTime = null;
-
-    spyOn(Template.drop, "byID").and.callFake(
-      async function (owner, templateID) {
-        urlsAtDropTime = await Promise.all([
-          client.exists(key.url(templateID, "/first.html")),
-          client.exists(key.url(templateID, "/second.html")),
-        ]);
-        return dropByID(owner, templateID);
-      }
-    );
-
-    const { req } = await folderRequest(this.blog, {
-      "first.html": "<h1>Hi</h1>",
-      "second.html": "<h1>There</h1>",
-      "package.json": JSON.stringify({ name: "Ordering" }),
-    });
-
-    await run(req);
-
-    expect(urlsAtDropTime).toEqual([0, 0]);
   });
 
   it("rejects a request with no files", async function () {

@@ -218,7 +218,7 @@ Symbolic links (including links within the blog) and submodules are not supporte
 
 ### External (NPM)
 
-- **`http-auth`** (v3.2.3+): HTTP Basic Authentication middleware
+- **`http-auth`** (v4) and **`http-auth-connect`**: HTTP Basic Authentication middleware
 - **`uuid`** (v3.2.1+): Token generation
 - **`fs-extra`**: File system utilities with Promise support
 - **`lru-cache`**: The stores kept per process

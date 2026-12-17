@@ -348,6 +348,43 @@ describe("models/redis-cache", function () {
     }
   });
 
+  // A cached read must reach Redis with CLIENT CACHING YES ahead of it, or
+  // Redis never tracks the key for this connection and a write from another
+  // container never invalidates it. The client's own writes hide this (it
+  // forgets the keys it writes), so the write comes from a second client.
+  // node-redis 6.4 refused the CLIENT CACHING the cache used to send itself,
+  // and this is what broke.
+  it("drops a cached key written by another client", async function () {
+    const createRedisClient = require("../redis");
+    const client = createRedisClient();
+    const other = createRedisClient({ clientSideCache: false });
+    await client.connect();
+    await other.connect();
+    const key = "blog:cachespec" + Date.now() + ":info";
+    try {
+      await other.set(key, "a");
+      expect(await client.get(key)).toBe("a");
+      expect(await client.get(key)).toBe("a");
+      const { classStats } = createRedisClient.getClientSideCacheStats(client);
+      expect(classStats.info.hits).toBe(1);
+
+      await other.set(key, "b");
+
+      // Redis pushes the invalidation; wait for it to arrive
+      let value;
+      for (let i = 0; i < 50; i++) {
+        value = await client.get(key);
+        if (value === "b") break;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      expect(value).toBe("b");
+    } finally {
+      await other.del(key);
+      await other.quit();
+      await client.quit();
+    }
+  });
+
   // Redis sends the invalidation for a key after the reply to the write which
   // changed it, and a busy connection can deliver the two in separate reads,
   // so the code awaiting the write runs before the invalidation does. Reading

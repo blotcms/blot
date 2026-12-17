@@ -1,7 +1,7 @@
 describe("export", function () {
   global.test.blog();
 
-  const archiver = require("archiver");
+  const { ZipArchive } = require("archiver");
   const yauzl = require("yauzl");
   const client = require("../../models/client");
   const folder = require("../../storage/folder");
@@ -41,7 +41,7 @@ describe("export", function () {
   }
 
   async function exportBlog(blogID, options) {
-    const archive = archiver("zip");
+    const archive = new ZipArchive();
     const chunks = [];
 
     archive.on("data", (chunk) => chunks.push(chunk));

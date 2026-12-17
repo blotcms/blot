@@ -276,6 +276,16 @@ dashboard.get("/", require("./util/load-blogs"), async (req, res) => {
   res.locals.sitesSort = Object.hasOwn(sortValues, cookieSort) ? sort : "";
   res.locals.sitesOrder = order;
 
+  // A sign-in at Microsoft or Dropbox that outlasted the cookie naming the
+  // site (clients/*/routes/site.js) comes back here, with nothing to carry a
+  // message in a session
+  if (req.query.connection === "expired") {
+    res.locals.message = {
+      error: true,
+      text: "The connection took too long. Please start connecting again.",
+    };
+  }
+
   res.locals.title = "Sites";
   res.locals.breadcrumbs.add("Sites", "/sites");
   res.render("dashboard");
