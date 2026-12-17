@@ -4,6 +4,7 @@ const { isRedisUnavailableError } = require("../helper/redisUnavailable");
 const client = require("../models/client");
 const Blog = require("../models/blog");
 const folderLock = require("./lock");
+const servesOnly = require("../helper/servesOnly");
 
 // Whole-blog rebuilds which must finish even if the process running them is
 // killed (a deploy). A settings change (link format, plugins, image metadata,
@@ -22,6 +23,10 @@ const folderLock = require("./lock");
 //   thumbnails  with rebuild, wipe the thumbnails first
 //   imageCache  with rebuild, wipe the cached images first
 //   fix         run Fix() afterwards (the dashboard's Rebuild)
+//   manifest    regenerate the installed template's CDN manifest (a new
+//               handle or domain, see models/blog/set)
+//   host:<host> rebuild the entries linking to a host the blog has gained
+//               (models/blog/rebuildEntriesOnNewHosts)
 //
 // Single paths to build again (queuePaths) go to the build queue
 // (./buildQueue.js). Members "path:<path>" are what queuePaths wrote before
@@ -34,8 +39,16 @@ const folderLock = require("./lock");
 //   blog:<id>:rebuild:attempts  runs started for what is in running
 // and the alarm alarm:due:pending-rebuilds, one per blog, which any process
 // claims (helper/alarm) to run what is waiting once the lock is free.
-const FLAGS = ["resave", "rebuild", "thumbnails", "imageCache", "fix"];
+const FLAGS = [
+  "resave",
+  "rebuild",
+  "thumbnails",
+  "imageCache",
+  "fix",
+  "manifest",
+];
 const PATH = "path:";
+const HOST = "host:";
 
 // A run killed this many times in a row (by a deploy, or by the rebuild
 // itself crashing the process) is given up on rather than tried forever
@@ -54,6 +67,10 @@ function runningKey(blogID) {
 
 function attemptsKey(blogID) {
   return "blog:" + blogID + ":rebuild:attempts";
+}
+
+function isHost(flag) {
+  return typeof flag === "string" && flag.startsWith(HOST) && flag.length > 5;
 }
 
 function log(...args) {
@@ -83,7 +100,7 @@ async function queue(blogID, flags) {
   flags = (flags || []).filter(Boolean);
 
   for (const flag of flags) {
-    if (FLAGS.indexOf(flag) === -1)
+    if (FLAGS.indexOf(flag) === -1 && !isHost(flag))
       throw new TypeError("pendingRebuilds: unknown flag " + flag);
   }
 
@@ -134,8 +151,10 @@ async function runLocked(blogID, folder) {
     return clear(blogID);
   }
 
-  const named = [...flags].filter((flag) => !flag.startsWith(PATH));
-  const paths = flags.size - named.length;
+  const named = [...flags].filter(
+    (flag) => !flag.startsWith(PATH) && !flag.startsWith(HOST)
+  );
+  const paths = [...flags].filter((flag) => flag.startsWith(PATH)).length;
 
   log(
     blogID,
@@ -197,6 +216,23 @@ async function work(blogID, flags, folder) {
   if (paths.length && !rebuild)
     await require("./rebuild")(blogID, { paths, status, log: folderLog });
 
+  // A rebuild has just built every entry again, whatever host it links to
+  const hosts = rebuild
+    ? []
+    : [...flags]
+        .filter((flag) => flag.startsWith(HOST))
+        .map((flag) => flag.slice(HOST.length));
+
+  if (hosts.length)
+    await require("../models/blog/rebuildEntriesOnNewHosts").rebuildEntriesLinkingTo(
+      blogID,
+      hosts
+    );
+
+  // After the entries, as they were queued: Blog.set's own manifest update
+  // for the template needs no entries, so the order is not load-bearing
+  if (flags.has("manifest")) await regenerateManifest(blogID);
+
   if (flags.has("fix")) {
     status("Checking your site for issues");
 
@@ -215,6 +251,24 @@ async function work(blogID, flags, folder) {
     const repaired = require("../clients/util/syncReport").summarize(report);
     if (repaired) console.log("Fix repaired", blogID, repaired);
     status("Finished site rebuild");
+  }
+}
+
+// Template views wrap links to the blog's own hosts in {{#cdn}} when they
+// render, so the installed template's CDN manifest must resolve the blog's
+// current hosts. Reads the blog as it is now, so it is the same work however
+// many times it runs.
+async function regenerateManifest(blogID) {
+  const blog = await Blog.get({ id: blogID });
+  const template = blog && blog.template;
+
+  if (!template || template.indexOf(blogID + ":") !== 0) return;
+
+  try {
+    await require("../models/template/util/updateCdnManifest")(template);
+  } catch (err) {
+    if (isRedisUnavailableError(err)) throw err;
+    log(blogID, "Error updating template CDN manifest", err);
   }
 }
 
@@ -293,6 +347,10 @@ async function request(blogID, flags) {
     return;
   }
 
+  // node-a only serves and takes no folder locks (helper/servesOnly): the
+  // alarm just queued is claimed by a process that builds
+  if (servesOnly()) return;
+
   run(blogID).catch((err) => log(blogID, "failed, will retry", err));
 }
 
@@ -317,6 +375,7 @@ module.exports = {
   start: () => alarms.start(),
   stop: () => alarms.stop(),
   pendingKey,
+  HOST,
   runningKey,
   attemptsKey,
   MAX_ATTEMPTS,

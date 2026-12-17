@@ -9,7 +9,7 @@ const client = require("../client");
 const config = require("../../config");
 const BackupDomain = require("./util/backupDomain");
 const flushCache = require("./flushCache");
-const rebuildEntriesOnNewHosts = require("./rebuildEntriesOnNewHosts");
+const { newHosts } = require("./rebuildEntriesOnNewHosts");
 const normalizeImageExif = require("./util/imageExif").normalize;
 const normalizeConverters = require("./util/converters").normalize;
 const updateCdnManifest = require("../template/util/updateCdnManifest");
@@ -202,30 +202,25 @@ module.exports = async function set(blogID, blog) {
   await flushCache(blogID, former);
 
   // Entries link to the blog's own hosts (see folderAssets), so a new
-  // handle or domain means some stored HTML needs baking again. This
-  // runs in the background, after the caller has its answer: the
-  // caller resumes in a microtask, which runs before setImmediate.
-  if (changes.handle || domainChanged) {
-    setImmediate(function () {
-      rebuildEntriesOnNewHosts(blogID, former);
+  // handle or domain means some stored HTML needs baking again, and the
+  // template's CDN manifest must resolve the new hosts' links too (template
+  // views wrap links to the blog's own hosts in {{#cdn}} when they render).
+  // Both are recorded in Redis and run in the background under the blog's
+  // folder lock (sync/pendingRebuilds), so a restart doesn't lose them. A
+  // blog being created has no former handle and nothing to re-resolve.
+  if ((changes.handle || domainChanged) && former.handle) {
+    // Lazy: sync/pendingRebuilds requires this module's parent
+    const pendingRebuilds = require("../../sync/pendingRebuilds");
+    const flags = newHosts(await get({ id: blogID }), former).map(
+      (host) => pendingRebuilds.HOST + host
+    );
 
-      // Template views wrap links to the blog's own hosts in {{#cdn}}
-      // when they render, so the CDN manifest must resolve the new
-      // hosts' links too. Only the installed template has a manifest
-      // (updateCdnManifest keeps the others empty). A blog being created
-      // has no former handle and nothing to re-resolve, like
-      // rebuildEntriesOnNewHosts; regenerating anyway raced with a
-      // quick Blog.remove and recreated the template's metadata.
-      if (former.handle && template && template.indexOf(blogID + ":") === 0)
-        updateCdnManifest(template).catch(function (manifestErr) {
-          console.log(
-            "Blog.set",
-            blogID,
-            "Error updating template CDN manifest",
-            manifestErr
-          );
-        });
-    });
+    // Only the installed template has a manifest (updateCdnManifest keeps
+    // the others empty)
+    if (template && template.indexOf(blogID + ":") === 0)
+      flags.push("manifest");
+
+    if (flags.length) await pendingRebuilds.request(blogID, flags);
   }
 
   return changesList;
