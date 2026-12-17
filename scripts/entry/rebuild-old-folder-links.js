@@ -88,13 +88,17 @@ async function processBlog(blog) {
         }
       }
     } finally {
-      await lock.done();
+      totals.rebuilt += rebuilt;
+
+      // Render caches are keyed on cacheID, as at the end of a sync. Bumped
+      // even if releasing the lock fails: a re-run doesn't find entries
+      // already rebuilt, so it would never bump it for them.
+      try {
+        await lock.done();
+      } finally {
+        if (rebuilt) await Blog.set(blog.id, { cacheID: Date.now() });
+      }
     }
-
-    totals.rebuilt += rebuilt;
-
-    // Render caches are keyed on cacheID, as at the end of a sync
-    if (rebuilt) await Blog.set(blog.id, { cacheID: Date.now() });
   }
 }
 
