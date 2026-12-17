@@ -41,11 +41,18 @@ console.log(
   `Spec seconds: ${Math.round(measuredTotal)}s measured against ${Math.round(plannedTotal)}s in timings.json (${percent >= 0 ? "+" : ""}${percent}%); ${untimed} untimed files took ${Math.round(untimedSeconds)}s`
 );
 
-if (Math.abs(drift) > THRESHOLD || untimedSeconds > UNTIMED_SECONDS) {
+// A pull request leaves timings.json alone (it is refreshed weekly on
+// master), so a new spec file being untimed there is expected
+const pullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
+
+if (
+  !pullRequest &&
+  (Math.abs(drift) > THRESHOLD || untimedSeconds > UNTIMED_SECONDS)
+) {
   console.log(
     "::warning title=timings.json is stale::This job's specs took " +
       `${percent >= 0 ? "+" : ""}${percent}% against timings.json, and ` +
       `untimed files took ${Math.round(untimedSeconds)}s, so the test lanes ` +
-      "finish unevenly. Refresh it as scripts/tests/ci/README describes."
+      "finish unevenly. Refresh it with scripts/tests/ci/refresh-timings.js."
   );
 }

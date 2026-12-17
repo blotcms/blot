@@ -11,6 +11,32 @@ per-suite entries (keyed as written in TEST_SUITES) as a fallback for files
 it hasn't timed. Every test job computes the plan independently, so it only
 depends on files in the checkout - never anything fetched at run time.
 
+Refreshing timings.json: pull requests never edit it. A spec file it doesn't
+list gets its suite's average, which is close enough until the next refresh,
+and every pull request adding its own line made the file conflict on nearly
+every merge. Once a week (the Monday flaky specs sweep), refresh it from a
+recent pull request's run, since those run without nyc as most runs do, and
+commit it straight to master:
+
+  node scripts/tests/ci/refresh-timings.js <run id>
+
+It takes the run's measured seconds over the old ones, drops files that are
+no longer spec files and sets each suite's entry to the sum of its files'
+seconds. On master and nightly runs every test job prints its measured spec
+seconds against timings.json (drift.js) and warns when they differ by more
+than 40%, or when untimed files took more than 30s: refresh sooner then.
+
+`plan.js --runner=N` to
+get its share of the spec files, then `run-lanes.sh`, which runs that share
+as TEST_LANES lanes in parallel, each with its own Redis, MinIO, network and
+copy of the working tree. A lane is a sequence of test runner processes
+(`node scripts/tests <suite> --files-from=...`), one per suite it was given.
+
+plan.js balances the lanes with timings.json: seconds per spec file, plus
+per-suite entries (keyed as written in TEST_SUITES) as a fallback for files
+it hasn't timed. Every test job computes the plan independently, so it only
+depends on files in the checkout - never anything fetched at run time.
+
 Refreshing timings.json, when a run's lanes finish far apart: every test job
 uploads the seconds it measured per spec file as a `timings-<n>` artifact
 (the nightly run also merges them into `test-timings`, in node.yml's node-ok
