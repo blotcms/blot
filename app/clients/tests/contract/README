@@ -13,6 +13,8 @@ an in-memory fake of the remote. No network, no real accounts.
   google-drive/    the Google Drive adapter and its fake remote (FakeDrive)
   git.js           the spec for the Git client
   git/             the Git adapter, which pushes from a real local clone
+  icloud.js        the spec for the iCloud client
+  icloud/          the iCloud adapter and its fake macserver (FakeMacserver)
 
 The behaviours (ids as in index.js):
 
@@ -316,3 +318,68 @@ Git
               files pushed with Git reach the folder and are built: see
               TODO, "Stop system files pushed with Git reaching the blog
               folder")
+
+
+iCloud
+
+  stubs       the config the client reads the macserver's address, secret and
+              Blot's iCloud account from, in each module that reads them, so
+              they point at the fake; in routes/site/status.js,
+              initialTransfer, validateBlog and syncReport, wrapped (not
+              changed) to note when the work they start after answering the
+              macserver is done; and in init.js the account list
+              (database.iterate), cut to the spec's blog. The modules between
+              those and the routes are loaded fresh with the stubs in place.
+              Everything else is the real code.
+  remote      FakeMacserver (icloud/fake.js), the macserver's two parts: the
+              requests its watcher sends Blot, and the routes Blot calls on
+              it. The folder ignores case, as the Mac's disk does. It serves
+              /macserver on an in-process HTTP server, beside the client's
+              site routes (/clients/icloud) and dashboard routes; the server
+              is closed once the spec file is done. writeOutside writes to the
+              folder of a second blog connected to iCloud, which the
+              macserver sends with that blog's ID
+  connect     routes/dashboard.js (/set-up-folder) asks the fake to /setup;
+              it answers at once and reports the link accepted through
+              /status, which runs sync/initialTransfer.js (copy to iCloud,
+              walk iCloud into Blot, /watch)
+  notify      one batch of requests, as the watcher sends them, one at a time
+              (the macserver sends one blog's requests in turn,
+              limiters.js): each path touched since the last batch, looked
+              at as it is now. A path gone, or there only in another case, is
+              one /delete, even for a folder; a folder is a /mkdir and a walk
+              that sends the subfolders it doesn't know and uploads its files
+              (with fromDirectoryWalk when the folder appeared); a file is an
+              /upload unless it is unchanged since its last push. A move is
+              the new path's /mkdir and uploads, then the old path's /delete;
+              the real watcher can send them in either order, so icloud.js
+              runs case-rename a second time with the /delete first. A change
+              that fails asks for a resync (/status) at once, joined by later
+              failures while it is in flight. The fake sends system files too
+              (the real watcher drops them first), and keeps sending after
+              /disconnect, so the routes' own checks are what keep them out.
+              It resolves once the routes have let go of the folder lock,
+              which they do after answering the macserver, and any work the
+              answers started is done. While a sync holds the folder lock,
+              notify() starts the batch and resolves: its requests wait for the lock in the routes
+              (routes/lock.js). The longer path, where a request gives up
+              after 23 s with a 423, is retried and ends in a resync, isn't
+              tested.
+  fail, hold  the macserver's download of the file from iCloud before it
+              pushes it (failed: never pushed, and a resync is requested),
+              and Blot's /download of it in a walk (a 500)
+  expireCursor
+              iCloud has no cursor. The nearest case: the watcher misses the
+              next changes, and the macserver asks for a resync instead
+  retry       the resync walk found the download still failing, so the file
+              comes back through the hourly sweep (init.js validateAllBlogs,
+              with this hour's idle slice), with all its checks of the blog:
+              the macserver down, a user-side issue, a stuck lock, a stored
+              error or unfinished setup, a recent push
+  ignored     none: the macserver's marker file is in blog_<id>, above the
+              blog's folder
+  pending     pages: the macserver sends each change as a request of its
+              own, with no pages. cursor-reset: a walk skips a file whose
+              size is unchanged, so an edit that keeps the size and whose
+              push failed is never brought in (TODO, "Bring in same-size
+              iCloud edits the macserver failed to push")

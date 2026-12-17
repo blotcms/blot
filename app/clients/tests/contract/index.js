@@ -100,12 +100,20 @@ function watchLock(blogID) {
 
     const release = handle.release;
     let released = false;
+    // The real release always runs, and a hook's error is thrown after it
     handle.release = async function (...args) {
       const hook = state.beforeRelease;
       state.beforeRelease = null;
+      let hookError = null;
       try {
         if (hook) await hook();
-        return await release.apply(this, args);
+      } catch (err) {
+        hookError = err;
+      }
+      try {
+        const result = await release.apply(this, args);
+        if (hookError) throw hookError;
+        return result;
       } finally {
         if (!released) {
           released = true;
