@@ -1,8 +1,8 @@
-// The sync client contract (./index.js) run against the OneDrive client,
-// through its adapter and fake remote (./onedrive/)
-describe("sync client contract: OneDrive", function () {
+// The sync client contract (./index.js) run against the Git client, through
+// its adapter (./git/), with a real clone for the remote
+describe("sync client contract: Git", function () {
   const { behaviours } = require("./index");
-  const createAdapter = require("./onedrive/adapter");
+  const createAdapter = require("./git/adapter");
 
   global.test.timeout(60 * 1000);
   global.test.blog();
