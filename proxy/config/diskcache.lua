@@ -603,7 +603,7 @@ function diskcache.header_filter(self)
 
     -- ngx.var.upstream_status is unset when nginx answered itself (an
     -- intercepted error page)
-    -- X-Accel-Buffering: no (helper/sse.js) is a stream: proxy_cache never
+    -- X-Accel-Buffering: no (helper/sse) is a stream: proxy_cache never
     -- stored one, since it needs buffering. nginx consumes the header, so
     -- it is read from the upstream's.
     if not CACHEABLE[status] or ngx.var.upstream_status == nil
@@ -718,14 +718,8 @@ function diskcache.body_filter(self)
     end
 end
 
--- log_by_lua: publish a complete fill and release the lock
-function diskcache.log(self)
-    local fill = ngx.ctx.diskcache
-
-    -- published or not, requests waiting on the lock then go ahead: they
-    -- find the entry or fetch it themselves
-    self:release()
-
+-- Store a complete fill: its body, then the metadata that points at it
+local function publish(self, fill)
     if not fill or fill.skip or not fill.file then
         return
     end
@@ -797,6 +791,20 @@ function diskcache.log(self)
         local old = directory .. "/" .. fill.key .. "." .. previous.id
         os.remove(old)
         os.remove(old .. ".br")
+    end
+end
+
+-- log_by_lua: publish a complete fill, then release the lock. Requests
+-- waiting on the lock then go ahead, published or not: they find the entry
+-- or fetch it themselves. Releasing first let a waiter in another worker
+-- look for the .meta before this one wrote it and ask Node again.
+function diskcache.log(self)
+    local ok, err = pcall(publish, self, ngx.ctx.diskcache)
+
+    self:release()
+
+    if not ok then
+        error(err, 0)
     end
 end
 

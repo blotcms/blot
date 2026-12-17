@@ -234,7 +234,7 @@ describe("flushCache", function () {
       while (servers.length) servers.pop().close();
     });
 
-    // Minimal in-memory version of helper/flushCachePending
+    // Minimal in-memory version of helper/flushProxies/flushCachePending
     const memoryPending = () => {
       const store = {};
       const clock = { now: 1000 };

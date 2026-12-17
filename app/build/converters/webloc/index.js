@@ -1,5 +1,13 @@
 const fs = require("fs");
 const bplist = require("bplist-parser");
+
+// A Safari webloc holds a handful of objects. bplist-parser 0.9 raised its
+// default cap from 32,768 objects to 1,000,000, and it parses synchronously,
+// so a hostile plist under the cap could hold the process for most of a
+// second and hundreds of MB. Keep the old cap (process-wide: nothing else
+// here reads binary plists).
+const MAX_OBJECTS = 32768;
+bplist.setMaxObjectCount(MAX_OBJECTS);
 const ensure = require("../../../helper/ensure");
 const titlify = require("../../prepare/titlify");
 const withLocal = require("../folderStat").withLocal;

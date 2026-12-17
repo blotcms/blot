@@ -1,6 +1,6 @@
 const Url = require("url");
-const UID = require("./makeUid");
-const makeSlug = require("./makeSlug");
+const UID = require("../../makeUid");
+const makeSlug = require("../../makeSlug");
 
 const basename = require("path").basename;
 const extname = require("path").extname;

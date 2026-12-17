@@ -1,4 +1,4 @@
-const clfdate = require("./clfdate");
+const clfdate = require("../clfdate");
 const prefix = () => `${clfdate()} flushCache:`;
 
 // Purges hosts from every reverse proxy's cache.

@@ -14,7 +14,7 @@
     "**/tests.js",
     "app/clients/icloud/macserver/index.js",
     "app/config.js",
-    "app/helper/eventLoopMonitorWorker.js",
+    "app/helper/eventLoopMonitor/eventLoopMonitorWorker.js",
     "app/sandbox/jobs/*.js",
     "app/templates/source/**/*.js",
     "app/build/plugins/*/public.js",
