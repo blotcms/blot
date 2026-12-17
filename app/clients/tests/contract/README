@@ -151,8 +151,9 @@ Dropbox
 
 iCloud
 
-  stubs       the config the client reads the macserver's address and secret
-              from, in each module that reads it, so they point at the fake;
+  stubs       the config the client reads the macserver's address, secret and
+              Blot's iCloud account from, in each module that reads them, so
+              they point at the fake;
               and, in routes/site/status.js, initialTransfer, validateBlog and
               syncReport, wrapped (not changed) to note when the work they
               start after answering the macserver is done. The modules

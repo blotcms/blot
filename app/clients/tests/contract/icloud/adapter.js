@@ -5,9 +5,10 @@
 // (/clients/icloud: /upload, /delete, /mkdir, /status), its dashboard routes
 // (the setup form), and the fake's own routes, which Blot calls back
 // (/macserver). Replaced with stubs (scripts/tests/util/loadWithStubs.js):
-// - the config the client reads the macserver's address and the shared
-//   secret from, in each module that reads it (they read it once, when
-//   loaded): here they point at the fake, with a secret of the spec's own
+// - the config the client reads the macserver's address, the shared secret
+//   and Blot's iCloud account from, in each module that reads them (they
+//   read it once, when loaded, and none is set in tests): here they point
+//   at the fake, with a secret of the spec's own
 // - in routes/site/status.js, initialTransfer, validateBlog and syncReport,
 //   wrapped to note when the work they start after answering the macserver
 //   is done, so notify() and connect() can wait for it. They run unchanged.
@@ -57,6 +58,8 @@ function build(base) {
     icloud: Object.assign({}, config.icloud, {
       server_address: base + "/macserver",
       secret: SECRET,
+      // Blot's iCloud account, which setup stores beside the link
+      email: config.icloud.email || "icloud@example.com",
     }),
   });
   const withConfig = { [CONFIG]: stubConfig };
