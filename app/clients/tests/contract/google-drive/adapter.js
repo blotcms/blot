@@ -267,7 +267,7 @@ module.exports = function createGoogleDriveAdapter() {
     },
 
     // A change reaches the client two ways at once, as in production: the
-    // changes.list reader lists it (and syncs the directories it touched),
+    // changes.list reader lists the change, syncing the directories it touched,
     // and Drive pushes to the changes.watch channel, whose webhook syncs
     // every blog on the service account. Resolves once every sync they
     // started, and any they queued while running, has finished. A sync that
