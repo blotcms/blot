@@ -2,6 +2,11 @@
 // Redis client: models/redis gives test clients a longer connect timeout.
 process.env.BLOT_TESTS = "1";
 
+// Notes the path of each route as the app's routers are built, for the
+// route-access spec (app/dashboard/tests/route-access.js). It must come
+// before anything requires the app.
+require("./util/recordRoutes");
+
 const Jasmine = require("jasmine");
 const jasmine = new Jasmine();
 const colors = require("../../app/helper/colors");

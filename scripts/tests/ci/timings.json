@@ -499,6 +499,7 @@
   "app/dashboard/tests/folder-upload.js": 0.0,
   "app/dashboard/tests/import-blot.js": 6.3,
   "app/dashboard/tests/index.js": 94.8,
+  "app/dashboard/tests/route-access.js": 90,
   "app/dashboard/tests/save.js": 2.9,
   "app/dashboard/tests/stripeEvents.js": 0.0,
   "app/dashboard/tests/stripe_webhook.js": 4.9,
