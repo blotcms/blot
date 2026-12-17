@@ -139,7 +139,7 @@ describe("pluginHTML", function () {
       ...this.blog.plugins,
       analytics: {
         enabled: true,
-        options: { provider: { Google: true }, trackingID: "UA-12345678-9" },
+        options: { provider: { Google: true }, trackingID: "G-ABC12345" },
       },
     };
     await this.blog.update({ plugins });
@@ -147,7 +147,7 @@ describe("pluginHTML", function () {
     await this.template({ "script.js": "{{{app_js}}}" });
 
     const body = await this.text("/script.js");
-    expect(body).toContain("www.google-analytics.com/analytics.js");
+    expect(body).toContain("www.googletagmanager.com/gtag/js");
     expect(body).toContain(
       `var GAID = '${plugins.analytics.options.trackingID}';`
     );

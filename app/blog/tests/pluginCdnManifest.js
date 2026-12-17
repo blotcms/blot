@@ -29,7 +29,7 @@ describe("plugin CDN manifest updates", function () {
           enabled: true,
           options: {
             provider: { Google: true },
-            trackingID: "UA-12345678-9",
+            trackingID: "G-ABC12345",
           },
         },
       },
@@ -47,8 +47,8 @@ describe("plugin CDN manifest updates", function () {
 
     // Verify the CDN URL actually serves the updated content with analytics
     const scriptContent = await this.text(updatedCDNUrl);
-    expect(scriptContent).toContain("www.google-analytics.com/analytics.js");
-    expect(scriptContent).toContain("UA-12345678-9");
+    expect(scriptContent).toContain("www.googletagmanager.com/gtag/js");
+    expect(scriptContent).toContain("G-ABC12345");
   });
 
   it("updates CDN manifest hash when analytics plugin is disabled", async function () {
@@ -59,7 +59,7 @@ describe("plugin CDN manifest updates", function () {
         enabled: true,
         options: {
           provider: { Google: true },
-          trackingID: "UA-12345678-9",
+          trackingID: "G-ABC12345",
         },
       },
     };
@@ -112,7 +112,7 @@ describe("plugin CDN manifest updates", function () {
         enabled: true,
         options: {
           provider: { Google: true },
-          trackingID: "UA-12345678-9",
+          trackingID: "G-ABC12345",
         },
       },
     };

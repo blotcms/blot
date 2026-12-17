@@ -906,6 +906,8 @@
   "proxy/unit/sandbox/tests/sandbox.js": 7.9,
   "scripts/billing": 0.0,
   "scripts/billing/tests/reconcile.js": 0.0,
+  "scripts/blog": 0.0,
+  "scripts/blog/tests/remove-ua-analytics.js": 0.0,
   "scripts/deploy": 0.1,
   "scripts/deploy/verify-container/tests/index.js": 0.1,
   "scripts/entry": 0.0,
