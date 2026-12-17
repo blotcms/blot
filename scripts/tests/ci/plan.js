@@ -437,7 +437,10 @@ if (require.main === module) {
     return (
       `${seen.size} spec files each planned once; ${times.length} lanes, ` +
       `longest ~${Math.round(Math.max(...times))}s, average ~${Math.round(avg)}s; ` +
-      `CPU load per job ~${Math.round(Math.min(...loads))}-${Math.round(Math.max(...loads))}`
+      `CPU load per job ~${Math.round(Math.min(...loads))}-${Math.round(Math.max(...loads))}, ` +
+      // A runner has 4 vCPUs: past about 3 cores the busiest job starves
+      // (see "The lanes are dealt out" in scripts/tests/ci/README)
+      `busiest job ~${(Math.max(...loads) / Math.max(...times)).toFixed(1)} cores`
     );
   };
 

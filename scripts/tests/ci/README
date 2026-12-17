@@ -50,6 +50,13 @@ times weight, summed over its lanes) is shown in the plan and by `--check`.
 Add a suite to CPU_WEIGHT if its specs slow down only when it shares a runner
 with the heavy ones.
 
+The jobs run two lanes each on 4-vCPU runners. With three lanes on four
+jobs the busiest job kept about 3.8 cores busy, and its heavy specs timed out
+(the starved-runner entries in TODO's Flaky specs). Six jobs of two lanes
+keep the same lane length and the busiest job near 3 cores. `--check` prints
+that figure ("busiest job ~N cores"): add a job, rather than a lane, if it
+climbs past about 3.
+
 Times measured with two lanes per 4-vCPU runner include some contention, which
 is fine: the plan only needs them in proportion.
 
