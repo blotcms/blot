@@ -4,7 +4,7 @@ const sandbox = require("../../../sandbox");
 const ensure = require("../../ensure");
 const UID = require("../../makeUid");
 const tempDir = require("../../tempDir")();
-const nameFrom = require("../../nameFrom");
+const nameFrom = require("./nameFrom");
 const tidy = require("./tidy");
 const invalid = require("./invalid");
 

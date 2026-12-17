@@ -6,7 +6,7 @@ const Bottleneck = require("bottleneck");
 const config = require("../../config");
 const retry = require("./retry");
 const clfdate = require("../clfdate");
-const egress = require("../egress");
+const egress = require("./egress");
 const sandbox = require("../../sandbox");
 
 // In production screenshots run in the sandbox's browser jail (app/sandbox,
