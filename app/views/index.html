@@ -76,8 +76,7 @@
       <div class="home-carousel-foot">
         <h2 class="home-carousel-heading"><a href="/templates">Templates</a></h2>
         <div class="home-carousel-intro">
-          <p>Each file in your folder becomes a post or a page. The template decides how your site looks. Change its colors, fonts and more with a few clicks, or edit its code and make your own.</p>
-          <p class="home-onward"><a class="link-pill" href="/templates"><span>See all templates</span></a></p>
+          <p>Each file in your folder becomes a post or a page. The template decides how your site looks. Change its colors, fonts and more with a few clicks, or edit its code and make your own. Pick a template that suits your work. Switch whenever you like.</p>
         </div>
         <div class="home-carousel-arrows">
           <button class="home-carousel-arrow" type="button" data-home-carousel-prev aria-label="Previous templates">
@@ -90,9 +89,9 @@
       </div>
     </div>
     <script defer src="{{#cdn}}/home-carousel.min.js{{/cdn}}"></script>
-    <!-- The template types, under the carousel -->
-    <p class="home-sync-intro">Pick a template that suits your work. Switch whenever you like.</p>
+    <!-- The template types, under the carousel, then on to all of them -->
     {{> template_type_list}}
+    <p class="home-onward"><a class="link-pill" href="/templates"><span>See all templates</span></a></p>
 
     <!-- How it works: the file types (all but Org Mode), then the ways to
          sync the folder, each a compact card, three to a row (css/home.css,
