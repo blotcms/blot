@@ -979,6 +979,47 @@
   margin-top: 32px;
 }
 
+/* How does it work?'s file types and ways to sync (index.html): a row
+   each, as the cards on phones and the template types' files are
+   (css/card-grid.css, css/blot.css .template-type-files), the icon at
+   24px beside the name, three across and two on phones */
+.home-card-rows .card-grid li {
+  width: 33.333%;
+}
+
+.home-card-rows .card-grid a {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  aspect-ratio: auto;
+  min-height: 48px;
+  padding: 8px 8px 8px 12px;
+  text-align: left;
+}
+
+.home-card-rows .card-grid-icon,
+.home-card-rows .card-grid-logo {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.home-card-rows .card-grid-logo {
+  padding: 0;
+}
+
+.home-card-rows .card-grid-name {
+  min-width: 0;
+  line-height: 16px;
+}
+
+@media (max-width: 640px) {
+  .home-card-rows .card-grid li {
+    width: 50%;
+  }
+}
+
 /* The templates' carousel (index.html, js/home-carousel.js), at the top
    of the documentation's layout: four cards to a view across the page's four columns,
    three narrower, and on phones one with the next peeking. Without a
@@ -1190,12 +1231,18 @@
   list-style: none;
   font-size: 12px;
   line-height: 16px;
-  /* The icon's size, which sets each row's height: 32px on the homepage,
-     24px on the tools pages (.tool-cells-small) */
+  /* The icon's size, which sets each row's height: 28px on the homepage
+     (.home-tools), 24px on the tools pages (.tool-cells-small) */
   --tool-cells-icon: 32px;
   /* For the grid behind the apps (below) */
   position: relative;
   isolation: isolate;
+}
+
+/* The homepage's apps a little smaller, as its sprite's slices are
+   (documentation/home-tools.js, SHOWN) */
+.documentation-article > .home-tools {
+  --tool-cells-icon: 28px;
 }
 
 .documentation-article > .tool-cells-small,

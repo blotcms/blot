@@ -36,9 +36,9 @@ async function middleware(req, res, next) {
         res.locals.breadcrumbs.add(crumb.label, crumb.url);
       }
 
-      // "Imagination.md · Local - Blot"
+      // "Imagination.md - Local - Blot"
       res.locals.title =
-        dir.split("/").filter(Boolean).pop() + " · " + req.blog.pretty.label;
+        dir.split("/").filter(Boolean).pop() + " - " + req.blog.pretty.label;
 
       if (res.locals.folder.folderPost) {
         res.render("dashboard/folder/folder-post");

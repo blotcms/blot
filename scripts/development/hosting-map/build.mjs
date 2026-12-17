@@ -99,7 +99,6 @@ circle { r: 2.75px; }
 @media (max-width: 719px) { text { font-size: 17px; } circle { r: 3.5px; } rect { transform: scale(1.27); } }
 .narrow { display: none; }
 @media (max-width: 559px) { text { font-size: 22px; } circle { r: 4.5px; } rect { transform: scale(1.64); } .wide { display: none; } .narrow { display: inline; } }
-@media (max-width: 419px) { text { font-size: 33px; } circle { r: 6.5px; } rect { transform: scale(2.36); } }
 </style>
 <g fill="none" stroke="#0098de" stroke-width="1" stroke-linejoin="round">
 <path d="${path(geo.geoGraticule10())}" stroke-opacity="0.08"/>
@@ -119,3 +118,17 @@ ${dots
 </svg>
 `;
 fs.writeFileSync(out, svg);
+
+// The map on phones, in its own file that the page picks with a media
+// query (<picture> in hosting.html): the dots alone, larger, since labels
+// big enough to read there would run into each other. The image's alt text
+// names the places
+const narrow = svg
+  .replace(/<style>[\s\S]*?<\/style>\n/, "")
+  .replace(/r="2\.75"\/>/g, 'r="6.5"/>')
+  .replace(
+    '<rect x="-2.75" y="-2.75" width="5.5" height="5.5"',
+    '<rect x="-6.5" y="-6.5" width="13" height="13"'
+  )
+  .replace(/<g fill="#0098de">\n[\s\S]*?<\/g>\n/, "");
+fs.writeFileSync(out.replace(/\.svg$/, "-narrow.svg"), narrow);

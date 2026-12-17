@@ -1,17 +1,20 @@
 <h1>Hosting</h1>
 
-<p>We host your site for you on our servers. We constantly monitor and update our servers to keep your site available and secure. Your site is served from Oregon and static files are delivered through a CDN with edge servers in ten cities around the world.</p>
+<p>Your site’s pages come from our servers in a facility in Oregon. Its images, stylesheets and scripts come through a CDN with edge servers in ten cities.</p>
 
 <!-- The CDN's edges on Tobler's hyperelliptical projection, drawn by
-     scripts/development/hosting-map/build.mjs -->
+     scripts/development/hosting-map/build.mjs, with the dots alone on phones -->
 <figure class="hosting-map">
+  <picture>
+  <source media="(max-width: 479px)" srcset="{{#cdn}}/images/configure/hosting-map-narrow.svg{{/cdn}}">
   <img src="{{#cdn}}/images/configure/hosting-map.svg{{/cdn}}" width="960" height="485" alt="A world map of our servers in Oregon and the CDN’s edge servers in Los Angeles, Dallas, Chicago, Miami, São Paulo, Paris, Frankfurt, Singapore, Hong Kong and Tokyo" decoding="async">
+  </picture>
   <figcaption>Our servers in Oregon and our CDN’s edge server locations.</figcaption>
 </figure>
 
 <h2 id="reliability">Reliability</h2>
 
-<p>Our goal is for your site never to go down. For redundancy, two copies of the service run side by side, so if one fails or restarts for an update, the other keeps serving your site. The uptime below is measured by an independent service that checks your site, the dashboard and the CDN every {{hostingStats.check_every}} from ten cities.</p>
+<p>Two copies of the service run side by side, so if one fails or restarts for an update, the other keeps serving your site. The uptime below is measured by an independent service that checks your site, the dashboard and the CDN every {{hostingStats.check_every}} from ten cities.</p>
 
 <p><a class="link-pill" href="https://status.blot.im"><span>View the status page</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></p>
 
@@ -53,26 +56,18 @@
 
 <h2 id="speed">Speed</h2>
 
-<p>Most visits are answered from the cache. Over a morning in December 2026, 93% of page requests came from the cache and our servers answered them in under a thousandth of a second. Pages rendered fresh took 0.005 seconds at the median and 0.015 seconds for nine in ten. How quickly a page reaches a visitor also depends on their connection and their distance from Oregon.</p>
-
-<p>Your site is served over HTTP/1.1, HTTP/2 and HTTP/3, so every browser connects with the fastest protocol it supports.</p>
+<p>Our servers answer most requests in well under a hundredth of a second. How quickly a page reaches a reader depends mostly on their connection and their distance from Oregon. Your site is served over HTTP/1.1, HTTP/2 and HTTP/3.</p>
 
 {{#hostingStats}}
 <!-- From the external checks, built by npm run hosting-stats
      (documentation/hosting-stats) -->
 {{#speed}}
-<ul class="hosting-stats" aria-label="Response times over the past 30 days">
-<li><b><span class="stat-long">{{full_seconds}} seconds</span><span class="stat-short">{{full_seconds}} s</span></b> Full first visit, past 30 days</li>
-<li><b><span class="stat-long">{{average_seconds}} seconds</span><span class="stat-short">{{average_seconds}} s</span></b> Time to first byte, past 30 days</li>
-{{#slowest}}<li><b><span class="stat-long">{{seconds}} seconds</span><span class="stat-short">{{seconds}} s</span></b> Slowest city, {{city}}</li>{{/slowest}}
-<li><b>{{within_500}}%</b> Answered within 0.5&nbsp;s, past 30 days</li>
-</ul>
 <!-- Each city's average, on the homepage's grid of tools
      (css/home.css, .tool-cells) -->
 <ul class="tool-cells hosting-cities" role="list" aria-label="Average time to first byte by city">
 {{#locations}}<li><span class="tool-cells-text"><span class="tool-cells-name">{{city}}</span><span class="tool-cells-time">{{seconds}} seconds</span></span></li>{{/locations}}
 </ul>
-<p class="hosting-stats-note">Measured every {{check_every}} by an independent monitoring service outside our network, from these ten cities rather than from where your readers are. A full first visit includes looking up your domain, connecting and the secure handshake. The time to first byte is what a reader waits for once connected, as on every page after their first. Updated {{generated_label}}.</p>
+<p class="hosting-stats-note">Measured every {{check_every}} by an independent monitoring service outside our network, from these ten cities rather than from where your readers are. Each is the average time to first byte over the past 30 days, which is how long a reader waits once connected. Updated {{generated_label}}.</p>
 {{/speed}}
 {{/hostingStats}}
 
@@ -81,53 +76,15 @@
 <ul class="checklist">
   <li><span class="icon-small-check" aria-hidden="true"></span>Every site is served over HTTPS with an <a href="#ssl">SSL certificate</a>.</li>
   <li><span class="icon-small-check" aria-hidden="true"></span>The files you publish, such as images and documents, are processed in an isolated sandbox, apart from the rest of the service and from other sites.</li>
-  <li><span class="icon-small-check" aria-hidden="true"></span>Passwords are stored as one-way hashes, never as plain text.</li>
-  <li><span class="icon-small-check" aria-hidden="true"></span>Scanners and abusive traffic are rate limited and blocked before they reach your site.</li>
-  <li><span class="icon-small-check" aria-hidden="true"></span>We check the software the service depends on for security advisories every day and apply fixes promptly.</li>
+  <li><span class="icon-small-check" aria-hidden="true"></span>Passwords are hashed with bcrypt and never stored as plain text.</li>
+  <li><span class="icon-small-check" aria-hidden="true"></span>Requests from each address are rate limited. An address that keeps probing for known exploits is banned at the firewall.</li>
+  <li><span class="icon-small-check" aria-hidden="true"></span>Every day we check Node.js, OpenResty, Alpine Linux and the other software the service runs on for security advisories.</li>
   <li><span class="icon-small-check" aria-hidden="true"></span>The <a href="/about/source-code">source code</a> is public, so anyone can review it. If you find a security issue, please <a href="/contact">contact us</a>.</li>
 </ul>
 
 <h2 id="backups">Backups</h2>
 
 <p>Your site’s settings and the records of its posts are backed up every hour. We keep hourly backups for a day, daily ones for a week and weekly ones for a month. They are stored across several separate facilities in Oregon, so losing one doesn’t lose them. Every day a copy of these backups and of your folders goes to a separate facility for 30 days, so a file deleted or replaced by mistake can be recovered for a month.</p>
-
-<!-- The schedule, which a script swaps for how long ago each backup
-     finished, from /service-status (site/service-status.js). The proxy
-     caches this page, so the times can't be written into it -->
-<ul class="hosting-stats" aria-label="Backups" aria-live="polite">
-<li><b data-backup="database">Every hour</b> Backup of settings and posts</li>
-<li><b data-backup="offsite">Every day</b> Offsite copy of the backups</li>
-<li><b data-backup="folders">Every day</b> Offsite copy of your folders</li>
-<li><b>30 days</b> Offsite backups kept</li>
-</ul>
-<script>
-(function () {
-  var tiles = document.querySelectorAll("[data-backup]");
-  if (!tiles.length || !window.fetch) return;
-
-  function ago(time) {
-    var minutes = Math.round((Date.now() - Date.parse(time)) / 60000);
-    if (minutes < 1) return "Just now";
-    if (minutes < 60) return minutes + " min ago";
-    var hours = Math.round(minutes / 60);
-    if (hours < 48) return hours + " h ago";
-    return Math.round(hours / 24) + " days ago";
-  }
-
-  fetch("/service-status")
-    .then(function (res) {
-      return res.ok ? res.json() : null;
-    })
-    .then(function (data) {
-      if (!data || !data.backups) return;
-      for (var i = 0; i < tiles.length; i++) {
-        var time = data.backups[tiles[i].getAttribute("data-backup")];
-        if (time && !isNaN(Date.parse(time))) tiles[i].textContent = ago(time);
-      }
-    })
-    .catch(function () {});
-})();
-</script>
 
 <h2 id="ssl">SSL certificates</h2>
 

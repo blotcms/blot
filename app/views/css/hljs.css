@@ -100,11 +100,14 @@ pre:has(.hljs) {
   color: #907aa9;
 }
 
-.hljs-punctuation {color: #575279}
+/* Plain text and punctuation in dark grey rather than the theme's purple,
+   so a sample with nothing to colour (Markdown, tools/hljs.js) reads as
+   plain text */
+.hljs-punctuation {color: #333}
 
 .hljs {
   background: #fbfbfb;
-  color: #575279;
+  color: #333;
 }
 
 .hljs-emphasis {

@@ -12,7 +12,7 @@ title.use((req, res, next) => {
 
 title.get("/", (req, res) => {
   res.render("dashboard/site/title", {
-    title: "Title · " + req.blog.pretty.label,
+    title: "Title - " + req.blog.pretty.label,
   });
 });
 
