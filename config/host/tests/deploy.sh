@@ -134,6 +134,7 @@ check "app.log is rotated" in_ct 'logrotate --debug /etc/logrotate.d/app-log 2>&
 check "the unit memory log is rotated into the root disk" in_ct 'logrotate --debug /etc/logrotate.d/unit-mem 2>&1 | grep -q "/var/lib/blot-unit-mem"'
 check "fail2ban accepts the deployed config" in_ct 'fail2ban-client -t'
 check "fail2ban was restarted" in_ct 'grep -qx "restart fail2ban" /tmp/systemctl.log'
+check "the sshd jail bans the port sshd listens on" in_ct 'fail2ban-client -d 2> /dev/null | grep -F "sshd" | grep -F "port" | grep -qF "2222"'
 check "sshd -T reports x11forwarding no" in_ct 'sshd -T | grep -qx "x11forwarding no"'
 check "the port drop-in is untouched" in_ct 'sshd -T | grep -qx "port 2222" && [ -f /etc/ssh/sshd_config.d/11-blot-port.conf ] && [ ! -e /etc/ssh/sshd_config.d/10-blot.conf ]'
 # The real sshd, started after the deploy so it reads the deployed config, and a
