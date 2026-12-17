@@ -1,0 +1,5 @@
+Your Blot email address was changed
+
+The email address for your Blot account was changed to {{{newEmail}}}. This address can no longer be used to log in or reset your password.
+
+If you did not make this change, reply to this email straight away and we will help you get your account back.

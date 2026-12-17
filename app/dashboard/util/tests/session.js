@@ -3,6 +3,39 @@ describe("dashboard session store", function () {
   const client = require("../../../models/client");
   const { store, MAX_AGE_MS } = session;
 
+  // Blogs on subdomains can plant a cookie for blot.im unless it is __Host-
+  it("sets a __Host- cookie: Secure, Path=/, no Domain", async function () {
+    const express = require("express");
+    const app = express();
+    app.set("trust proxy", true);
+    app.use(session);
+    app.get("/", (req, res) => {
+      req.session.uid = "cookiespec";
+      sid = req.sessionID;
+      res.send("ok");
+    });
+    let sid;
+    const server = await new Promise((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+    try {
+      const res = await fetch("http://localhost:" + server.address().port, {
+        headers: { "X-Forwarded-Proto": "https" },
+      });
+      const cookie = res.headers.getSetCookie()[0];
+      expect(cookie.startsWith("__Host-sid=")).toBe(true);
+      expect(cookie).toMatch(/; Secure/);
+      expect(cookie).toMatch(/; Path=\//);
+      expect(cookie).toMatch(/; HttpOnly/);
+      expect(cookie).toMatch(/; SameSite=Strict/);
+      expect(cookie).not.toMatch(/Domain/i);
+      expect(session.COOKIE_NAME).toBe("__Host-sid");
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+      if (sid) await client.del(["sess:" + sid]);
+    }
+  });
+
   it("is on the shared client, with its client-side cache", function () {
     expect(store.client).toBe(client);
   });
