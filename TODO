@@ -87,6 +87,10 @@ Stop deploys dropping a rare connection during the handover
 Make Google Drive webhooks require a channel token
 - 18 Dec 2026, from #3521 (#3517). `routes/site.js` still accepts a stored `changes.watch` channel with no token on its channel and resource IDs alone, for the channels opened before #3521 deployed. `watchChanges.js` replaces every such channel at its next ten-minute run, so a few days after the deploy, check no stored channel lacks a token and remove the fallback in `whyRefused`, so a notification without the right `X-Goog-Channel-Token` is always ignored.
 
+Send a plain-text version alongside every email
+- 18 Dec 2026, noticed in a test delivery from production through Mailgun: `send()` in `app/helper/email/index.js` builds only `html` from the Markdown file, so every email, the newsletter included, is HTML-only. It was delivered and passed SPF, DKIM and DMARC, but some spam filters score HTML-only bulk mail slightly worse.
+- Add a `text` field to the Mailgun message, from the rendered Markdown before `marked.parse` (it is already readable as plain text).
+
 ---
 
 Refresh templates' CDN stylesheets when a plugin's CSS changes
@@ -131,6 +135,10 @@ Lift the GitHub sync client's known limits
 - A file near GitHub's 100 MB blob limit is held in memory while it uploads; stream it instead.
 - A repository too big for one tree listing fails with `GITHUB_TREE_TRUNCATED`; walk the tree folder by folder instead.
 - Removing a template from the folder still makes one commit per file; batch it the way writing a template is batched (`app/models/template/writeToFolder.js`).
+
+Send newsletters on the right day for every equinox
+- 18 Dec 2026, from #3533. `app/documentation/astro.js` is accurate only to the day and puts some equinoxes a day early: 22 September for 2026, when the autumn equinox was 23 September 00:05 UTC. The scheduled newsletter job (`letterFor` in `app/documentation/newsletter.js`) and the next-newsletter line on /updates both use it, so a scheduled spring or autumn issue can go out a day early.
+- Replace it with a formula accurate to the minute (Meeus's equinox and solstice tables) and compare its output with published dates for a few years.
 
 ---
 
