@@ -6,9 +6,6 @@ Monthly rehearsal of offsite backup restore for January
 - Due 1 Jan 2027 (added 6 Dec 2026). Restore the whole service from the offsite copies on throwaway drill hosts: Redis from its offsite backup and blog folders from the bucket's offsite copy (`config/host/cycle.sh --drill`, `config/redis/README.md` and `config/storage-bucket/README.md`, offsite restore test). Record how long each took. The last drills were 8 Oct and 1 Nov 2026.
 - The hosting guide (`app/views/how/configure/hosting.html`, #3184) says a full restore is rehearsed every 30 days, so schedule the next one for a month later and keep to that cadence, or change the guide.
 
-Email the customers whose iCloud folders were disconnected
-- Reminder for the maintainer (21 Nov 2026): send the two drafted emails to the customers whose iCloud folders were shared with Blot "View only" and were disconnected during the #2874 migration (the blog IDs are in the gitignored `data/icloud-readonly-shares-2026-11-20.txt`; the drafts were written on 21 Nov).
-
 Check which Google Drive change sources ever see a change first
 - From #2847 (closed 14 Dec 2026). The plan was to read back a week of logs from 27 Nov to see whether the webhook's full walk or the Drive Activity poller ever sees a change before every other source; that never happened, and app logs are kept only 14 days. #2879's logging still runs (`trigger=activity|hotdoc|queued` on walks, the directories each apply brought up to date, plus the `Google Drive changes:` and search lines).
 - On or after 28 Dec, take every change a sync applied in the last 14 days and find which source saw its directory first in the 120s before (`changes.list`, search, recent folder poller, a walk by trigger, the hot doc poller), with the margin over the next source. The live line's `seen_by=` gives a quick first view.
@@ -28,11 +25,8 @@ Rotate the OneDrive app secrets
 
 ---
 
-Remove customer details and Gmail links from this list
-
 Give each site its own Git password
 - Git password is per account (28 Nov 2026, found planning #3026): `user:<uid>:git:token` and `authenticate.js` let one token push to every Git site its owner has, so a password shared for one site grants them all and can only be reset for all. Consider per-site tokens for the Git method too, alongside #3026 step 1.
-
 
 Ask for the email before an account without a password sets one
 - 17 Dec 2026, found while confirming email changes. An account with no password (signed up, never set one) can set one at `/sites/account/password/set` with no check, since `requireTokenOrLackOfPassword` in `app/dashboard/account/password.js` lets it through. So a stolen session of such an account can set a password, then change the email or turn on two-factor authentication, both of which ask only for that password. The old address is told when the email changes, which is the only safeguard left.
@@ -98,9 +92,6 @@ Make Google Drive webhooks require a channel token
 Refresh templates' CDN stylesheets when a plugin's CSS changes
 - Noticed on #1075 (1 Dec 2026): a template's stylesheet on the CDN (`cdn.blot.im/template/...`) bakes in `{{{app_css}}}` when its manifest is made (`models/template/util/updateCdnManifest.js`), which happens on a template change or a change to the blog's plugins, not on a deploy. So when a release changes a plugin's `public.css` (link cards, KaTeX, code highlighting...), sites that already have the plugin on keep the old CSS until their template or plugins next change. Check whether a deploy step regenerates manifests already; if not, regenerate them for blogs with that plugin on, or key the manifest hash on the plugins' CSS.
 
-Make the importers handle larger and less common exports
-- Importers (#3039) follow-ups (1 Dec 2026): (1) Medium reads its whole export zip in one reply (no `only`), so an export over 56 MiB or 10,000 files is refused; give the unzip job a names-under-a-prefix mode and read `posts/` with it. (2) The Micro.blog `.bar` layout is a guess (`feed.json` or `feed.xml` at the root) and its own `uploads/` are ignored, so images come from the live site; check against a real archive. (3) Atom `type="xhtml"` content falls back to the summary. (4) The Blogger, Are.na and WordPress import specs hard-code dates in UTC and fail in far time zones (`TZ=Pacific/Pago_Pago`, Kiritimati for WordPress); use the `dated()` helper in `import/helper/tests/fake_fetch.js`. (5) CodeQL alerts on the import routes (rate limiting, upload paths, tag stripping) were left as they are, as asked; dismiss them on GitHub.
-
 Polish syncing from Google Docs
 - Google Docs (#2975 follow-ups): (1) every apply of a hot Doc runs the sync's preamble, counting the blog's whole folder (countLocalFiles) and loading its hashes; trim it for targeted applies on large blogs. (2) Check whether Docs' "Replace image" keeps the inline object id; if it does, a same-size replacement keeps the old file (fetchDoc's objectKey).
 
@@ -140,7 +131,6 @@ Lift the GitHub sync client's known limits
 - A file near GitHub's 100 MB blob limit is held in memory while it uploads; stream it instead.
 - A repository too big for one tree listing fails with `GITHUB_TREE_TRUNCATED`; walk the tree folder by folder instead.
 - Removing a template from the folder still makes one commit per file; batch it the way writing a template is batched (`app/models/template/writeToFolder.js`).
-
 
 ---
 
@@ -195,7 +185,7 @@ Show readable place names for photos
 Show maps for photo locations
 - Consider adding maps for exif location info: https://bruceroettgers.eu/blog/protomaps/
 
-Build add font ui
+Build add font ui into template editor
 
 Store templates in their own Git repositories
 - Can we build templates in s3 with their own git repos? Forks as patches? Update application possible?
@@ -395,6 +385,7 @@ Reduce the chance of downtime
 
 Keep sites working when S3 is unavailable
 - Harden app against S3 being unavailable (generated assets and blog folders)
+- Are the b2 urls public too? Could we DNS failover to b2?
 
 Add storage limits for site folders
 - Implement folder storage limits (include generated files in this amount?). #2258's Redis index keeps the per-blog byte totals to enforce them from.

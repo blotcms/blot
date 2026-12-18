@@ -20,19 +20,21 @@ Winter newsletter
 - Updated dependencies to patch known security vulnerabilities, per tradition. There have been many this season.
 
 **Bug fixes**
-- Fixed several security flaws in [Git syncing](https://blot.im/how/sync/git) and dashboard sign-in.
+- Fixed several security flaws in [Git](https://blot.im/how/sync/git) syncing and the dashboard.
 - [Dropbox](https://blot.im/how/sync/dropbox) now syncs files and folders whose names change case, and files with very long names.
 - Fixed several [iCloud](https://blot.im/how/sync/icloud) sync problems, including uploads inside deeply nested subfolders.
-- Renaming a folder no longer unpublishes its posts.
+- Changing the case of a folder’s name no longer unpublishes its posts.
 
 **Mistakes**
 
-My main mistake this season was in how disconnecting [Google Drive](https://blot.im/how/sync/google-drive) worked. Blot stopped syncing your folder but kept the editor access you gave it during setup. Disconnecting now removes that access, and I’ve removed it from folders disconnected earlier too.
+My main mistake this season involved the code which handles disconnections from [Google Drive](https://blot.im/how/sync/google-drive). Blot stopped syncing your folder but did not revoke the editor access you gave it during setup. Disconnecting now removes that access, and I’ve removed it from folders disconnected earlier too.
 
-There hasn’t been any downtime for the last few months. I’ve also been restructuring the server infrastructure to make some kinds of downtime, such as servers running out of resources, much less likely.
+There [hasn’t been any downtime](https://status.blot.im/) for the last few months. I’ve been restructuring the server infrastructure to make some kinds of downtime, such as servers running out of resources, much less likely.
 
 **Plans for the spring**
 
-I intend to keep improving the templates and the speed and reliability of the service. If you have any thoughts or questions about any of this, please don’t hesitate to reply directly to this email.
+I intend to keep improving [the templates](https://blot.im/templates) and the speed and reliability of the service. I’d like to add a few new ways to sync a folder. Feel free to send me a suggestion.
+
+If you have any thoughts or questions about any of this, please don’t hesitate to reply directly to this email.
 
 Sincerely, David
