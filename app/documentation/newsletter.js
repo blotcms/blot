@@ -90,13 +90,21 @@ function nextLetter(date = new Date()) {
 // A bare issue name, so the file and its sent set always agree
 const NAME = /^\d{4}-[1-4]-(spring|summer|autumn|winter)\.txt$/;
 
+// Mailgun is probably down after this many failures in a row, so the run
+// stops rather than fail on every remaining address
+const MAX_FAILURES_IN_A_ROW = 10;
+
 // Sends letter to every subscriber it has not gone to yet and resolves to
-// how many it sent. An address is added to the letter's set before its email
-// goes out and only one caller can add it, so runs that overlap (a manual run
-// and the scheduler, or a run restarted after a deploy) never email anyone
-// twice. A failed send stops the run and keeps its address in the set, since
-// Mailgun may have taken the email before failing: the error names the
-// address, to send it by hand if it never arrived.
+// { sent, failed }, failed listing { email, error }. An address is added to
+// the letter's set before its email goes out and only one caller can add it,
+// so runs that overlap (a manual run and the scheduler, or a run restarted
+// after a deploy) never email anyone twice.
+//
+// A failed address doesn't stop the run. When Mailgun refused it (a 4xx, such
+// as a bad address) it is taken out of the set, so a later run can try again.
+// Any other failure (a timeout, a 5xx) may have sent it, so it stays in the
+// set and is only listed. MAX_FAILURES_IN_A_ROW failures in a row stop the
+// run with an error.
 async function send(letter, { preview = false } = {}) {
   if (!NAME.test(letter)) throw new Error("Not an issue name: " + letter);
   const file = path.join(FOLDER, letter);
@@ -105,7 +113,9 @@ async function send(letter, { preview = false } = {}) {
   const emails = preview
     ? ["example@example.com"]
     : await client.sMembers(LIST);
+  const failed = [];
   let sent = 0;
+  let inARow = 0;
 
   for (const email of emails) {
     if (!preview && !(await client.sAdd(sentKey(letter), email))) continue;
@@ -117,34 +127,51 @@ async function send(letter, { preview = false } = {}) {
         : await unsubscribeLink(email);
       await Email.send({ email, unsubscribe }, file, email);
       sent++;
+      inARow = 0;
     } catch (err) {
-      err.message = "Sending " + letter + " to " + email + ": " + err.message;
-      throw err;
+      const refused = err.status >= 400 && err.status < 500;
+      if (refused && !preview) await client.sRem(sentKey(letter), email);
+      failed.push({ email, error: err.message });
+
+      if (++inARow >= MAX_FAILURES_IN_A_ROW)
+        throw new Error(
+          "Stopped after " +
+            inARow +
+            " failed sends in a row, the last to " +
+            email +
+            ": " +
+            err.message +
+            " (" +
+            sent +
+            " sent before)",
+          { cause: err }
+        );
     }
   }
 
-  return sent;
+  return { sent, failed };
 }
 
-// Run daily by the scheduler. Sends today's issue only when it was scheduled
-// and its file exists, then clears the schedule and emails the maintainer,
-// who also hears if it stopped on an error. Resolves to { letter, sent }
-// when it sent, undefined otherwise.
+// Run daily by the scheduler. Sends today's issue only when it was scheduled,
+// then clears the schedule and emails the maintainer the count and any
+// failed addresses, or the error when it couldn't send at all (including a
+// scheduled issue whose file is missing). Resolves to { letter, sent,
+// failed } when it sent, undefined otherwise.
 async function sendScheduled(now = new Date()) {
   const letter = letterFor(now);
   if (!letter || (await client.get(SCHEDULED)) !== letter) return;
-  if (!(await fs.pathExists(path.join(FOLDER, letter)))) return;
 
-  let sent;
+  let result;
   try {
-    sent = await send(letter);
+    result = await send(letter);
   } catch (err) {
     await Email.NEWSLETTER_SENT(null, { letter, error: err.message });
     throw err;
   }
+
   await client.del(SCHEDULED);
-  await Email.NEWSLETTER_SENT(null, { letter, sent });
-  return { letter, sent };
+  await Email.NEWSLETTER_SENT(null, { letter, ...result });
+  return { letter, ...result };
 }
 
 module.exports = {

@@ -49,7 +49,9 @@ async function main() {
     (args.length === 2 && flag === "--now") ||
     (args.length === 1 && preview)
   ) {
-    const sent = await newsletter.send(letter, { preview });
+    const { sent, failed } = await newsletter.send(letter, { preview });
+    for (const { email, error } of failed)
+      console.log("Failed", email + ":", error);
     return console.log("Sent", letter, "to", sent, "subscribers");
   }
 

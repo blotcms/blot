@@ -11,6 +11,7 @@ describe("newsletter sending", function () {
   const file = path.join(newsletter.FOLDER, letter);
   const sentKey = "newsletter:letter:" + letter;
   const emails = ["a@example.com", "b@example.com", "c@example.com"];
+  const recipients = (spy) => spy.calls.allArgs().map((args) => args[2]);
 
   beforeEach(async function () {
     this.list = await client.sMembers(newsletter.LIST);
@@ -44,40 +45,56 @@ describe("newsletter sending", function () {
   });
 
   it("emails each subscriber once, however many runs overlap", async function () {
-    const counts = await Promise.all([
+    const runs = await Promise.all([
       newsletter.send(letter),
       newsletter.send(letter),
     ]);
 
-    expect(counts[0] + counts[1]).toBe(3);
-    expect(
-      this.send.calls
-        .allArgs()
-        .map((args) => args[2])
-        .sort()
-    ).toEqual(emails);
-    expect(await newsletter.send(letter)).toBe(0);
+    expect(runs[0].sent + runs[1].sent).toBe(3);
+    expect(recipients(this.send).sort()).toEqual(emails);
+    expect((await newsletter.send(letter)).sent).toBe(0);
   });
 
-  it("stops on a failed send and never retries that address", async function () {
+  it("carries on past a failed address", async function () {
+    const refused = Object.assign(new Error("Bad address"), { status: 400 });
+    const timedOut = new Error("Timed out");
     this.send.and.callFake((locals) =>
-      locals.email === "b@example.com"
-        ? Promise.reject(new Error("Mailgun down"))
-        : Promise.resolve({})
+      locals.email === "a@example.com"
+        ? Promise.reject(refused)
+        : locals.email === "b@example.com"
+          ? Promise.reject(timedOut)
+          : Promise.resolve({})
     );
 
-    await expectAsync(newsletter.send(letter)).toBeRejectedWithError(
-      /b@example\.com/
-    );
+    const { sent, failed } = await newsletter.send(letter);
+
+    expect(sent).toBe(1);
+    expect(failed.map((f) => f.email).sort()).toEqual([
+      "a@example.com",
+      "b@example.com",
+    ]);
+    // Refused, so a later run tries it again
+    expect(await client.sIsMember(sentKey, "a@example.com")).toBe(false);
+    // Maybe sent, so never again
     expect(await client.sIsMember(sentKey, "b@example.com")).toBe(true);
 
     this.send.calls.reset();
     this.send.and.returnValue(Promise.resolve({}));
     await newsletter.send(letter);
-    expect(this.send.calls.allArgs().map((args) => args[2])).not.toContain(
-      "b@example.com"
+    expect(recipients(this.send)).toEqual(["a@example.com"]);
+  });
+
+  it("stops when every send fails, as when Mailgun is down", async function () {
+    const many = Array.from({ length: 12 }, (_, i) => "x" + i + "@example.com");
+    await client.sAdd(newsletter.LIST, many);
+    this.send.and.returnValue(
+      Promise.reject(Object.assign(new Error("Down"), { status: 503 }))
     );
-    expect(await client.sCard(sentKey)).toBe(3);
+
+    await expectAsync(newsletter.send(letter)).toBeRejectedWithError(
+      /in a row/
+    );
+    expect(this.send.calls.count()).toBe(10);
   });
 
   it("refuses anything but a bare issue name", async function () {
@@ -88,29 +105,22 @@ describe("newsletter sending", function () {
     expect(this.send).not.toHaveBeenCalled();
   });
 
-  it("tells the maintainer when a scheduled send fails", async function () {
-    await client.set(newsletter.SCHEDULED, letter);
-    this.send.and.returnValue(Promise.reject(new Error("Mailgun down")));
-
-    await expectAsync(newsletter.sendScheduled(winter.date)).toBeRejected();
-    expect(this.sentEmail).toHaveBeenCalledWith(
-      null,
-      jasmine.objectContaining({ letter, error: jasmine.any(String) })
-    );
-  });
-
   it("sends a scheduled issue on its day and clears the schedule", async function () {
     await client.set(newsletter.SCHEDULED, letter);
 
     expect(await newsletter.sendScheduled(winter.date)).toEqual({
       letter,
       sent: 3,
+      failed: [],
     });
     expect(await client.get(newsletter.SCHEDULED)).toBeNull();
-    expect(this.sentEmail).toHaveBeenCalled();
+    expect(this.sentEmail).toHaveBeenCalledWith(
+      null,
+      jasmine.objectContaining({ letter, sent: 3 })
+    );
   });
 
-  it("sends nothing unless scheduled, on the day, with a file", async function () {
+  it("sends nothing unless scheduled, on the day", async function () {
     // Not scheduled
     expect(await newsletter.sendScheduled(winter.date)).toBeUndefined();
 
@@ -120,11 +130,33 @@ describe("newsletter sending", function () {
       await newsletter.sendScheduled(new Date("2099-12-01T12:00:00"))
     ).toBeUndefined();
 
-    // Scheduled and its day, but no file
-    await fs.remove(file);
-    expect(await newsletter.sendScheduled(winter.date)).toBeUndefined();
-
     expect(this.send).not.toHaveBeenCalled();
+    expect(this.sentEmail).not.toHaveBeenCalled();
     expect(await client.get(newsletter.SCHEDULED)).toBe(letter);
+  });
+
+  it("tells the maintainer when a scheduled issue's file is missing", async function () {
+    await client.set(newsletter.SCHEDULED, letter);
+    await fs.remove(file);
+
+    await expectAsync(newsletter.sendScheduled(winter.date)).toBeRejected();
+    expect(this.sentEmail).toHaveBeenCalledWith(
+      null,
+      jasmine.objectContaining({ letter, error: jasmine.any(String) })
+    );
+    expect(this.send).not.toHaveBeenCalled();
+  });
+
+  it("tells the maintainer when a scheduled send fails", async function () {
+    await client.set(newsletter.SCHEDULED, letter);
+    spyOn(client, "sMembers").and.returnValue(
+      Promise.reject(new Error("Redis down"))
+    );
+
+    await expectAsync(newsletter.sendScheduled(winter.date)).toBeRejected();
+    expect(this.sentEmail).toHaveBeenCalledWith(
+      null,
+      jasmine.objectContaining({ letter, error: jasmine.any(String) })
+    );
   });
 });
