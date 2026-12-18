@@ -406,16 +406,6 @@ module.exports = function createGitAdapter() {
       // when the applied commit is lost".
       "cursor-reset":
         "with the applied commit lost, a file removed meanwhile stays published (TODO: Remove files a Git push deleted when the applied commit is lost)",
-      // served/materialize.js applies a push's moves and removals, then
-      // writes its files 8 at a time, and rejects part way when one can't be
-      // read: the folder is left half applied, with files written but not
-      // built and removed files' entries still published, until the
-      // follow-up applies the push again. A file that can never be read
-      // blocks every later push, since each diffs from the same applied
-      // commit, and the customer sees nothing wrong. TODO: "Stop one
-      // unreadable file blocking a whole Git push".
-      failure:
-        "an error reading one file leaves the push half applied and blocks later pushes (TODO: Stop one unreadable file blocking a whole Git push)",
       // The sync writes every path in the push into the folder and builds
       // it, system files included: the other clients skip them
       // (shouldIgnoreFile). TODO: "Stop system files pushed with Git

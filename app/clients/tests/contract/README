@@ -302,17 +302,13 @@ Git
   ignored     none of its own: .git is one of the shared system files
   pending     outside (the repository is the blog's folder, there is nothing
               outside it) and pages (a push is applied whole, by diffing the
-              applied commit with master), and three bugs:
+              applied commit with master), and two bugs:
               cursor-reset (with the applied commit lost, the sync diffs from
               nothing and a file removed meanwhile stays published: see
               TODO, "Remove files a Git push deleted when the applied commit
-              is lost"), failure (an error reading one file leaves the push
-              half applied, written files unbuilt and removed ones still
-              published, and blocks every later push: see TODO, "Stop one
-              unreadable file blocking a whole Git push") and ignored (system
-              files pushed with Git reach the folder and are built: see
-              TODO, "Stop system files pushed with Git reaching the blog
-              folder")
+              is lost") and ignored (system files pushed with Git reach the
+              folder and are built: see TODO, "Stop system files pushed with
+              Git reaching the blog folder")
 
 
 iCloud
