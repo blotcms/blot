@@ -2,8 +2,6 @@ Check the OneDrive poller's speed and throttling
 - From #3372 (deployed 16 Dec 2026). The poller (`app/clients/onedrive/poll.js`) started at 15 seconds between rounds and takes a second off every ten minutes without throttling, down to 5 seconds. It was at 11 seconds an hour after the deploy.
 - On or after 23 Dec, read the `OneDrive poll:` lines in the app log (`scripts/prod/read.sh app-log`) and the `clients:onedrive:poll` hash in Redis. Check whether Microsoft throttled it ("Throttled by Microsoft"), what gap it settled at, how long a round takes as more sites connect, and whether any site logged "Sync left changes behind".
 
-Email customers interested in password protection for their sites
-
 Monthly rehearsal of offsite backup restore for January
 - Due 1 Jan 2027 (added 6 Dec 2026). Restore the whole service from the offsite copies on throwaway drill hosts: Redis from its offsite backup and blog folders from the bucket's offsite copy (`config/host/cycle.sh --drill`, `config/redis/README.md` and `config/storage-bucket/README.md`, offsite restore test). Record how long each took. The last drills were 8 Oct and 1 Nov 2026.
 - The hosting guide (`app/views/how/configure/hosting.html`, #3184) says a full restore is rehearsed every 30 days, so schedule the next one for a month later and keep to that cadence, or change the guide.
@@ -630,8 +628,7 @@ Improve Google Drive sync
 - When you re-connect to Google Drive, you have to re-create a folder and perform a full transfer. It would be great if we could re-use the existing folder... Maybe an option during the connect flow? Would be nice to avoid requiring a full transfer
 - Fix bug with shared drive folders for [Chuck](message:%3CCAOUqEK%2B%3DssUq2d4wNkc3dkVAndJF1bNbdgxuhm%3DdC8P%3DaoWttw@mail.gmail.com%3E)
 - Fix bug with Google Docs when disconnecting a site from Google Drive on Blot then reconnecting the site to Google Drive. We need to work out how to handle this (Google Docs are not real files)
-- Tell [Chuck](message:%3CCAOUqEKJXRS17s1vV886WNj6jkiNsquAzO5pSJ0Hjf%3DHo0ra4GQ@mail.gmail.com%3E) Google Drive now syncs only the folders that changed, usually within a few seconds (#2847)
-- Improve html output for google docs and tell [Chuck](message:%3CCABTvy23gwtG0Qxi6jM6NpCB%2BUyFfa4MzuHx5VSg%2BTvw1nqrt8Q@mail.gmail.com%3E)
+- Improve html output for google docs
   Issue: <p><img><br><img></p> should be <p><img></p><p><img></p>
 - Fix possible bug where it seems like sometimes the first sentence of Google Docs become titles unexpectedly – possibly a mis-identified title tag?
 - Show a failed Google Drive sync as failed, not Synced: `applyLocked` in `app/clients/google-drive/sync/index.js` catches the walk's error and calls `done()` with no error, so the sync's end writes "Synced" (found reviewing #3252, which keeps errors showing for the other clients). Pass the error to `done()` while still resolving to false, and keep a release failure from replacing the walk's error.
@@ -726,7 +723,6 @@ Fix template engine bugs
   - to trigger, submit a >5mb file on web template editor
 - Fix bug with chinese characters in template name and follow up with [Alex](message:%3CAM6PR07MB597667B339EDC652914761CDAE2A9@AM6PR07MB5976.eurprd07.prod.outlook.com%3E)
 - Fix bug with date settings on the template editor for [magazine template](https://blot.im/questions/2244)
-- Fix date selector for template and tell [Zach](message:%3CaRGLAe02uGnpcYOsk1WV2gvilF0qukrPZMAoaxDlGXau9c71Umxy3KGl6qAhNiqg4jvRiS3lZTWqKj1OHWXvOdxLqIkGsFLL4-X0eUEHcsY%3D@proton.me%3E)
 - Fix bug with forking / editing new templates and tell [Jarrod](message:%3CCABTvy21cgVxV2dh3VT0AHHGrk_AF3gRFE5o-RcXc67tBgr%3DH6Q@mail.gmail.com%3E) when local template folders better reflect template names
 
 Fix the WordPress importer
@@ -878,7 +874,6 @@ Improve the importers
 - Can we queue up imports and process them one at a time?
 - Add scheduled imports on regular basis into folder directly
 - Add nice import step under 'Services' and as part of sign up
-- Improve Ghost importer and tell [Vin](message:%3C5C625660-15E9-4BB3-8DDD-261E5884A1F6@icloud.com%3E)
 - Improve Are.na importer so it handles descriptions + also other file types (e.g. PDF, text) and tell [Marco](message:%3CCABTvy20gqeHC9zsqjme6BrMkrgjShK_adLGpHaDrPMZTizE3JA@mail.gmail.com%3E)
 - Add micro.blog import to dashboard and tell [Gabriel](message:%3CCAC3_DHF%3D7RQA1FQFE0jSEoOWKK%3DpJ3JBSbT65Qfm1obFaVU0WA@mail.gmail.com%3E]
 - Create importer script for [John's posts from flickr](message:%3CCABTvy216RO1W4C8T5VOrptdkqibTquZNRDzr5KHLrD_YH%3DWrGQ@mail.gmail.com%3E)
