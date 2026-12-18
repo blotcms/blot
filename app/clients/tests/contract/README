@@ -303,10 +303,7 @@ Git
   ignored     none of its own: .git is one of the shared system files
   pending     outside (the repository is the blog's folder, there is nothing
               outside it) and pages (a push is applied whole, by diffing the
-              applied commit with master), and one bug: ignored (system
-              files pushed with Git reach the folder and are built: see
-              TODO, "Stop system files pushed with Git reaching the blog
-              folder")
+              applied commit with master)
 
 
 iCloud

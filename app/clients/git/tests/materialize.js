@@ -993,6 +993,58 @@ describe("git client: materialize", function () {
     expect(await listBlog(this)).toEqual({ "a.txt": Buffer.from("A") });
   });
 
+  it("never writes a file Blot ignores, and removes one already there", async function () {
+    const first = await commit(this, {
+      "a.txt": "A",
+      ".DS_Store": "Finder",
+      "posts/notes.md~": "Backup",
+      "~$report.docx": "Lock",
+    });
+
+    // Passed on, so an entry an earlier sync built for one goes
+    expect((await apply(this, EMPTY_TREE, first)).sort()).toEqual([
+      ".DS_Store",
+      "a.txt",
+      "posts/notes.md~",
+      "~$report.docx",
+    ]);
+    expect(await listBlog(this)).toEqual({ "a.txt": Buffer.from("A") });
+
+    // One an earlier sync wrote, before these were skipped
+    await storage.write(this.blog.id, "/.DS_Store", "Finder");
+
+    const second = await commit(this, {
+      ".DS_Store": "Finder again",
+      "posts/notes.md~": null,
+    });
+
+    expect((await apply(this, first, second)).sort()).toEqual([
+      ".DS_Store",
+      "posts/notes.md~",
+    ]);
+    expect(await listBlog(this)).toEqual({ "a.txt": Buffer.from("A") });
+
+    // A run of the same range again, after one which removed the file but
+    // stopped before its path was queued, still passes the path on
+    expect((await apply(this, first, second)).sort()).toEqual([
+      ".DS_Store",
+      "posts/notes.md~",
+    ]);
+  });
+
+  it("never writes an ignored path left in the retry set, and removes it", async function () {
+    const first = await commit(this, { "a.txt": "A", ".DS_Store": "Finder" });
+    await apply(this, EMPTY_TREE, first);
+    await storage.write(this.blog.id, "/.DS_Store", "Finder");
+
+    const failed = [];
+    expect(
+      await apply(this, first, first, { retry: [".DS_Store"], failed })
+    ).toEqual([".DS_Store"]);
+    expect(failed).toEqual([]);
+    expect(await listBlog(this)).toEqual({ "a.txt": Buffer.from("A") });
+  });
+
   async function failure(promise) {
     try {
       await promise;
