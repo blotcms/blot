@@ -52,9 +52,20 @@ const sleep = (ms, signal) =>
 const statusOf = (err) =>
   Number(err?.code || err?.status || err?.response?.status) || null;
 
-// A stored token Drive no longer accepts
+// The reasons Drive gives for an error: err.errors as googleapis raises it,
+// or the same list in the response body
+const errorsOf = (err) => {
+  const errors = err?.errors || err?.response?.data?.error?.errors;
+  return Array.isArray(errors) ? errors : [];
+};
+
+// A stored token Drive no longer accepts. Drive answers one it won't take
+// with 400 "Invalid Value", reason invalid, location pageToken, a message
+// which doesn't name the token
 const isInvalidToken = (err) =>
   [404, 410].includes(statusOf(err)) ||
+  (statusOf(err) === 400 &&
+    errorsOf(err).some((e) => e && e.location === "pageToken")) ||
   /page ?token/i.test(String(err?.message));
 
 // The blogs on a service account which have a folder and aren't disabled: [{ blogID, folderId }]
