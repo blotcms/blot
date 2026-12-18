@@ -150,11 +150,7 @@ Dropbox
               init.resetToBlotWithLock
   recorded    util/hashes.js has the bytes' content hash
   ignored     .dropbox, .dropbox.cache and a macOS Icon\r file
-  pending     folder-remove and folder-move: Dropbox reports a removed or
-              moved folder as one deleted entry, and the sync drops only that
-              path's entry, so the posts inside stay published until the
-              hourly walk (see TODO, "Unpublish the posts in a folder removed
-              from Dropbox")
+  pending     none
 
 
 OneDrive

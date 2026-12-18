@@ -11,6 +11,7 @@ const statusPath = require("../../util/statusPath");
 const persistError = require("../util/persistError");
 const cancelled = require("../util/cancelled");
 const hashes = require("../util/hashes");
+const localDescendants = require("../../util/localDescendants");
 const localContentHash = require("../util/localContentHash");
 const {
   SOURCES,
@@ -235,6 +236,13 @@ async function sync(blog, folder, stampLastSync) {
       return persistError(blog.id, err, SOURCES.APPLY);
     }
 
+    // A removed folder's contents are queued after it (see apply), which
+    // makes the page larger than counted
+    if (expected && batch.descendantCount) {
+      expected += batch.descendantCount;
+      await folder.expect(expected);
+    }
+
     // We have applied this batch of changes to the blog folder on disk. Now
     // we queue each changed path to be built (sync/buildQueue.js), in the
     // order of the changes, once its download has finished. The builds run
@@ -282,6 +290,16 @@ async function sync(blog, folder, stampLastSync) {
             since: "dropbox-server-modified",
           });
           queued++;
+
+          // Dropbox reports a removed or moved folder as one deleted entry,
+          // without the files inside, and update() on the folder's path
+          // drops only the entry at that path. So each path that was inside
+          // it is queued too, to drop its entry, as the walk does
+          // (reset-to-blot.js)
+          for (const path of batch.descendants.get(item) || []) {
+            await folder.queue(path);
+            queued++;
+          }
         } catch (err) {
           // A disconnect: the sync stops
           if (cancelled(err, signal)) throw err;
@@ -359,10 +377,12 @@ async function sync(blog, folder, stampLastSync) {
 // apply(changes) removes the deleted items and makes the folders, in order,
 // then starts downloading the files, MAX_CONCURRENT_DOWNLOADS at a time in the
 // order given, and resolves without waiting for them to finish to
-// { downloads, abort, settled }: downloads maps each file's change to a
-// promise for its download, which rejects only with an error that must stop
-// the sync; abort stops downloads which have not started; settled() resolves
-// once every download has finished.
+// { downloads, descendants, descendantCount, abort, settled }: downloads maps
+// each file's change to a promise for its download, which rejects only with
+// an error that must stop the sync; descendants maps each removed folder's
+// change to the blog paths that were inside it, descendantCount says how many
+// there were in all; abort stops downloads which have not started; settled()
+// resolves once every download has finished.
 // signal (the sync's folder.signal) stops each download that hasn't started,
 // and gives up those in flight (util/download.js).
 function Apply(client, blogID, log, status, publish, signal) {
@@ -398,11 +418,31 @@ function Apply(client, blogID, log, status, publish, signal) {
         return !isDotfileOrDotfolder(item.relative_path);
       });
 
+    // The blog paths of what was inside each removed folder, by its change
+    const descendants = new Map();
+    let descendantCount = 0;
+
     async function remove(item) {
       await determinePathOnDisk(blogID, item);
 
       log(item.resolved_relative_path, "Removing from folder");
       status("Removing " + shown(item));
+
+      // Before the removal, while there is something left to walk. A file
+      // has none. A walk that fails leaves the entries inside to the hourly
+      // walk and Fix(), as before, and must not stop the removal.
+      try {
+        const inside = await localDescendants(
+          blogID,
+          "/" + item.resolved_relative_path
+        );
+        if (inside.length) {
+          descendants.set(item, inside);
+          descendantCount += inside.length;
+        }
+      } catch (err) {
+        log(item.resolved_relative_path, "Error listing folder contents", err);
+      }
 
       try {
         await storage.remove(blogID, item.resolved_relative_path);
@@ -664,6 +704,8 @@ function Apply(client, blogID, log, status, publish, signal) {
 
     return {
       downloads,
+      descendants,
+      descendantCount,
       abort: function () {
         aborted = true;
       },
