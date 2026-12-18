@@ -4,6 +4,7 @@ const safeThen = require("./safeThen");
 const blockCrawlers = require("./blockCrawlers");
 const checkToken = require("./checkToken");
 const checkReset = require("./checkReset");
+const requestReset = require("./requestReset");
 const checkEmail = require("./checkEmail");
 const checkPassword = require("./checkPassword");
 const checkTotp = require("./checkTotp");
@@ -54,7 +55,7 @@ form
     res.render("dashboard/log-in/reset");
   })
 
-  .post(checkEmail, checkReset, errorHandler)
+  .post(requestReset, errorHandler)
 
   .post(redisUnavailableHandler)
 
