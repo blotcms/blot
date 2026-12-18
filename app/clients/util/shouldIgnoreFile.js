@@ -39,8 +39,10 @@ const IGNORED_PREFIXES = [
 const shouldIgnoreFile = (inputPath) => {
   if (!inputPath) return false;
 
-  const normalizedPath = String(inputPath).trim();
-  if (!normalizedPath) return false;
+  // Not trimmed as a whole: that would strip the carriage return from an
+  // "Icon\r" at the end of the path. Each component is trimmed below.
+  const normalizedPath = String(inputPath);
+  if (!normalizedPath.trim()) return false;
 
   const components = normalizedPath.split(/[\\/]/);
 
