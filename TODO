@@ -863,7 +863,6 @@ Improve the importers
 - Can we queue up imports and process them one at a time?
 - Add scheduled imports on regular basis into folder directly
 - Add nice import step under 'Services' and as part of sign up
-- Add micro.blog import to dashboard and tell [Gabriel](message:%3CCAC3_DHF%3D7RQA1FQFE0jSEoOWKK%3DpJ3JBSbT65Qfm1obFaVU0WA@mail.gmail.com%3E]
 - Create importer script for [John's posts from flickr](message:%3CCABTvy216RO1W4C8T5VOrptdkqibTquZNRDzr5KHLrD_YH%3DWrGQ@mail.gmail.com%3E)
 - Create importer script for Weebly and tell [David](message:%3C13928167-DDC2-4E8D-A6F8-5AF2B3CB918E@crossingthethreshold.net%3E)
 - Map excerpt metadata to summary for Jekyll converter importer
@@ -1529,7 +1528,6 @@ Improve the dashboard's 404 log
 Turn more file types into posts
 - Write new app/build/converters to turn new file formats into posts
 - Add support for posts generated from Excel files, would generate a table. Use [this library](https://github.com/joshboyan/excel-to-html-table)?
-- Add AVIF image post support and tell [Simon](message:%3CCABTvy23viv7N4UPbHT6EJ8-YaGnTspr0byYEsiXxXnzBVX8VfQ@mail.gmail.com%3E)
 - Add support for Ulysses .ulz file format and tell [Nash](message:%3C1CBF38AE-3A80-4D35-B1E5-3E6B76145377@me.com%3E) and add support for .ulyz file created by Ulysses Adapt [this script](https://github.com/arafel/ulyz-to-markdown/blob/master/ulyz-to-markdown.py)
 - Add support for [Jupyter Notebook .ipynb](https://predictablynoisy.com/posts/2019/2019-11-11-ipynb_pandoc/#ipynb-to-html) using Pandoc and tell [Arnab](message:%3CCABTvy21infuYS4Gn4%3D%2BbghtRCQRC%2BdbUPnBV09FRTLP0wTcDeQ@mail.gmail.com%3E) and notebooks (via pandoc) and tell [questioner](https://blot.im/questions/2297)
 - Add support for .doc using [libreoffice](https://www.npmjs.com/package/libreoffice-convert) and tell [Kyle](message:%3CCABTvy22xE%3DkYssrG-amAxQjzjm33g8%3DoL9fTQM16K7-Z%3DZeEqA@mail.gmail.com%3E)
@@ -1560,9 +1558,6 @@ Add more ways to sync a site
   - Tell [Eric](message:%3CCABTvy23jepc6aMZmh9fHyqfBtrN0z-dTDb7a%2BoeMGzaZjz8Mmw@mail.gmail.com%3E)
 - [Syncthing](https://www.npmjs.com/package/node-syncthing) 
   - Tell [Jason](message:%3CCABTvy22bOX2aek_SDXatEEH0D_Hzpdw7t_ApiuaAWyxd5dXH1Q@mail.gmail.com%3E)
-- [Github](https://github.com)
-  - Tell [John](message:%3CCALMrqy50V%3DWdHEoPgqc%3DEAgD6FN-GtcDZN1YtzDFLWj1omKaJg@mail.gmail.com%3E) 
-  - Make it possible to connect github repo via their API and tell [reg](message:%3CCABTvy20%3DR7r5EBaHrbOsyQMZ%2BuGW0xsaiLa2zbhx3NUcXccudA@mail.gmail.com%3E)
 - [Jumpshare](https://jumpshare.com)
   - Tell [Ömer](message:%3CoBqj_70aJIMRwinybtyeDLPvN8T-5WbV-yXyQc0TVWa35yQ1fq7RhYhxFDMMd9EGpzMRDOsbTwZVJZr4q42dcn1xojOVlBk9uGi7MsqGIFA%3D@proton.me%3E)
 - pCloud 
