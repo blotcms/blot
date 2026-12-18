@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const config = require("../../../../config");
 const MAC_SERVER_ADDRESS = config.icloud.server_address;
 const MACSERVER_AUTH = config.icloud.secret; // The Macserver Authorization secret from config
@@ -6,8 +7,12 @@ const fetch = require("../../util/rateLimitedFetchWithRetriesAndTimeout");
 
 const DOWNLOAD_TIMEOUT_MS = 60 * 1000;
 
-// signal: the sync lock's folder.signal, which cuts the download off
-module.exports = async (blogID, path, { signal } = {}) => {
+// signal: the sync lock's folder.signal, which cuts the download off.
+// local: Blot's copy of the file, as localReaddir lists it, if it has one.
+// Resolves to false when the macserver sent the bytes Blot already has (a
+// file touched in iCloud, or clocks that differ, see localIsCurrent.js), so
+// the walk doesn't report or rebuild it, and to true otherwise.
+module.exports = async (blogID, path, { signal, local } = {}) => {
   const pathBase64 = Buffer.from(path).toString("base64");
   // The macserver may first run `brctl download` for an evicted file (up to
   // 15s), so allow longer than the default 10s. With readBody the timeout
@@ -19,5 +24,21 @@ module.exports = async (blogID, path, { signal } = {}) => {
     signal,
     headers: { Authorization: MACSERVER_AUTH, blogID, pathBase64 },
   });
+
+  const unchanged =
+    local &&
+    !local.isDirectory &&
+    !local.placeholder &&
+    typeof local.sha1 === "string" &&
+    crypto.createHash("sha1").update(buffer).digest("hex") === local.sha1;
+
+  // Written again all the same, keeping its flags, so its modified time
+  // passes iCloud's and the next walk doesn't download it again
+  if (unchanged) {
+    await folder.write(blogID, path, buffer, { flags: local.flags });
+    return false;
+  }
+
   await folder.write(blogID, path, buffer);
+  return true;
 };

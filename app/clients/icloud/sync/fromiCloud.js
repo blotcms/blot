@@ -4,6 +4,7 @@ const clfdate = require("../../../helper/clfdate");
 const download = require("./util/download");
 const CheckWeCanContinue = require("./util/checkWeCanContinue");
 const localReaddir = require("./util/localReaddir");
+const localIsCurrent = require("./util/localIsCurrent");
 const remoteReaddir = require("./util/remoteReaddir");
 const remoteRecursiveList = require("./util/remoteRecursiveList");
 const shouldIgnoreFile = require("../../util/shouldIgnoreFile");
@@ -201,19 +202,13 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
     const downloads = [];
     const started = new Map();
 
-    for (const { name, size, isDirectory } of remoteContents) {
+    for (const remote of remoteContents) {
+      const { name, size, isDirectory } = remote;
       if (isDirectory || size > maxFileSize) continue;
       const path = join(dir, name);
       const existsLocally = localByName.get(name.normalize("NFC"));
       if (existsLocally && existsLocally.isDirectory) continue;
-
-      // We could compare modified time but this seems to bug out on some sites
-      // A placeholder isn't identical to a file which is now really empty
-      const identicalOnRemote =
-        existsLocally &&
-        existsLocally.size === size &&
-        !(size === 0 && (await folder.isPlaceholder(blogID, path)));
-      if (identicalOnRemote) continue;
+      if (localIsCurrent(existsLocally, remote, startedAt)) continue;
 
       // Never rejects: resolves with the error, or with stop once the walk
       // of this directory is over
@@ -222,8 +217,11 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
         try {
           await checkWeCanContinue();
           progress.publish("Downloading", path, false);
-          await download(blogID, path, { signal });
-          return {};
+          const changed = await download(blogID, path, {
+            signal,
+            local: existsLocally,
+          });
+          return { unchanged: changed === false };
         } catch (error) {
           return { error };
         }
@@ -258,7 +256,8 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
     createdLive,
     started
   ) => {
-    for (const { name, size, isDirectory, modifiedTime } of remoteContents) {
+    for (const remote of remoteContents) {
+      const { name, size, isDirectory, modifiedTime } = remote;
       const path = join(dir, name);
       const existsLocally = localByName.get(name.normalize("NFC"));
 
@@ -298,6 +297,8 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
         const outcome = await started.get(path);
         try {
           if (outcome.error) throw outcome.error;
+          // The bytes Blot already had: nothing to report or rebuild
+          if (outcome.unchanged) continue;
           summary.downloaded += 1;
           if (modifiedSince(modifiedTime, startedAt)) {
             summary.modifiedDuringWalk += 1;
@@ -310,12 +311,11 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
           fail(e);
         }
       } else {
-        // We could compare modified time but this seems to bug out on some sites
-        // A placeholder isn't identical to a file which is now really empty
-        const identicalOnRemote =
-          existsLocally &&
-          existsLocally.size === size &&
-          !(size === 0 && (await folder.isPlaceholder(blogID, path)));
+        const identicalOnRemote = localIsCurrent(
+          existsLocally,
+          remote,
+          startedAt
+        );
 
         // An oversized remote file is represented locally by an empty file.
         // The size never matches the remote's, so without this check every

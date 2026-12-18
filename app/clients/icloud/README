@@ -51,20 +51,21 @@ Core bidirectional sync logic. All sync operations acquire and hold a sync lock 
 
 - `validateBlog.js` - The per-blog check shared by the hourly validation and the macserver-requested resync: walks under the sync lock (taking it, or using one the caller already holds), records the walk in a `syncReport`, releases the lock, then runs Fix() on a freshly loaded blog and records it. Walk and Fix() failures are recorded, not thrown.
 
-- `fromiCloud.js` - Syncs remote iCloud folder state down to local Blot storage. Recursively walks the remote folder tree, comparing sizes to detect changes, downloading new/modified files (four at a time, applied in order), removing local files that don't exist remotely, and creating local directories as needed. Skips ignored files and oversized files (creating empty placeholders instead). Returns a summary of changes, including `failed`/`firstError` for the failures it swallows rather than throws.
+- `fromiCloud.js` - Syncs remote iCloud folder state down to local Blot storage. Recursively walks the remote folder tree, comparing sizes and modified times to detect changes (`util/localIsCurrent.js`), downloading new/modified files (four at a time, applied in order), removing local files that don't exist remotely, and creating local directories as needed. Skips ignored files and oversized files (creating empty placeholders instead). Returns a summary of changes, including `failed`/`firstError` for the failures it swallows rather than throws.
 
 - `toiCloud.js` - Syncs local Blot folder state up to remote iCloud. Recursively walks the local folder tree, comparing sizes, uploading new/modified files, creating remote directories, and removing remote files not present locally (unless skipDeletions is true). Implements retry logic with exponential backoff for failed operations. Can abort on error or continue.
 
 - `../util/resolveCaseConflicts.js` (shared with Dropbox) - Detects and resolves case-sensitivity conflicts before initial transfer. iCloud Drive on macOS is case-preserving but case-insensitive; this prevents collisions.
 
 - `/util` - Helper utilities:
-  - `download.js` - Downloads a file from the macserver and writes it to local Blot storage. Does not set the local file's mtime; local storage doesn't keep a settable modification time.
+  - `download.js` - Downloads a file from the macserver and writes it to local Blot storage. Does not set the local file's mtime; local storage doesn't keep a settable modification time. Given Blot's copy, it resolves to false when the bytes are the ones Blot already has, and writes them again (flags kept) so the copy's modified time passes iCloud's.
+  - `localIsCurrent.js` - Whether a walk keeps Blot's copy of a file: the sizes match and iCloud's `modifiedTime` is not later than when Blot last wrote its copy (ignored when it is after the walk began), so an edit that keeps the size and whose push failed is still brought in.
   - `remoteUpload.js` - Uploads a file to the macserver, forwarding local storage's current mtime so the macserver can set it on the real file in iCloud Drive (which does need a real modification time).
   - `remoteMkdir.js` - Creates a directory on the remote iCloud folder via the macserver.
   - `remoteDelete.js` - Deletes a file or directory on the remote iCloud folder via the macserver.
   - `remoteReaddir.js` - Lists directory contents from the remote iCloud folder.
   - `remoteRecursiveList.js` - Recursively lists and caches the entire remote folder tree.
-  - `localReaddir.js` - Lists local directory contents with metadata (size, isDirectory).
+  - `localReaddir.js` - Lists local directory contents with metadata (size, isDirectory, modified, sha1, flags, placeholder).
   - `checkWeCanContinue.js` - Returns a function that throws if the sync lock is lost during an operation, protecting against concurrent sync attempts.
 
 ### `/routes` - HTTP API Routes

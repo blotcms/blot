@@ -379,7 +379,4 @@ iCloud
   ignored     none: the macserver's marker file is in blog_<id>, above the
               blog's folder
   pending     pages: the macserver sends each change as a request of its
-              own, with no pages. cursor-reset: a walk skips a file whose
-              size is unchanged, so an edit that keeps the size and whose
-              push failed is never brought in (TODO, "Bring in same-size
-              iCloud edits the macserver failed to push")
+              own, with no pages

@@ -331,12 +331,6 @@ module.exports = function createICloudAdapter(options = {}) {
     pending: {
       pages:
         "iCloud has no pages: the macserver sends each change as a request of its own",
-      // sync/fromiCloud.js skips a file whose size matches the remote's
-      // (identicalOnRemote), so a resync, the hourly sweep and the daily walk
-      // never bring in an edit that kept the size and that the macserver
-      // failed to push
-      "cursor-reset":
-        "a walk skips a same-size edit the macserver failed to push (TODO: Bring in same-size iCloud edits the macserver failed to push)",
     },
   };
 };

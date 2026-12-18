@@ -461,6 +461,98 @@ describe("icloud fromiCloud sync", function () {
     expect(summary.modifiedDuringWalk).toBe(0);
   });
 
+  describe("a file of the same size", () => {
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+    function mockSameSize(remoteContents, download) {
+      mockModule(remoteRecursiveListPath, async () => {});
+      mockModule(remoteReaddirPath, async () => remoteContents);
+      mockModule(downloadPath, download);
+      mockModule(checkWeCanContinuePath, () => async () => {});
+      mockModule(databasePath, {
+        store: async () => {},
+        get: async () => ({}),
+      });
+    }
+
+    it("brings in an edit made in iCloud after Blot wrote its copy", async () => {
+      await folder.write(blogID, "/edited.md", "Old");
+      await folder.write(blogID, "/kept.md", "Old");
+      const kept = await folder.stat(blogID, "/kept.md");
+      await pause();
+
+      const downloaded = [];
+      mockSameSize(
+        [
+          {
+            name: "edited.md",
+            size: 3,
+            isDirectory: false,
+            modifiedTime: new Date().toISOString(),
+          },
+          {
+            name: "kept.md",
+            size: 3,
+            isDirectory: false,
+            modifiedTime: new Date(kept.modified - 1000).toISOString(),
+          },
+        ],
+        async (blog, path) => {
+          downloaded.push(path);
+          await folder.write(blog, path, "New");
+          return true;
+        }
+      );
+      await pause();
+
+      const updated = [];
+      const summary = await require(fromiCloudPath)(
+        blogID,
+        () => {},
+        async (path) => updated.push(path)
+      );
+
+      expect(downloaded).toEqual(["/edited.md"]);
+      expect(updated).toEqual(["/edited.md"]);
+      expect(summary.downloaded).toBe(1);
+      expect((await folder.read(blogID, "/edited.md")).toString()).toBe("New");
+    });
+
+    it("neither counts nor rebuilds a download of the bytes Blot already had", async () => {
+      await folder.write(blogID, "/touched.md", "Same");
+      await pause();
+
+      let given;
+      mockSameSize(
+        [
+          {
+            name: "touched.md",
+            size: 4,
+            isDirectory: false,
+            modifiedTime: new Date().toISOString(),
+          },
+        ],
+        async (blog, path, { local }) => {
+          given = local;
+          return false;
+        }
+      );
+      await pause();
+
+      const updated = [];
+      const summary = await require(fromiCloudPath)(
+        blogID,
+        () => {},
+        async (path) => updated.push(path)
+      );
+
+      expect(given.sha1).toEqual(jasmine.any(String));
+      expect(updated).toEqual([]);
+      expect(summary.downloaded).toBe(0);
+      expect(summary.failed).toBe(0);
+    });
+  });
+
   function mockWalk(remoteContents) {
     mockModule(remoteRecursiveListPath, async () => {});
     mockModule(remoteReaddirPath, async () => remoteContents);
