@@ -399,13 +399,6 @@ module.exports = function createGitAdapter() {
       // A push is one pack of objects, applied by diffing two commits:
       // there are no pages of changes
       pages: "Git has no pages of changes: a push is applied whole",
-      // With the applied commit lost (the record gone, or rewritten away
-      // by a force push) served/sync.js diffs from the empty tree: every
-      // file is written, but a file removed meanwhile stays on disk and
-      // published until a resync. TODO: "Remove files a Git push deleted
-      // when the applied commit is lost".
-      "cursor-reset":
-        "with the applied commit lost, a file removed meanwhile stays published (TODO: Remove files a Git push deleted when the applied commit is lost)",
       // The sync writes every path in the push into the folder and builds
       // it, system files included: the other clients skip them
       // (shouldIgnoreFile). TODO: "Stop system files pushed with Git

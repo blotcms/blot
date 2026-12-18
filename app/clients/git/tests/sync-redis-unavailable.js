@@ -22,6 +22,9 @@ describe("Git sync when Redis is unavailable", function () {
   let materialized;
   let materializeError;
   let expected;
+  let reconcile;
+  let retrySet;
+  let retryError;
 
   // The commits the store has
   const known = ["old", "new"];
@@ -38,6 +41,9 @@ describe("Git sync when Redis is unavailable", function () {
     applied = "old";
     writes = 0;
     readError = null;
+    reconcile = async () => [];
+    retrySet = [];
+    retryError = null;
     writeError = null;
     master = "old";
     emptyDiff = false;
@@ -70,9 +76,13 @@ describe("Git sync when Redis is unavailable", function () {
           writes++;
           applied = commit;
         },
-        getRetry: async () => [],
-        setRetry: async () => {
+        getRetry: async () => retrySet.slice(),
+        addRetry: async (id, paths) => {
+          retrySet = Array.from(new Set(retrySet.concat(paths)));
+        },
+        setRetry: async (id, paths) => {
           if (writeError) throw writeError;
+          retrySet = paths.slice();
         },
       },
       "../store/manifest": {
@@ -86,14 +96,21 @@ describe("Git sync when Redis is unavailable", function () {
         },
       }),
       "./materialize": Object.assign(
-        async ({ from, to }) => {
+        async ({ from, to, retry = [] }) => {
           materialized.push([from, to]);
           if (materializeError) throw materializeError;
-          return emptyDiff ? [] : ["a.txt", "b.txt"];
+          // The paths reconcile found, retried in a second run
+          if (from === to) {
+            if (retryError) throw retryError;
+            return retry.slice();
+          }
+          return (emptyDiff ? [] : ["a.txt", "b.txt"]).concat(retry);
         },
         { EMPTY_TREE }
       ),
       "./context": { storeFor: () => ({}), cache: () => ({}) },
+      // The folder has nothing master lacks, unless a spec says otherwise
+      "./reconcile": (options) => reconcile(options),
     });
 
     return new Promise((resolve) => {
@@ -259,6 +276,43 @@ describe("Git sync when Redis is unavailable", function () {
     expect(materialized).toEqual([[EMPTY_TREE, "new"]]);
     expect(updates).toEqual(["a.txt", "b.txt"]);
     expect(applied).toBe("new");
+  });
+
+  it("records the files master lacks before removing them, so a failed removal leaves them to the next sync", async function () {
+    applied = null;
+    reconcile = async () => ["gone.txt", "other.txt"];
+    // The removals fail part way
+    retryError = new Error("Could not remove other.txt");
+
+    const error = await run({ push: true });
+
+    expect(error && error.message).toBe("Could not remove other.txt");
+    expect(retrySet.sort()).toEqual(["gone.txt", "other.txt"]);
+    expect(applied).toBe(EMPTY_TREE);
+
+    // The next sync starts from nothing again with them still to retry, and
+    // queues them
+    retryError = null;
+    reconcile = async () => [];
+    updates = [];
+
+    expect(await run({ push: false })).toBe(null);
+    expect(updates).toEqual(["a.txt", "b.txt", "gone.txt", "other.txt"]);
+    expect(retrySet).toEqual([]);
+    expect(applied).toBe("new");
+  });
+
+  it("removes and queues the files master lacks", async function () {
+    applied = null;
+    reconcile = async () => ["gone.txt"];
+
+    expect(await run({ push: true })).toBe(null);
+    expect(materialized).toEqual([
+      [EMPTY_TREE, "new"],
+      ["new", "new"],
+    ]);
+    expect(updates).toEqual(["a.txt", "b.txt", "gone.txt"]);
+    expect(retrySet).toEqual([]);
   });
 
   it("compares from nothing when the store has lost the recorded commit", async function () {

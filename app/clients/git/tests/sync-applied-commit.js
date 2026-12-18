@@ -12,6 +12,7 @@ describe("git client: the last applied commit", function () {
   const sync = require("../sync");
   const write = require("../write");
   const helpers = require("./setup/helpers");
+  const folder = require("./setup/folder");
 
   const getApplied = database.getApplied;
   const setApplied = database.setApplied;
@@ -59,6 +60,44 @@ describe("git client: the last applied commit", function () {
     expect((await helpers.entry(this.blog.id, "/after.txt")).deleted).toBe(
       false
     );
+    expect(await getApplied(this.blog.id)).toBe(await this.local.remoteHead());
+  });
+
+  it("once lost, leads to master being compared with the folder", async function () {
+    await this.local.commitFiles({
+      "/.gitignore": "*.log\n",
+      "/kept.txt": "Kept",
+      "/gone.txt": "Gone",
+      "/Drafts/draft.txt": "Draft",
+    });
+    await this.local.push();
+    // Never in the repository: git ignores it, as setup did
+    await folder.write(this.blog.id, "/debug.log", "Debug");
+    // Never committed, though git would track it: the folder has its only copy
+    await folder.write(this.blog.id, "/uncommitted.txt", "Only here");
+    expect((await helpers.entry(this.blog.id, "/gone.txt")).deleted).toBe(
+      false
+    );
+
+    await removeApplied(this.blog.id);
+    await this.local.pull();
+    await this.local.remove("/gone.txt");
+    await this.local.write("/kept.txt", "Changed");
+    await this.local.commit("Remove and change");
+    await this.local.push();
+
+    expect(await folder.has(this.blog.id, "/gone.txt")).toBe(false);
+    expect((await helpers.entry(this.blog.id, "/gone.txt")).deleted).toBe(true);
+    expect(await helpers.blogFile(this, "/kept.txt")).toEqual(
+      Buffer.from("Changed")
+    );
+    expect(await helpers.blogFile(this, "/debug.log")).toEqual(
+      Buffer.from("Debug")
+    );
+    expect(await helpers.blogFile(this, "/uncommitted.txt")).toEqual(
+      Buffer.from("Only here")
+    );
+    expect(await folder.has(this.blog.id, "/Drafts/draft.txt")).toBe(true);
     expect(await getApplied(this.blog.id)).toBe(await this.local.remoteHead());
   });
 
