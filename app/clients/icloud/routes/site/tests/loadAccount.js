@@ -3,6 +3,17 @@ const databasePath = require.resolve("../../../database");
 const blogPath = require.resolve("../../../../../models/blog");
 
 describe("icloud loadAccount middleware", function () {
+  // Modules first loaded under this spec's fakes are forgotten after each
+  // spec, so none keeps a fake for a later spec in the process
+  const forgetLoaded = require("../../../../../../scripts/tests/util/forgetLoaded");
+  let forget;
+  beforeEach(function () {
+    forget = forgetLoaded(require("path").resolve(__dirname, "../../.."));
+  });
+  afterEach(function () {
+    forget();
+  });
+
   const originals = new Map();
 
   const mockModule = (modulePath, exportsValue) => {

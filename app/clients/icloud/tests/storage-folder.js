@@ -5,6 +5,17 @@ const resolveCaseConflicts = require("../../util/resolveCaseConflicts");
 // The iCloud client reaches the blog folder through storage/folder. These use
 // the real config and a real blog folder.
 describe("iCloud client access to the blog folder", function () {
+  // Modules first loaded under this spec's fakes are forgotten after each
+  // spec, so none keeps a fake for a later spec in the process
+  const forgetLoaded = require("../../../../scripts/tests/util/forgetLoaded");
+  let forget;
+  beforeEach(function () {
+    forget = forgetLoaded(require("path").resolve(__dirname, ".."));
+  });
+  afterEach(function () {
+    forget();
+  });
+
   global.test.blog();
 
   beforeEach(function () {

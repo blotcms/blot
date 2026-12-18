@@ -3,6 +3,17 @@
 // this or any other process) must not email again, and a recovery must reset
 // the "down" marker so the next outage notifies.
 describe("icloud monitorMacServerStats", function () {
+  // Modules first loaded under this spec's fakes are forgotten after each
+  // spec, so none keeps a fake for a later spec in the process
+  const forgetLoaded = require("../../../../scripts/tests/util/forgetLoaded");
+  let forget;
+  beforeEach(function () {
+    forget = forgetLoaded(require("path").resolve(__dirname, ".."));
+  });
+  afterEach(function () {
+    forget();
+  });
+
   const paths = {
     monitor: require.resolve("../util/monitorMacServerStats"),
     liveLag: require.resolve("../util/liveLag"),

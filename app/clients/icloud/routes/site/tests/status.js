@@ -14,6 +14,17 @@ const stampLastSyncPath = require.resolve("../stampLastSync");
 const messengerPath = require.resolve("../../../../../sync/messenger");
 
 describe("icloud status route", function () {
+  // Modules first loaded under this spec's fakes are forgotten after each
+  // spec, so none keeps a fake for a later spec in the process
+  const forgetLoaded = require("../../../../../../scripts/tests/util/forgetLoaded");
+  let forget;
+  beforeEach(function () {
+    forget = forgetLoaded(require("path").resolve(__dirname, "../../.."));
+  });
+  afterEach(function () {
+    forget();
+  });
+
   // The email caps count in Redis, so their counts outlive a spec
   const clearEmailCap = () =>
     require("../../../../../models/client").del(

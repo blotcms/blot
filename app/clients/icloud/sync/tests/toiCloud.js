@@ -1,4 +1,15 @@
 describe("icloud toiCloud empty files and placeholders", function () {
+  // Modules first loaded under this spec's fakes are forgotten after each
+  // spec, so none keeps a fake for a later spec in the process
+  const forgetLoaded = require("../../../../../scripts/tests/util/forgetLoaded");
+  let forget;
+  beforeEach(function () {
+    forget = forgetLoaded(require("path").resolve(__dirname, "../.."));
+  });
+  afterEach(function () {
+    forget();
+  });
+
   const toiCloudPath = require.resolve("../toiCloud");
   const modules = {
     checkWeCanContinue: require.resolve("../util/checkWeCanContinue"),
