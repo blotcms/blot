@@ -70,6 +70,10 @@ describe("Git sync when Redis is unavailable", function () {
           writes++;
           applied = commit;
         },
+        getRetry: async () => [],
+        setRetry: async () => {
+          if (writeError) throw writeError;
+        },
       },
       "../store/manifest": {
         read: async () => ({ refs: { "refs/heads/master": master } }),

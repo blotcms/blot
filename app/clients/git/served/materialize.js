@@ -2,12 +2,21 @@
 // (#2259). Only the files at the changed paths are touched: the folder has no
 // checkout to maintain.
 //
-//   const paths = await materialize({ blogID, reader, from, to, log })
+//   const failed = [];
+//   const paths = await materialize({ blogID, reader, from, to, log, retry, failed })
 //
 // reader is the store's (store/reader.js), from and to commit IDs (from may
 // be null or the empty tree). Resolves with the paths which changed, without
 // a leading slash and in NFC, for the sync to pass to Blot: both ends of a
 // move.
+//
+// A file whose write fails (its blob can't be read from the store, say) does
+// not stop the rest: it is left as it was, its path is pushed onto `failed`
+// (optional, as it is in the repository, not in NFC) and left out of the paths
+// resolved. `retry` (optional) lists paths, as `failed` gave them, to bring to
+// what `to` has at them whether or not they changed between the commits: the
+// sync passes the paths an earlier run could not write, so a later one tries
+// them again.
 //
 // Files are written as the raw committed bytes, so .gitattributes rules such
 // as eol and ident do not apply, and without the committed mode: the blog
@@ -62,12 +71,14 @@
 // of them at once, so tmp may hold that many large files together; the push
 // limit bounds their total.
 //
-// A failure part way leaves the folder part applied and rejects; the sync
-// runs the same range again, which ends where an uninterrupted run would.
+// A failed move or removal leaves the folder part applied and rejects; the
+// sync runs the same range again, which ends where an uninterrupted run would.
+// A failed write is reported in `failed` instead, so one file that can't be
+// read never holds back the rest of a push, nor every push after it.
 const crypto = require("crypto");
 const { Readable } = require("stream");
 const storage = require("../../../storage/folder");
-const { parseCommit } = require("../store/objects");
+const { parseCommit, parseTree } = require("../store/objects");
 const { diffTrees, EMPTY_TREE } = require("../store/treediff");
 const { NotFoundError, CorruptError } = require("../store/errors");
 const { mapLimit } = require("../store/limit");
@@ -192,6 +203,37 @@ async function treeOf(reader, commit) {
     );
 
   return parseCommit(object.data).tree;
+}
+
+// The entry at a path in a tree, as { mode, oid } with the mode as git writes
+// it in a diff ("100644"), or null if nothing is there
+async function entryAt(reader, tree, file) {
+  const parts = file.split("/");
+  let oid = tree;
+
+  for (let i = 0; i < parts.length; i++) {
+    if (!oid) return null;
+
+    const object = await reader.read(oid);
+    if (!object)
+      throw new NotFoundError("Tree " + oid + " is not in the repository");
+    if (object.type !== "tree")
+      throw new CorruptError(
+        "Object " + oid + " is a " + object.type + ", not a tree"
+      );
+
+    const entry = parseTree(object.data).find(
+      (found) => found.validName && found.name === parts[i]
+    );
+    if (!entry) return null;
+
+    const mode = entry.mode.replace(/^0+/, "");
+    if (i === parts.length - 1) return { mode, oid: entry.oid };
+    if (mode !== "40000") return null;
+    oid = entry.oid;
+  }
+
+  return null;
 }
 
 async function statOf(blogID, file, options) {
@@ -367,14 +409,18 @@ async function materialize({
   from = null,
   to,
   log = function () {},
+  retry = [],
+  failed = [],
 }) {
   const [a, b] = await Promise.all([treeOf(reader, from), treeOf(reader, to)]);
   const removals = [];
   const writes = [];
   const paths = [];
-  const stats = { written: 0, unchanged: 0, moved: 0, removed: 0 };
+  const stats = { written: 0, unchanged: 0, moved: 0, removed: 0, failed: 0 };
+  const seen = new Set();
 
   for await (const change of diffTrees({ reader, a, b })) {
+    seen.add(change.path);
     const parts = change.valid ? safeParts(change.path) : null;
 
     if (!parts) {
@@ -404,6 +450,26 @@ async function materialize({
     }
 
     paths.push(change.path.normalize("NFC"));
+  }
+
+  // The paths an earlier run could not write, which this diff may not cover:
+  // each is brought to what `to` has there, written or removed
+  for (const file of retry) {
+    if (seen.has(file)) continue;
+    seen.add(file);
+
+    const parts = safeParts(file);
+    if (!parts) continue;
+
+    const entry = await entryAt(reader, b, file);
+
+    if (entry && entry.mode in MODES) {
+      writes.push({ parts, path: file, oid: entry.oid, added: false });
+    } else {
+      removals.push({ parts, path: file, oid: null });
+    }
+
+    paths.push(file.normalize("NFC"));
   }
 
   // Exact renames: a file removed and the same bytes added at a new path
@@ -463,13 +529,30 @@ async function materialize({
   const serial = overlapping(pending);
   const made = serial ? undefined : new Map();
 
-  await mapLimit(pending, serial ? 1 : WRITE_CONCURRENCY, (write) =>
-    writeBlob(blogID, reader, write.parts, write.oid, stats, made)
-  );
+  // Each failed write takes one copy of its path out of those resolved: a
+  // removal of the same name in another Unicode form is still to be built
+  const unwritten = new Map();
+
+  await mapLimit(pending, serial ? 1 : WRITE_CONCURRENCY, async (write) => {
+    try {
+      await writeBlob(blogID, reader, write.parts, write.oid, stats, made);
+    } catch (err) {
+      log("Could not write " + JSON.stringify(write.path) + ": " + err.message);
+      stats.failed++;
+      failed.push(write.path);
+      const file = write.path.normalize("NFC");
+      unwritten.set(file, (unwritten.get(file) || 0) + 1);
+    }
+  });
 
   log("Applied from the store: " + JSON.stringify(stats));
 
-  return paths;
+  return paths.filter((file) => {
+    const left = unwritten.get(file);
+    if (!left) return true;
+    unwritten.set(file, left - 1);
+    return false;
+  });
 }
 
 module.exports = materialize;

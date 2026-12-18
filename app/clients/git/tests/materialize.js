@@ -192,16 +192,31 @@ describe("git client: materialize", function () {
     return { store: store, cache: cache };
   }
 
-  // Brings the folder from one commit to another, resolving with the paths
-  async function apply(spec, from, to) {
+  // Brings the folder from one commit to another, resolving with the paths.
+  // options: failing, blob IDs whose read fails, and materialize's retry and
+  // failed.
+  async function apply(spec, from, to, options = {}) {
     const { store, cache } = await load(spec);
     const current = await manifest.read(store);
-    const reader = createReader({
+    let reader = createReader({
       store: store,
       cache: cache,
       manifest: current,
       scratch: cache,
     });
+
+    if (options.failing) {
+      const real = reader;
+      reader = Object.assign({}, real, {
+        async stream(oid, ...rest) {
+          if (options.failing.includes(oid))
+            throw Object.assign(new Error("Could not read " + oid), {
+              code: "EIO",
+            });
+          return real.stream(oid, ...rest);
+        },
+      });
+    }
 
     // The reader's scratch space, for a spec to watch
     if (spec.watchScratch) spec.watchScratch(cache);
@@ -214,6 +229,8 @@ describe("git client: materialize", function () {
       log: function (message) {
         spec.logs.push(message);
       },
+      retry: options.retry,
+      failed: options.failed,
     });
   }
 
@@ -885,6 +902,63 @@ describe("git client: materialize", function () {
       expect(await fs.readdir(this.tmp)).not.toContain("pwned.txt");
       expect(await listBlog(this)).toEqual({ "fine.txt": Buffer.from("Fine") });
     });
+  });
+
+  it("writes the rest when a file can't be read, and that one when retried", async function () {
+    const first = await commit(this, {
+      "good.txt": "Good",
+      "bad.txt": "Bad",
+      "gone.txt": "Gone",
+    });
+    await apply(this, EMPTY_TREE, first);
+
+    const second = await commit(this, {
+      "good.txt": "Better",
+      "bad.txt": "Worse",
+      "gone.txt": null,
+    });
+    const failed = [];
+
+    // The removal and the readable change are applied, and only they are
+    // passed on to be built
+    expect(
+      (
+        await apply(this, first, second, {
+          failing: [await write(this, "Worse")],
+          failed,
+        })
+      ).sort()
+    ).toEqual(["gone.txt", "good.txt"]);
+    expect(failed).toEqual(["bad.txt"]);
+    expect(await listBlog(this)).toEqual({
+      "good.txt": Buffer.from("Better"),
+      "bad.txt": Buffer.from("Bad"),
+    });
+
+    // A later run, with nothing changed between its commits, writes it
+    const retried = [];
+    expect(
+      await apply(this, second, second, {
+        retry: ["bad.txt"],
+        failed: retried,
+      })
+    ).toEqual(["bad.txt"]);
+    expect(retried).toEqual([]);
+    expect(await listBlog(this)).toEqual({
+      "good.txt": Buffer.from("Better"),
+      "bad.txt": Buffer.from("Worse"),
+    });
+  });
+
+  it("removes a path it retries which the commit no longer has", async function () {
+    const first = await commit(this, { "a.txt": "A" });
+    await apply(this, EMPTY_TREE, first);
+    await storage.write(this.blog.id, "/left/behind.txt", "Left behind");
+
+    expect(
+      await apply(this, first, first, { retry: ["left/behind.txt"] })
+    ).toEqual(["left/behind.txt"]);
+    expect(await listBlog(this)).toEqual({ "a.txt": Buffer.from("A") });
   });
 
   async function failure(promise) {

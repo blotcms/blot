@@ -12,6 +12,13 @@
 // commit (a force push, then a rewrite), the sync starts from the empty tree:
 // every file is written, and files which should be gone stay until a resync.
 //
+// A file materialize can't write (its blob can't be read from the store) is
+// left as it was and not queued, and the rest of the push is applied and the
+// commit recorded all the same, with that path in blog:<id>:git:retry. The
+// sync then rejects, with the site's status naming the file, so the push's
+// follow-up (clients/util/followUpSync) runs it again after a wait, and every
+// sync tries the paths in that set again, whether or not master has moved.
+//
 // The sync does not check the whole tree for links and submodules: a push
 // is refused if master's new tree adds one (store/receive.js,
 // regularFilesOnly), and ./materialize.js never writes one.
@@ -30,6 +37,14 @@ const MASTER = "refs/heads/master";
 // Looked up on the module each time, so a spec can watch them
 const getApplied = (...args) => database.getApplied(...args);
 const setApplied = (...args) => database.setApplied(...args);
+const getRetry = (...args) => database.getRetry(...args);
+const setRetry = (...args) => database.setRetry(...args);
+
+// The message for the site's status naming the files a sync couldn't write
+function unwritten(failed) {
+  const what = failed.length === 1 ? "/" + failed[0] : failed.length + " files";
+  return "Error: could not read " + what + " from the repository";
+}
 
 // The commit's committer time in ms, so the sync can log how long its changes
 // took to go live. It counts from the commit, not the push, so it includes
@@ -100,19 +115,26 @@ async function sync(blogID, folder) {
     await setApplied(blogID, base);
   }
 
-  if (base === commit) {
+  const retry = await getRetry(blogID);
+
+  if (base === commit && !retry.length) {
     folder.log("No changes to repo");
     return;
   }
 
   folder.log(`Comparing ${base} with ${commit} in the store`);
+  if (retry.length)
+    folder.log(`Trying ${retry.length} files an earlier sync could not write`);
 
+  const failed = [];
   const paths = await materialize({
     blogID,
     reader,
     from: base,
     to: commit,
     log: folder.log,
+    retry,
+    failed,
   });
 
   folder.log(`Found ${paths.length} changes to git repo`);
@@ -153,7 +175,21 @@ async function sync(blogID, folder) {
 
   folder.log(`Queued ${paths.length} changes`);
   stopIfCancelled(folder);
+
+  // Before the commit: if the commit can't be recorded, the next sync applies
+  // the range again, which covers these paths too
+  await setRetry(blogID, failed);
   await setApplied(blogID, commit);
+
+  if (failed.length) {
+    if (folder.status) folder.status(unwritten(failed));
+    const named = failed.slice(0, 5).map((file) => JSON.stringify(file));
+    if (failed.length > named.length)
+      named.push(failed.length - named.length + " more");
+    throw new Error(
+      "Could not write " + named.join(", ") + ", the next sync tries again"
+    );
+  }
 }
 
 module.exports = sync;

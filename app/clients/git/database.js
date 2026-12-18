@@ -21,6 +21,14 @@ function appliedKey(blogID) {
   return "blog:" + blogID + ":git:applied";
 }
 
+// The paths in the repository which the last sync could not write into the
+// folder (served/materialize.js), as a set: the next sync tries them again.
+// Under blog:<id>: so deleting the blog removes it, and removing the applied
+// commit removes it too.
+function retryKey(blogID) {
+  return "blog:" + blogID + ":git:retry";
+}
+
 // Set while a repository is being set up for the blog (create.js), so the
 // dashboard shows the setup's progress rather than the create page before the
 // store has the repository. It expires soon by itself, and the running setup
@@ -178,8 +186,21 @@ async function advanceApplied(blogID, from, to) {
   return moved === 1;
 }
 
+// The paths still to write go with the commit they were missing from, so
+// both go together
 async function removeApplied(blogID) {
-  await client.del(appliedKey(blogID));
+  await client.del([appliedKey(blogID), retryKey(blogID)]);
+}
+
+async function getRetry(blogID) {
+  return (await client.sMembers(retryKey(blogID))) || [];
+}
+
+// Replaces the paths to try again with `paths`, which may be empty
+async function setRetry(blogID, paths) {
+  const multi = client.multi().del(retryKey(blogID));
+  if (paths.length) multi.sAdd(retryKey(blogID), paths);
+  await multi.exec();
 }
 
 // Resolves to true the first time it is called for the blog
@@ -240,5 +261,7 @@ database.setApplied = setApplied;
 database.setAppliedIfMissing = setAppliedIfMissing;
 database.advanceApplied = advanceApplied;
 database.removeApplied = removeApplied;
+database.getRetry = getRetry;
+database.setRetry = setRetry;
 
 module.exports = database;
