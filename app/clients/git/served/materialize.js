@@ -416,7 +416,7 @@ async function materialize({
   const removals = [];
   const writes = [];
   const paths = [];
-  const stats = { written: 0, unchanged: 0, moved: 0, removed: 0, failed: 0 };
+  const stats = { written: 0, unchanged: 0, moved: 0, removed: 0 };
   const seen = new Set();
 
   for await (const change of diffTrees({ reader, a, b })) {
@@ -538,7 +538,8 @@ async function materialize({
       await writeBlob(blogID, reader, write.parts, write.oid, stats, made);
     } catch (err) {
       log("Could not write " + JSON.stringify(write.path) + ": " + err.message);
-      stats.failed++;
+      // Only there when a write failed
+      stats.failed = (stats.failed || 0) + 1;
       failed.push(write.path);
       const file = write.path.normalize("NFC");
       unwritten.set(file, (unwritten.get(file) || 0) + 1);
