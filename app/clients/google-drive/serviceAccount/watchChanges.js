@@ -30,9 +30,12 @@ module.exports = async function watchChanges(serviceAccountId, drive) {
     for (const channelId of existingChannels) {
       const channelData = await database.channel.get(channelId);
 
+      // A channel opened before channels had a token is replaced, so the
+      // webhook (routes/site.js) can soon require one
       if (
         channelData &&
         channelData.type === "changes.watch" &&
+        channelData.token &&
         channelData.expiration &&
         Number(channelData.expiration) - now > 20 * 60 * 1000
       ) {

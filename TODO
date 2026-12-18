@@ -83,6 +83,9 @@ Stop deploys dropping a rare connection during the handover
 - Found by #3458 (16 Dec 2026): with `net.ipv4.tcp_migrate_req=1` (set on the host by `config/host/host/setup.sh`), a connection still in its handshake when the old unit's listener closes is moved to the new unit's listener; if that migration fails (the kernel counts it in `TCPMigrateReqFailure`), the client gets a reset. Seen once in `unit-swap-load-e2e` about 40 ms after blot-blue's drain began. It is a real lost request on a deploy, rare.
 - Fix idea: a reuseport BPF program (`SO_ATTACH_REUSEPORT_EBPF`) that steers new connections to the new unit before the old one stops listening, so nothing is left to migrate. Measure how often `TCPMigrateReqFailure` rises on production deploys first (`nstat` before and after) to see if it is worth it.
 
+Make Google Drive webhooks require a channel token
+- 18 Dec 2026, from #3521 (#3517). `routes/site.js` still accepts a stored `changes.watch` channel with no token on its channel and resource IDs alone, for the channels opened before #3521 deployed. `watchChanges.js` replaces every such channel at its next ten-minute run, so a few days after the deploy, check no stored channel lacks a token and remove the fallback in `whyRefused`, so a notification without the right `X-Goog-Channel-Token` is always ignored.
+
 ---
 
 Refresh templates' CDN stylesheets when a plugin's CSS changes

@@ -46,16 +46,16 @@ site
     );
 
     // One Redis read for the channel
-    let known;
+    let refused;
     try {
-      known = await fromOpenChannel(req, serviceAccountId);
+      refused = await whyRefused(req, serviceAccountId);
     } catch (err) {
       return next(err);
     }
 
-    if (!known) {
+    if (refused) {
       console.log(
-        `${clfdate()} Google Drive client: Ignored changes.watch webhook for service account ${serviceAccountId} from a channel it did not open`
+        `${clfdate()} Google Drive client: Ignored changes.watch webhook for service account ${serviceAccountId}: ${refused}`
       );
       return res.sendStatus(200);
     }
@@ -96,27 +96,29 @@ site
     });
   });
 
-// Whether the notification's headers name a changes.watch channel stored for
-// this service account. Channels opened before tokens were added have none
-// stored, and are trusted on their channel and resource IDs until
-// watchChanges.js renews them (within a day).
-async function fromOpenChannel(req, serviceAccountId) {
+// Why the notification's headers don't name a changes.watch channel stored
+// for this service account, or null if they do. Never names the token.
+// Channels opened before tokens were added have none stored, and are trusted
+// on their channel and resource IDs until watchChanges.js replaces them at
+// its next run (every ten minutes). TODO: drop that once they are gone.
+async function whyRefused(req, serviceAccountId) {
   const headers = req.headers || {};
   const channelId = headers["x-goog-channel-id"];
   const resourceId = headers["x-goog-resource-id"];
-  if (!channelId || !resourceId) return false;
+  if (!channelId || !resourceId) return "missing channel headers";
 
   const channel = await database.channel.get(channelId);
-  if (
-    !channel ||
-    channel.type !== "changes.watch" ||
-    channel.serviceAccountId !== serviceAccountId ||
-    channel.resourceId !== resourceId
-  )
-    return false;
-
-  if (!channel.token) return true;
-  return sameSecret(channel.token, headers["x-goog-channel-token"]);
+  if (!channel) return `unknown channel ${channelId}`;
+  if (channel.type !== "changes.watch")
+    return `channel ${channelId} is a ${channel.type} channel`;
+  if (channel.serviceAccountId !== serviceAccountId)
+    return `channel ${channelId} belongs to another service account`;
+  if (channel.resourceId !== resourceId)
+    return `resource ID does not match channel ${channelId}`;
+  if (!channel.token) return null;
+  if (!sameSecret(channel.token, headers["x-goog-channel-token"]))
+    return `missing or wrong token for channel ${channelId}`;
+  return null;
 }
 
 function sameSecret(expected, given) {

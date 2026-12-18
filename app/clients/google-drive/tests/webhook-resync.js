@@ -162,12 +162,23 @@ describe("google drive changes.watch webhook", function () {
   });
 
   describe("checks the notification came from a channel it opened", function () {
-    async function expectIgnored(deliver, run, ...args) {
+    beforeEach(function () {
+      spyOn(console, "log");
+    });
+
+    // Replies 200, syncs nothing, and logs why, without the token
+    async function expectIgnored(reason, deliver, run, ...args) {
+      console.log.calls.reset();
       const { res, next } = deliver(...args);
       await flush();
       expect(res.sendStatus).toHaveBeenCalledWith(200);
       expect(next).not.toHaveBeenCalled();
       expect(run).not.toHaveBeenCalled();
+      const logged = console.log.calls.allArgs().flat().join("\n");
+      expect(logged).toContain("Ignored changes.watch webhook");
+      expect(logged).toContain(reason);
+      expect(logged).not.toContain("secret-token");
+      expect(logged).not.toContain("wrong-token");
     }
 
     it("syncs for a stored channel with its resource ID and token", async function () {
@@ -183,39 +194,55 @@ describe("google drive changes.watch webhook", function () {
 
     it("syncs nothing for a POST without channel headers", async function () {
       const run = jasmine.createSpy("run");
-      await expectIgnored(load({ blogIDs: ["blog_a"], run }), run, {});
+      await expectIgnored(
+        "missing channel headers",
+        load({ blogIDs: ["blog_a"], run }),
+        run,
+        {}
+      );
     });
 
     it("syncs nothing for a channel it never opened", async function () {
       const run = jasmine.createSpy("run");
-      await expectIgnored(load({ blogIDs: ["blog_a"], run }), run, {
-        ...OPEN_HEADERS,
-        "x-goog-channel-id": "made-up",
-      });
+      await expectIgnored(
+        "unknown channel",
+        load({ blogIDs: ["blog_a"], run }),
+        run,
+        {
+          ...OPEN_HEADERS,
+          "x-goog-channel-id": "made-up",
+        }
+      );
     });
 
     it("syncs nothing when the resource ID differs", async function () {
       const run = jasmine.createSpy("run");
-      await expectIgnored(load({ blogIDs: ["blog_a"], run }), run, {
-        ...OPEN_HEADERS,
-        "x-goog-resource-id": "resource-2",
-      });
+      await expectIgnored(
+        "resource ID does not match",
+        load({ blogIDs: ["blog_a"], run }),
+        run,
+        {
+          ...OPEN_HEADERS,
+          "x-goog-resource-id": "resource-2",
+        }
+      );
     });
 
     it("syncs nothing with a wrong or missing token", async function () {
       const run = jasmine.createSpy("run");
       const deliver = load({ blogIDs: ["blog_a"], run });
-      await expectIgnored(deliver, run, {
+      await expectIgnored("missing or wrong token", deliver, run, {
         ...OPEN_HEADERS,
         "x-goog-channel-token": "wrong-token!",
       });
       const { "x-goog-channel-token": _token, ...withoutToken } = OPEN_HEADERS;
-      await expectIgnored(deliver, run, withoutToken);
+      await expectIgnored("missing or wrong token", deliver, run, withoutToken);
     });
 
     it("syncs nothing for another service account's channel", async function () {
       const run = jasmine.createSpy("run");
       await expectIgnored(
+        "belongs to another service account",
         load({ blogIDs: ["blog_a"], run }),
         run,
         OPEN_HEADERS,
@@ -228,7 +255,11 @@ describe("google drive changes.watch webhook", function () {
       const channels = {
         "channel-1": { ...OPEN_CHANNEL, type: "files.watch" },
       };
-      await expectIgnored(load({ blogIDs: ["blog_a"], run, channels }), run);
+      await expectIgnored(
+        "is a files.watch channel",
+        load({ blogIDs: ["blog_a"], run, channels }),
+        run
+      );
     });
 
     it("trusts a channel opened before tokens on its IDs alone", async function () {
