@@ -7,6 +7,19 @@ const fetch = require("../../util/rateLimitedFetchWithRetriesAndTimeout");
 
 const DOWNLOAD_TIMEOUT_MS = 60 * 1000;
 
+// The SHA-1 of Blot's copy: from the listing, or, where a rebuild of the
+// index left it out, hashed once by stat, which keeps it in the index.
+// Undefined if the copy is gone.
+async function localSha1(blogID, path, local) {
+  if (typeof local.sha1 === "string") return local.sha1;
+  try {
+    return (await folder.stat(blogID, path, { sha1: true })).sha1;
+  } catch (err) {
+    if (err.code === "ENOENT") return undefined;
+    throw err;
+  }
+}
+
 // signal: the sync lock's folder.signal, which cuts the download off.
 // local: Blot's copy of the file, as localReaddir lists it, if it has one.
 // Resolves to false when the macserver sent the bytes Blot already has (a
@@ -29,8 +42,8 @@ module.exports = async (blogID, path, { signal, local } = {}) => {
     local &&
     !local.isDirectory &&
     !local.placeholder &&
-    typeof local.sha1 === "string" &&
-    crypto.createHash("sha1").update(buffer).digest("hex") === local.sha1;
+    crypto.createHash("sha1").update(buffer).digest("hex") ===
+      (await localSha1(blogID, path, local));
 
   // Written again all the same, keeping its flags, so its modified time
   // passes iCloud's and the next walk doesn't download it again

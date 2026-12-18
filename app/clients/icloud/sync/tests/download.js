@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const folder = require("../../../../storage/folder");
+const File = require("../../../../models/file");
 
 const fetchPath =
   require.resolve("../../util/rateLimitedFetchWithRetriesAndTimeout");
@@ -68,6 +69,34 @@ describe("icloud download", function () {
     expect(after.modified).toBeGreaterThan(before.modified);
     expect(after.sha1).toBe(before.sha1);
     expect(after.flags).toEqual(before.flags);
+  });
+
+  it("hashes Blot's copy when the index has no SHA-1 for it", async function () {
+    await folder.write(blogID, "/a.md", "Same");
+    // As an index rebuilt without hashing leaves it
+    const record = Object.assign({}, await File.get(blogID, "/a.md"));
+    delete record.sha1;
+    await File.set(blogID, "/a.md", record);
+    const before = await localEntry("a.md");
+    expect(before.sha1).toBeUndefined();
+
+    const changed = await load("Same")(blogID, "/a.md", { local: before });
+
+    expect(changed).toBe(false);
+  });
+
+  it("says bytes differing from a copy with no SHA-1 changed", async function () {
+    await folder.write(blogID, "/a.md", "Old");
+    const record = Object.assign({}, await File.get(blogID, "/a.md"));
+    delete record.sha1;
+    await File.set(blogID, "/a.md", record);
+
+    const changed = await load("New")(blogID, "/a.md", {
+      local: await localEntry("a.md"),
+    });
+
+    expect(changed).toBe(true);
+    expect((await folder.read(blogID, "/a.md")).toString()).toBe("New");
   });
 
   it("replaces a placeholder with a file which is really empty", async function () {

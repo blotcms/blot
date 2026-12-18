@@ -78,6 +78,10 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
     createdDirs: 0,
     skipped: 0,
     placeholdersCreated: 0,
+    // Files downloaded because iCloud's time was later than Blot's copy,
+    // which came back with the bytes Blot already had (util/download.js).
+    // Not a change: for the logs only, not the resync report.
+    refreshed: 0,
     // Subset of downloaded: files the macserver reports modified at/after
     // the cutoff (minus a grace period).
     modifiedDuringWalk: 0,
@@ -298,7 +302,14 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
         try {
           if (outcome.error) throw outcome.error;
           // The bytes Blot already had: nothing to report or rebuild
-          if (outcome.unchanged) continue;
+          if (outcome.unchanged) {
+            summary.refreshed += 1;
+            console.log(
+              clfdate(),
+              `iCloud: ${blogID} same bytes, refreshed ${path}`
+            );
+            continue;
+          }
           summary.downloaded += 1;
           if (modifiedSince(modifiedTime, startedAt)) {
             summary.modifiedDuringWalk += 1;

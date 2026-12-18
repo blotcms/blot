@@ -515,6 +515,7 @@ describe("icloud fromiCloud sync", function () {
       expect(downloaded).toEqual(["/edited.md"]);
       expect(updated).toEqual(["/edited.md"]);
       expect(summary.downloaded).toBe(1);
+      expect(summary.refreshed).toBe(0);
       expect((await folder.read(blogID, "/edited.md")).toString()).toBe("New");
     });
 
@@ -549,6 +550,7 @@ describe("icloud fromiCloud sync", function () {
       expect(given.sha1).toEqual(jasmine.any(String));
       expect(updated).toEqual([]);
       expect(summary.downloaded).toBe(0);
+      expect(summary.refreshed).toBe(1);
       expect(summary.failed).toBe(0);
     });
   });
