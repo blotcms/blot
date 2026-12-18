@@ -50,16 +50,19 @@ const limiters = [
   limiter("email", 5, emailKey),
 ];
 
-// Counts this request against both limits and resolves true if it is over
-// either. Call it once per request.
+// Counts this request against the limits and resolves true if it is over
+// one. The IP address comes first, and a request already over its limit is
+// not counted against the email, so one address flooding someone's email
+// can't use up the resets they are allowed. Call it once per request.
 async function isLimited(req, res) {
   for (const middleware of limiters) {
     await new Promise((resolve, reject) =>
       middleware(req, res, (err) => (err ? reject(err) : resolve()))
     );
+    if (req.resetLimited === true) return true;
   }
 
-  return req.resetLimited === true;
+  return false;
 }
 
 module.exports = isLimited;

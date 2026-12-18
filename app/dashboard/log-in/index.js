@@ -102,8 +102,6 @@ form
   .all(redisUnavailableHandler)
 
   .all(function (err, req, res, next) {
-    if (req.body && req.body.reset !== undefined)
-      return res.redirect("/log-in/reset");
     res.render("dashboard/log-in");
   });
 

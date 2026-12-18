@@ -142,6 +142,26 @@ describe("password reset rate limit", function () {
     expect(Email.SET_PASSWORD).toHaveBeenCalledTimes(1);
   });
 
+  it("does not count requests over the address limit against the email", async function () {
+    for (let i = 0; i < limits.ip; i++) {
+      const other =
+        "other" + i + "-" + Date.now() + random(1e9) + "@example.com";
+      this.keys.push(emailKey(other));
+      await this.ask(other, this.ip);
+    }
+
+    // The flooding address goes on asking for this email
+    for (let i = 0; i < limits.email + 1; i++)
+      await this.ask(this.email, this.ip);
+
+    expect(await client.get(emailKey(this.email))).toBeNull();
+    expect(Email.SET_PASSWORD).not.toHaveBeenCalled();
+
+    // So the person still gets their link from their own address
+    await this.ask();
+    expect(Email.SET_PASSWORD).toHaveBeenCalledTimes(1);
+  });
+
   it("limits the links the log-in form sends to an account without a password", async function () {
     const logIn = () =>
       run(checkReset, {

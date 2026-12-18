@@ -45,6 +45,10 @@ Decide whether the log-in and sign-up forms may say an email has an account
 - The sign-up form's first step (`validateEmail` in `app/dashboard/sign-up/index.js`) says the same with "That email address already has a Blot account.", before any payment.
 - Hiding it on log-in means one answer for a wrong email or password; sign-up would need to move the check after the email is confirmed. Worth deciding together, since either form alone still reveals accounts.
 
+Stop someone with many IP addresses holding back a person's reset emails
+- 18 Dec 2026, from the review of #3524 (#3517). The reset form sends at most five links an hour per email (`app/dashboard/log-in/rateLimitReset.js`). One IP address over its own limit no longer counts against the email, but someone spreading requests over many addresses can use up the five and keep a person from getting a reset link for as long as they keep it up. Accepted as a nuisance, not a takeover.
+- Mitigation idea: still send when the request comes from an IP address that hasn't asked for that email before (or recently), so the person's own address gets through a flood from others.
+
 Check Google Drive webhook requests come from a channel Blot opened
 - 17 Dec 2026, found reviewing the Google Drive sync contract (#3515). `POST /clients/google-drive/webhook/changes.watch/:serviceAccountId` (`app/clients/google-drive/routes/site.js`) never compares `X-Goog-Channel-ID` and `X-Goog-Resource-ID` with the channels `serviceAccount/watchChanges.js` stored (`database/channel.js`), so anyone who knows or guesses a service account's client ID can POST to it and start a detection walk of every blog on that account, each one Drive calls against Blot's quota.
 - Fix idea: answer 200 but sync nothing unless the channel ID is a stored `changes.watch` channel for that service account and the resource ID matches; consider a channel token (`token` in the watch request, sent back as `X-Goog-Channel-Token`) too.
