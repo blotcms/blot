@@ -187,5 +187,7 @@ module.exports = function createDropboxAdapter() {
     // path before it looks for the name (TODO: "Stop macOS folder icon files
     // syncing"). Add "/Icon\r" back with that fix.
     ignored: ["/.dropbox", "/.dropbox.cache/entry.md"],
+
+    pending: {},
   };
 };
