@@ -1,74 +1,76 @@
-const send = require("../../app/helper/email").send;
-const letter = process.argv[2];
+// node scripts/email/newsletter                       lists the issues
+// node scripts/email/newsletter <letter> --now        sends it now
+// node scripts/email/newsletter <letter> --schedule   sends it on its solstice
+//                                                     or equinox at 16:00 UTC
+// node scripts/email/newsletter --unschedule          cancels that
+// PREVIEW_NEWSLETTER=true node scripts/email/newsletter <letter>
+//                                                     writes a preview
+// Anything else is refused, so a typo never sends.
 const fs = require("fs");
-const config = require("../../app/config");
+const path = require("path");
+const moment = require("moment");
 const client = require("../../app/models/client");
 const newsletter = require("../../app/documentation/newsletter");
 
-if (!letter) {
-  console.log("Select an email to send:");
-  fs.readdirSync(__dirname + "/../../app/helper/email/newsletters").forEach(
-    function (letter) {
-      console.log("node scripts/email/newsletter", letter);
-    }
+const args = process.argv.slice(2);
+const preview = process.env.PREVIEW_NEWSLETTER === "true";
+
+async function main() {
+  if (!args.length) {
+    for (const file of fs.readdirSync(newsletter.FOLDER))
+      console.log("node scripts/email/newsletter", file);
+    return;
+  }
+
+  if (args.length === 1 && args[0] === "--unschedule") {
+    await client.del(newsletter.SCHEDULED);
+    return console.log("Nothing is scheduled now");
+  }
+
+  const [letter, flag] = args;
+
+  if (args.length === 2 && flag === "--schedule") {
+    const next = newsletter.nextLetter();
+    if (letter !== next.letter)
+      throw new Error("The next issue is " + next.letter + ", not " + letter);
+    if (!fs.existsSync(path.join(newsletter.FOLDER, letter)))
+      throw new Error("No newsletter " + letter);
+    const sendsAt = moment
+      .utc(moment(next.date).format("YYYY-MM-DD"))
+      .hour(newsletter.HOUR);
+    if (moment.utc().isSameOrAfter(sendsAt))
+      throw new Error("Today's send has passed: use " + letter + " --now");
+    await client.set(newsletter.SCHEDULED, letter);
+    return console.log(
+      "Scheduled",
+      letter,
+      "for",
+      moment(next.date).format("D MMMM YYYY"),
+      "at " + newsletter.HOUR + ":00 UTC"
+    );
+  }
+
+  if (
+    (args.length === 2 && flag === "--now") ||
+    (args.length === 1 && preview)
+  ) {
+    const { sent, failed } = await newsletter.send(letter, { preview });
+    for (const { email, error } of failed)
+      console.log("Failed", email + ":", error);
+    return console.log("Sent", letter, "to", sent, "subscribers");
+  }
+
+  throw new Error(
+    "Use <letter> --now, <letter> --schedule or --unschedule (see the top of this script)"
   );
-  process.exit();
 }
 
-main(letter).then(
-  function () {
-    console.log("All emails delivered!");
-    process.exit();
-  },
-  function (err) {
-    console.error(err);
+main().then(
+  () => process.exit(),
+  (err) => {
+    for (const { email, error } of err.failed || [])
+      console.error("Failed", email + ":", error);
+    console.error(err.message);
     process.exit(1);
   }
 );
-
-async function main(letter) {
-  const emailPath = __dirname + "/../../app/helper/email/newsletters/" + letter;
-
-  if (!fs.statSync(emailPath).isFile()) throw new Error("Not a file");
-
-  let emails = await getAllSubscribers();
-
-  console.log(
-    "Sending " + letter + " out to " + emails.length + " subscribers"
-  );
-
-  // Checked in parallel, and the order of the list is kept
-  const unsent = await Promise.all(emails.map((email) => alreadySent(email)));
-  emails = emails.filter((email, i) => unsent[i]);
-
-  // When we want to preview a newsletter before it goes out
-  if (process.env.PREVIEW_NEWSLETTER === "true") {
-    emails = ["example@example.com"];
-  }
-
-  for (const email of emails) {
-    console.log("Sending", email);
-
-    // Each subscriber's own link, in the footer and the List-Unsubscribe
-    // header. A preview gets a dummy one, so it stores no token.
-    const unsubscribe =
-      process.env.PREVIEW_NEWSLETTER === "true"
-        ? "https://" + config.host + "/updates/cancel/preview"
-        : await newsletter.unsubscribeLink(email);
-
-    await send({ email: email, unsubscribe: unsubscribe }, emailPath, email);
-
-    console.log(". Email sent to", email);
-    await client.sAdd("newsletter:letter:" + letter, email);
-  }
-}
-
-function getAllSubscribers() {
-  return client.sMembers(newsletter.LIST);
-}
-
-async function alreadySent(email) {
-  const member = await client.sIsMember("newsletter:letter:" + letter, email);
-  if (member) console.log("Email already sent to", email);
-  return !member;
-}

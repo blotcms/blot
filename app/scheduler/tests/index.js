@@ -26,6 +26,7 @@ describe("scheduler", function () {
     "check-featured-sites",
     "check-cdn-sites",
     "daily-update",
+    "newsletter",
     "subscription-emails",
     "welcome-email-reconcile",
     "scheduled-entries-reconcile",

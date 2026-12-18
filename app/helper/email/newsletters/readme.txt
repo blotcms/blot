@@ -4,7 +4,11 @@ YYYY-ID-SEASON.txt
 
 To send out a file, ssh into server, then login to a running container and run:
 
-node scripts/email/newsletter YYYY-ID-SEASON.txt
+node scripts/email/newsletter YYYY-ID-SEASON.txt --now
+
+Or send it automatically at 16:00 UTC on its solstice or equinox:
+
+node scripts/email/newsletter YYYY-ID-SEASON.txt --schedule
 
 To preview a newsletter in development environment:
 

@@ -1,0 +1,20 @@
+Scheduled newsletter {{{letter}}}
+
+{{#error}}
+The scheduled send of {{letter}} stopped, and won't be retried:
+
+{{error}}
+
+It sent to {{sent}} subscribers first. Once it's fixed, run `node scripts/email/newsletter {{{letter}}} --now` on a unit to send to the rest. Addresses it already reached, or tried, are skipped.
+{{/error}}
+{{^error}}
+Sent {{letter}} to {{sent}} subscribers.
+{{/error}}
+{{#failed.length}}
+
+These failed and won’t be retried. Mailgun may have taken some before failing, so check its logs before resending any by hand:
+
+{{#failed}}
+- {{email}}: {{error}}
+{{/failed}}
+{{/failed.length}}
