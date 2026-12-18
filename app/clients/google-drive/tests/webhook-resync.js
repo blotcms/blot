@@ -10,6 +10,7 @@ function load({
   sync = jasmine.createSpy("sync"),
   run,
   lookupError,
+  channels = { "channel-1": OPEN_CHANNEL },
 }) {
   let handler;
   let syncBlog;
@@ -42,6 +43,9 @@ function load({
     "../sync/followUps": followUps,
     "../util/isDisabled": async (blogID) => disabled.includes(blogID),
     "../database": {
+      channel: {
+        get: async (channelId) => channels[channelId] || null,
+      },
       blog: {
         iterateByServiceAccountId: async function (id, fn) {
           if (lookupError) throw lookupError;
@@ -51,16 +55,33 @@ function load({
     },
   });
 
-  function deliver() {
+  function deliver(headers = OPEN_HEADERS, serviceAccountId = "account") {
     const res = { sendStatus: jasmine.createSpy("sendStatus") };
     const next = jasmine.createSpy("next");
-    handler({ params: { serviceAccountId: "account" } }, res, next);
+    handler({ params: { serviceAccountId }, headers }, res, next);
     return { res, next };
   }
 
   deliver.syncBlog = (blogID) => syncBlog(blogID);
   return deliver;
 }
+
+// A channel serviceAccount/watchChanges.js opened, and the headers Drive sends
+// with its notifications
+const OPEN_CHANNEL = {
+  type: "changes.watch",
+  serviceAccountId: "account",
+  channelId: "channel-1",
+  resourceId: "resource-1",
+  expiration: String(Date.now() + 60 * 60 * 1000),
+  token: "secret-token",
+};
+const OPEN_HEADERS = {
+  "x-goog-channel-id": "channel-1",
+  "x-goog-resource-id": "resource-1",
+  "x-goog-channel-token": "secret-token",
+  "x-goog-resource-state": "change",
+};
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 10));
 
@@ -138,5 +159,140 @@ describe("google drive changes.watch webhook", function () {
     }
 
     expect(error && error.message).toBe("Google Drive sync did not complete");
+  });
+
+  describe("checks the notification came from a channel it opened", function () {
+    beforeEach(function () {
+      spyOn(console, "log");
+    });
+
+    // Replies 200, syncs nothing, and logs why, without the token
+    async function expectIgnored(reason, deliver, run, ...args) {
+      console.log.calls.reset();
+      const { res, next } = deliver(...args);
+      await flush();
+      expect(res.sendStatus).toHaveBeenCalledWith(200);
+      expect(next).not.toHaveBeenCalled();
+      expect(run).not.toHaveBeenCalled();
+      const logged = console.log.calls.allArgs().flat().join("\n");
+      expect(logged).toContain("Ignored changes.watch webhook");
+      expect(logged).toContain(reason);
+      expect(logged).not.toContain("secret-token");
+      expect(logged).not.toContain("wrong-token");
+    }
+
+    it("syncs for a stored channel with its resource ID and token", async function () {
+      const run = jasmine.createSpy("run");
+      const deliver = load({ blogIDs: ["blog_a"], run });
+
+      const { res } = deliver();
+      await flush();
+
+      expect(res.sendStatus).toHaveBeenCalledWith(200);
+      expect(run).toHaveBeenCalledWith("blog_a");
+    });
+
+    it("syncs nothing for a POST without channel headers", async function () {
+      const run = jasmine.createSpy("run");
+      await expectIgnored(
+        "missing channel headers",
+        load({ blogIDs: ["blog_a"], run }),
+        run,
+        {}
+      );
+    });
+
+    it("syncs nothing for a channel it never opened", async function () {
+      const run = jasmine.createSpy("run");
+      await expectIgnored(
+        "unknown channel",
+        load({ blogIDs: ["blog_a"], run }),
+        run,
+        {
+          ...OPEN_HEADERS,
+          "x-goog-channel-id": "made-up",
+        }
+      );
+    });
+
+    it("syncs nothing when the resource ID differs", async function () {
+      const run = jasmine.createSpy("run");
+      await expectIgnored(
+        "resource ID does not match",
+        load({ blogIDs: ["blog_a"], run }),
+        run,
+        {
+          ...OPEN_HEADERS,
+          "x-goog-resource-id": "resource-2",
+        }
+      );
+    });
+
+    it("syncs nothing with a wrong or missing token", async function () {
+      const run = jasmine.createSpy("run");
+      const deliver = load({ blogIDs: ["blog_a"], run });
+      await expectIgnored("missing or wrong token", deliver, run, {
+        ...OPEN_HEADERS,
+        "x-goog-channel-token": "wrong-token!",
+      });
+      const { "x-goog-channel-token": _token, ...withoutToken } = OPEN_HEADERS;
+      await expectIgnored("missing or wrong token", deliver, run, withoutToken);
+    });
+
+    it("syncs nothing for another service account's channel", async function () {
+      const run = jasmine.createSpy("run");
+      await expectIgnored(
+        "belongs to another service account",
+        load({ blogIDs: ["blog_a"], run }),
+        run,
+        OPEN_HEADERS,
+        "other-account"
+      );
+    });
+
+    it("syncs nothing for a channel of another type", async function () {
+      const run = jasmine.createSpy("run");
+      const channels = {
+        "channel-1": { ...OPEN_CHANNEL, type: "files.watch" },
+      };
+      await expectIgnored(
+        "is a files.watch channel",
+        load({ blogIDs: ["blog_a"], run, channels }),
+        run
+      );
+    });
+
+    it("trusts a channel opened before tokens on its IDs alone", async function () {
+      const run = jasmine.createSpy("run");
+      const { token: _token, ...legacy } = OPEN_CHANNEL;
+      const deliver = load({
+        blogIDs: ["blog_a"],
+        run,
+        channels: { "channel-1": legacy },
+      });
+      const { "x-goog-channel-token": _header, ...withoutToken } = OPEN_HEADERS;
+
+      deliver(withoutToken);
+      await flush();
+
+      expect(run).toHaveBeenCalledWith("blog_a");
+    });
+
+    it("passes a channel lookup failure to next", async function () {
+      const run = jasmine.createSpy("run");
+      const failure = new Error("redis down");
+      const channels = {};
+      Object.defineProperty(channels, "channel-1", {
+        get() {
+          throw failure;
+        },
+      });
+      const { res, next } = load({ blogIDs: ["blog_a"], run, channels })();
+      await flush();
+
+      expect(next).toHaveBeenCalledWith(failure);
+      expect(res.sendStatus).not.toHaveBeenCalled();
+      expect(run).not.toHaveBeenCalled();
+    });
   });
 });

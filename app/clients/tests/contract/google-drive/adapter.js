@@ -263,6 +263,7 @@ module.exports = function createGoogleDriveAdapter({ via = "both" } = {}) {
           "x-goog-channel-id": channel.id,
           "x-goog-resource-id": channel.resourceId,
           "x-goog-resource-state": "change",
+          ...(channel.token ? { "x-goog-channel-token": channel.token } : {}),
         },
       },
       { sendStatus() {} },

@@ -49,10 +49,6 @@ Stop someone with many IP addresses holding back a person's reset emails
 - 18 Dec 2026, from the review of #3524 (#3517). The reset form sends at most five links an hour per email (`app/dashboard/log-in/rateLimitReset.js`). One IP address over its own limit no longer counts against the email, but someone spreading requests over many addresses can use up the five and keep a person from getting a reset link for as long as they keep it up. Accepted as a nuisance, not a takeover.
 - Mitigation idea: still send when the request comes from an IP address that hasn't asked for that email before (or recently), so the person's own address gets through a flood from others.
 
-Check Google Drive webhook requests come from a channel Blot opened
-- 17 Dec 2026, found reviewing the Google Drive sync contract (#3515). `POST /clients/google-drive/webhook/changes.watch/:serviceAccountId` (`app/clients/google-drive/routes/site.js`) never compares `X-Goog-Channel-ID` and `X-Goog-Resource-ID` with the channels `serviceAccount/watchChanges.js` stored (`database/channel.js`), so anyone who knows or guesses a service account's client ID can POST to it and start a detection walk of every blog on that account, each one Drive calls against Blot's quota.
-- Fix idea: answer 200 but sync nothing unless the channel ID is a stored `changes.watch` channel for that service account and the resource ID matches; consider a channel token (`token` in the watch request, sent back as `X-Goog-Channel-Token`) too.
-
 Follow sensible SOC 2 practices
 - We should follow sane soc 2 practices
 
@@ -95,6 +91,9 @@ Let posts that cite a remote citation style build
 Stop deploys dropping a rare connection during the handover
 - Found by #3458 (16 Dec 2026): with `net.ipv4.tcp_migrate_req=1` (set on the host by `config/host/host/setup.sh`), a connection still in its handshake when the old unit's listener closes is moved to the new unit's listener; if that migration fails (the kernel counts it in `TCPMigrateReqFailure`), the client gets a reset. Seen once in `unit-swap-load-e2e` about 40 ms after blot-blue's drain began. It is a real lost request on a deploy, rare.
 - Fix idea: a reuseport BPF program (`SO_ATTACH_REUSEPORT_EBPF`) that steers new connections to the new unit before the old one stops listening, so nothing is left to migrate. Measure how often `TCPMigrateReqFailure` rises on production deploys first (`nstat` before and after) to see if it is worth it.
+
+Make Google Drive webhooks require a channel token
+- 18 Dec 2026, from #3521 (#3517). `routes/site.js` still accepts a stored `changes.watch` channel with no token on its channel and resource IDs alone, for the channels opened before #3521 deployed. `watchChanges.js` replaces every such channel at its next ten-minute run, so a few days after the deploy, check no stored channel lacks a token and remove the fallback in `whyRefused`, so a notification without the right `X-Goog-Channel-Token` is always ignored.
 
 ---
 
