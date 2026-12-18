@@ -2,6 +2,17 @@ const database = require("../database");
 const { BLOG_DIRECTORY_DELETED } = require("../error");
 
 describe("iCloud write and remove while the folder is missing", function () {
+  // Modules first loaded under this spec's fakes are forgotten after each
+  // spec, so none keeps a fake for a later spec in the process
+  const forgetLoaded = require("../../../../scripts/tests/util/forgetLoaded");
+  let forget;
+  beforeEach(function () {
+    forget = forgetLoaded(require("path").resolve(__dirname, ".."));
+  });
+  afterEach(function () {
+    forget();
+  });
+
   global.test.blog();
 
   let calls, write, remove, saved;

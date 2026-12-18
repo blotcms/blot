@@ -1663,6 +1663,10 @@ Upgrade the Dropbox SDK past 10.34
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the slow screenshot spec missing its one attempt
+- 18 Dec 2026: `app/helper/screenshot/tests/slow.js`, "screenshot plugin (slow) screenshots a page whose network never goes idle without retrying", failed at line 28 with "Expected 0 to be 1". Failed in test 2 of a dispatched run of `git-ignored-files` at acb3e569f (#3528, Git client only): https://github.com/blotcms/blot/actions/runs/50280250188/job/155084434964, and in test 1 of a run of `tmp-icloud-leak-check` (#3528 with #3531, nothing in app/helper/screenshot): https://github.com/blotcms/blot/actions/runs/50285758702/job/155103180391
+- Investigate: what the spec counts at line 28 and whether the sandboxed screenshot job can finish, or be counted, after the spec has looked on a busy lane.
+
 Fix the git store compaction crash spec counting one upload too few
 - 17 Dec 2026: `app/clients/git/store/tests/compact.js`, "git store compaction when the store fails leaves the manifest as it was after a crash between the uploads and the swap, and a rerun works", failed with "Expected 1 to be 2". The only failure in app/clients/git (179 of 180 passed). Failed in test 4 on #3484 at e946763bf (a dashboard route-access spec, nothing in app/clients/git): https://github.com/blotcms/blot/actions/runs/50019072320/job/154187585281
 - 17 Dec: line 884 failed, so the rerun's pack (`again.into`) was put once, not twice: the rerun named its merged pack differently from the crashed run's, or the crashed run never put it. Not thread order: compaction runs `git pack-objects` with `pack.threads=1` (PACK_CONFIG in compact.js).

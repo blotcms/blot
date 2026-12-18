@@ -3,6 +3,17 @@
 // a refused walk, and what ends up in the one ICLOUD_SYNC_ISSUE digest it
 // sends.
 describe("icloud init validateAllBlogs", function () {
+  // Modules first loaded under this spec's fakes are forgotten after each
+  // spec, so none keeps a fake for a later spec in the process
+  const forgetLoaded = require("../../../../scripts/tests/util/forgetLoaded");
+  let forget;
+  beforeEach(function () {
+    forget = forgetLoaded(require("path").resolve(__dirname, ".."));
+  });
+  afterEach(function () {
+    forget();
+  });
+
   const paths = {
     blog: require.resolve("../../../models/blog"),
     entries: require.resolve("../../../models/entries"),

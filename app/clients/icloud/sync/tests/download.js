@@ -8,6 +8,17 @@ const downloadPath = require.resolve("../util/download");
 const localReaddir = require("../util/localReaddir");
 
 describe("icloud download", function () {
+  // Modules first loaded under this spec's fakes are forgotten after each
+  // spec, so none keeps a fake for a later spec in the process
+  const forgetLoaded = require("../../../../../scripts/tests/util/forgetLoaded");
+  let forget;
+  beforeEach(function () {
+    forget = forgetLoaded(require("path").resolve(__dirname, "../.."));
+  });
+  afterEach(function () {
+    forget();
+  });
+
   const originalFetch = require.cache[fetchPath];
   let blogID;
 

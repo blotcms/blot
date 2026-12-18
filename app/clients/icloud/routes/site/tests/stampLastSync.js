@@ -3,6 +3,17 @@ const folder = require("../../../../../storage/folder");
 // The hourly sweep only walks blogs the macserver pushed to in the last hour,
 // so the routes it drives must stamp lastSync - and nothing else may.
 describe("icloud routes stamp lastSync", function () {
+  // Modules first loaded under this spec's fakes are forgotten after each
+  // spec, so none keeps a fake for a later spec in the process
+  const forgetLoaded = require("../../../../../../scripts/tests/util/forgetLoaded");
+  let forget;
+  beforeEach(function () {
+    forget = forgetLoaded(require("path").resolve(__dirname, "../../.."));
+  });
+  afterEach(function () {
+    forget();
+  });
+
   const routeNames = ["upload", "delete", "mkdir", "status"];
   const paths = {
     stamp: require.resolve("../stampLastSync"),

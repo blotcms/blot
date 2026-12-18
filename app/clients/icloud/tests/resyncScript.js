@@ -1,6 +1,17 @@
 // scripts/icloud/resync.js must skip the blogs the client's hourly validation
 // skips, so running it can't remove files from a blog whose folder is gone.
 describe("scripts/icloud/resync skipReason", function () {
+  // Modules first loaded under this spec's fakes are forgotten after each
+  // spec, so none keeps a fake for a later spec in the process
+  const forgetLoaded = require("../../../../scripts/tests/util/forgetLoaded");
+  let forget;
+  beforeEach(function () {
+    forget = forgetLoaded(require("path").resolve(__dirname, ".."));
+  });
+  afterEach(function () {
+    forget();
+  });
+
   const getHealthPath = require.resolve("../getHealth");
   const scriptPath = require.resolve("../../../../scripts/icloud/resync");
   let original;
