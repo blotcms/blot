@@ -18,7 +18,8 @@ const database = require("../../database");
 // disk. The macserver will push it again, and the upload route would
 // otherwise find it already current and never build the entry. Removing it,
 // rather than restoring what was there, also lets a resync notice the change:
-// it compares sizes, which an edit can leave unchanged.
+// the copy just written is newer than the file in iCloud, so a walk would
+// keep it whenever the size matches (sync/util/localIsCurrent.js).
 // modifiedTime is the file's mtime on the macserver (an ISO string), so the
 // sync can log how long the change took to go live.
 async function queueOrRollBack(blogID, folder, filePath, modifiedTime) {

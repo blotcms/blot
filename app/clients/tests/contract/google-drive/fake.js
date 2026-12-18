@@ -649,6 +649,7 @@ class FakeDrive {
             address: requestBody.address,
             expiration: String(requestBody.expiration),
           };
+          if (requestBody.token) channel.token = requestBody.token;
           drive.channels.set(channel.id, channel);
           return { data: channel };
         },

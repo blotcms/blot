@@ -32,22 +32,21 @@ const channel = {
     const globalSetKey = this._globalSetKey();
     const serviceAccountKey = this._serviceAccountKey(serviceAccountId);
 
-    // Store each field of the data object in the Redis hash
-    for (const [field, value] of Object.entries(data)) {
-      await client.hSet(key, field, value);
-    }
+    // One transaction, so a channel is never stored without some of its
+    // fields (its token, say) or without being tracked
+    const multi = client.multi();
+    multi.hSet(key, data);
 
-    // Track the channel globally
-    await client.sAdd(globalSetKey, channelId);
-
-    // Track the channel under the serviceAccountId
-    await client.sAdd(serviceAccountKey, channelId);
+    // Track the channel globally and under the serviceAccountId
+    multi.sAdd(globalSetKey, channelId);
+    multi.sAdd(serviceAccountKey, channelId);
 
     // If this is a `files.watch` channel, associate it with the fileId
     if (type === "files.watch" && fileId) {
-      const fileKey = this._fileKey(serviceAccountId, fileId);
-      await client.sAdd(fileKey, channelId);
+      multi.sAdd(this._fileKey(serviceAccountId, fileId), channelId);
     }
+
+    await multi.exec();
   },
 
   // Retrieve a channel by its ID

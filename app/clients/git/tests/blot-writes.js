@@ -398,4 +398,44 @@ describe("git client: Blot's own writes", function () {
       );
     });
   });
+
+  describe("a draft's preview", function () {
+    it("is removed once its drafts folder is renamed", async function () {
+      await this.local.commitFiles({ "/Drafts/one.md": "Title: One\n\nOne" });
+      await this.local.push();
+      await this.local.pull();
+
+      // Blot wrote the preview beside the draft, and the pull brought it
+      expect(Object.keys(await this.local.tree()).sort()).toEqual([
+        "Drafts/one.md",
+        "Drafts/one.md.preview.html",
+      ]);
+
+      await this.local.git(["mv", "Drafts", "Published"]);
+      await this.local.commit("Publish");
+      await this.local.push();
+      await this.local.pull();
+
+      expect(Object.keys(await this.local.tree())).toEqual([
+        "Published/one.md",
+      ]);
+      expect(
+        await helpers.blogHas(this, "/Published/one.md.preview.html")
+      ).toBe(false);
+      expect((await helpers.entry(this.blog.id, "/Published/one.md")).draft)
+        .withContext("published")
+        .toBe(false);
+    });
+
+    it("is kept when a file of the same name is not Blot's", async function () {
+      await this.local.commitFiles({
+        "/notes.md.preview.html": "<p>Mine</p>",
+      });
+      await this.local.push();
+
+      expect(await helpers.blogFile(this, "/notes.md.preview.html")).toEqual(
+        Buffer.from("<p>Mine</p>")
+      );
+    });
+  });
 });

@@ -47,15 +47,41 @@ describe("iCloud client access to the blog folder", function () {
   });
 
   describe("localReaddir", function () {
-    it("lists names, directories and file sizes, and no size for a directory", async function () {
+    it("lists names, directories, file sizes, modified times and hashes, and no size for a directory", async function () {
       await folder.write(this.blog.id, "/a.txt", "hello");
       await folder.mkdir(this.blog.id, "/dir");
 
       const items = await localReaddir(this.blog.id, "/");
 
       expect(items).toEqual([
-        { name: "a.txt", isDirectory: false, size: 5 },
-        { name: "dir", isDirectory: true, size: undefined },
+        {
+          name: "a.txt",
+          isDirectory: false,
+          size: 5,
+          modified: jasmine.any(Number),
+          sha1: "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d",
+        },
+        {
+          name: "dir",
+          isDirectory: true,
+          size: undefined,
+          modified: jasmine.any(Number),
+        },
+      ]);
+    });
+
+    it("gives a placeholder's flags", async function () {
+      await folder.writePlaceholder(this.blog.id, "/huge.mov", {
+        code: "SYNC_TOO_LARGE",
+        size: 10,
+        limit: 5,
+      });
+
+      const [item] = await localReaddir(this.blog.id, "/");
+
+      expect(item.placeholder).toBe(true);
+      expect(item.flags).toEqual([
+        jasmine.objectContaining({ code: "SYNC_TOO_LARGE" }),
       ]);
     });
 

@@ -3,6 +3,8 @@ const Entry = require("../../models/entry");
 const Preview = require("./preview");
 const isPreview = require("./drafts").isPreview;
 const isDraft = require("./drafts").isDraft;
+const isStrayPreview = require("./drafts").isStrayPreview;
+const blogFolder = require("../../clients/folder");
 const TOO_LARGE = "TOO_LARGE";
 const isHidden = require("../../build/prepare/isHidden");
 const build = require("../../build");
@@ -375,6 +377,18 @@ module.exports = async function set(blog, path, track, turn) {
   let ignoring = false;
 
   const is_preview = await isPreview(blog.id, path);
+
+  // A draft's preview left behind when its drafts folder was renamed is
+  // removed, through the client, so it goes from the remote too (a Git
+  // repository, a Dropbox folder). A failure leaves it, as it was before.
+  if (is_preview && (await isStrayPreview(blog.id, path))) {
+    try {
+      await blogFolder.remove(blog, path);
+    } catch (err) {
+      if (isRedisUnavailableError(err)) throw err;
+      console.log("Could not remove stray preview", blog.id, path, err);
+    }
+  }
 
   if (isPublic(path)) {
     // The file is public. Its name begins

@@ -217,7 +217,12 @@ describe("google drive database.channel", function () {
 
   it("propagates client promise failures", async function () {
     const error = new Error("boom");
-    spyOn(client, "hSet").and.callFake(() => Promise.reject(error));
+    const multi = client.multi.bind(client);
+    spyOn(client, "multi").and.callFake(() => {
+      const transaction = multi();
+      transaction.exec = () => Promise.reject(error);
+      return transaction;
+    });
 
     await expectAsync(
       channel.store("channel_failure", {
@@ -227,6 +232,8 @@ describe("google drive database.channel", function () {
         url: "https://example.com",
       })
     ).toBeRejectedWith(error);
-    expect(client.hSet).toHaveBeenCalled();
+    expect(client.multi).toHaveBeenCalled();
+    // Nothing of the channel is stored when the transaction fails
+    expect(await channel.get("channel_failure")).toBeNull();
   });
 });

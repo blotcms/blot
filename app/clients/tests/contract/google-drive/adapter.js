@@ -263,6 +263,7 @@ module.exports = function createGoogleDriveAdapter({ via = "both" } = {}) {
           "x-goog-channel-id": channel.id,
           "x-goog-resource-id": channel.resourceId,
           "x-goog-resource-state": "change",
+          ...(channel.token ? { "x-goog-channel-token": channel.token } : {}),
         },
       },
       { sendStatus() {} },
@@ -402,20 +403,14 @@ module.exports = function createGoogleDriveAdapter({ via = "both" } = {}) {
         // to a folder which already has files
         "connect-existing":
           "setup only takes an empty folder, so there is no connecting to one which holds files",
-        // Drive refuses a page token with 400 "Invalid Value" on pageToken,
-        // which readChanges.js's isInvalidToken doesn't recognise, so the
-        // reader keeps the token and fails every pass. TODO: "Let the
-        // Google Drive change reader recover from a refused page token".
-        "cursor-reset":
-          "the changes reader never recovers from a refused page token (TODO: Let the Google Drive change reader recover from a refused page token)",
       },
       via === "changes"
         ? {
-            // Even once it recovers, the reader starts again from a new
-            // token, and leaves the changes made before it to the webhook
-            // and the hourly walk, by design
+            // When Drive refuses its page token, the reader starts again
+            // from a new one and leaves the changes made before it to the
+            // webhook and the hourly walk, by design
             "cursor-reset":
-              "the changes reader never recovers from a refused page token (TODO: Let the Google Drive change reader recover from a refused page token), and once it does it leaves earlier changes to the webhook, by design",
+              "after a refused page token the changes reader starts again from now and leaves earlier changes to the webhook, by design",
           }
         : {}
     ),

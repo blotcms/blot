@@ -39,10 +39,6 @@ input[type="submit"].link:hover {
 
 
 {{^sent}}
-{{#BADEMAIL}}
-<p class="error" role="alert">That email address does not match a Blot account.</p>
-{{/BADEMAIL}}
-
 {{#NOEMAIL}}
 <p class="error" role="alert">Please enter your email address to reset your password.</p>
 {{/NOEMAIL}}
@@ -82,7 +78,12 @@ input[type="submit"].link:hover {
 {{/sent}}
 
 {{#sent}}
+{{#requested}}
+<p>If there is an account for <b>{{email}}</b>, a link to reset its password was sent there. Please <a href="/contact">contact us</a> if you have any questions.</p>
+{{/requested}}
+{{^requested}}
 <p>A link to {{#hasPassword}}re{{/hasPassword}}set your password was sent to <b>{{email}}</b>. Please <a href="/contact">contact us</a> if you have any questions.</p>
+{{/requested}}
 {{/sent}}
 
 </div>

@@ -40,9 +40,14 @@ Ask for the email before an account without a password sets one
 - 17 Dec 2026, found while confirming email changes. An account with no password (signed up, never set one) can set one at `/sites/account/password/set` with no check, since `requireTokenOrLackOfPassword` in `app/dashboard/account/password.js` lets it through. So a stolen session of such an account can set a password, then change the email or turn on two-factor authentication, both of which ask only for that password. The old address is told when the email changes, which is the only safeguard left.
 - Fix idea: for these accounts, send the reset link (`checkReset`'s `SET_PASSWORD` email) to the current address instead of showing the form.
 
-Check Google Drive webhook requests come from a channel Blot opened
-- 17 Dec 2026, found reviewing the Google Drive sync contract (#3515). `POST /clients/google-drive/webhook/changes.watch/:serviceAccountId` (`app/clients/google-drive/routes/site.js`) never compares `X-Goog-Channel-ID` and `X-Goog-Resource-ID` with the channels `serviceAccount/watchChanges.js` stored (`database/channel.js`), so anyone who knows or guesses a service account's client ID can POST to it and start a detection walk of every blog on that account, each one Drive calls against Blot's quota.
-- Fix idea: answer 200 but sync nothing unless the channel ID is a stored `changes.watch` channel for that service account and the resource ID matches; consider a channel token (`token` in the watch request, sent back as `X-Goog-Channel-Token`) too.
+Decide whether the log-in and sign-up forms may say an email has an account
+- 18 Dec 2026, found fixing the reset form (#3517), which now answers the same either way. The log-in form (`POST /sites/log-in`, `app/dashboard/log-in/checkEmail.js`) still answers an unknown email with a 403 and "That email address does not match a Blot account." (BADEMAIL), a known one with a password by asking for it (BADPASSWORD on a wrong one), and a known one without a password with the "link to set your password was sent" page. So anyone can test whether an address has an account, and whether it has a password, at the log-in rate limit of 120 requests a minute per IP address (`rateLimit.js`).
+- The sign-up form's first step (`validateEmail` in `app/dashboard/sign-up/index.js`) says the same with "That email address already has a Blot account.", before any payment.
+- Hiding it on log-in means one answer for a wrong email or password; sign-up would need to move the check after the email is confirmed. Worth deciding together, since either form alone still reveals accounts.
+
+Stop someone with many IP addresses holding back a person's reset emails
+- 18 Dec 2026, from the review of #3524 (#3517). The reset form sends at most five links an hour per email (`app/dashboard/log-in/rateLimitReset.js`). One IP address over its own limit no longer counts against the email, but someone spreading requests over many addresses can use up the five and keep a person from getting a reset link for as long as they keep it up. Accepted as a nuisance, not a takeover.
+- Mitigation idea: still send when the request comes from an IP address that hasn't asked for that email before (or recently), so the person's own address gets through a flood from others.
 
 Follow sensible SOC 2 practices
 - We should follow sane soc 2 practices
@@ -77,11 +82,6 @@ Keep iCloud sync running when the Mac's host has an outage
 - Other options: a Mac mini we own on a separate network (the most independent, for the one-off cost of a base Mac mini), Mac Mini Vault's rented Mac mini (whole machine, from about $85/mo), MacinCloud's Dedicated plan. Avoid macOS VPSs on non-Apple hardware (ishosting, UltaHost, SolidVPS), which break Apple's licence.
 - Then design the switch-over: one macserver active at a time (two would push every change twice), a runbook to point `BLOT_ICLOUD_SERVER_ADDRESS` at the standby and deploy, and practise it once. Automatic failover only if outages turn out to be frequent.
 
-Forget an interrupted account removal once the customer pays
-- 16 Dec 2026, found by the pending spec "a removal cut short is forgotten once the customer has paid" in `app/scheduler/tests/overdue-timeline.js` (#3454).
-- When `removal.deleteAccount` is cut short, the account stays in `users:removing` (`key.removing`). If the customer then pays and the account reopens, `confirmRemoval` keeps it ("the account is open") but only takes it out of the set once the account no longer exists. So every daily lifecycle run lists it as kept in the removal summary, and if the account later closes again it is removed as "finishing a removal cut short", skipping the deletion warning and its week's notice.
-- Drop the uid from the set when `confirmRemoval` keeps an open account, or when `User.enable` reopens one, then un-pend the spec.
-
 Honour Dropbox's Retry-After header
 - Noticed on #3448 (16 Dec 2026): `app/clients/dropbox/util/retryRequest.js` and `waitForErrorTimeout.js` read `err.headers["retry-after"]`, but the headers are a `Headers` object, so that is always undefined (under node-fetch too). Only the `retry_after` in the response body has ever been honoured. Read it with `headers.get("retry-after")`.
 
@@ -91,6 +91,9 @@ Let posts that cite a remote citation style build
 Stop deploys dropping a rare connection during the handover
 - Found by #3458 (16 Dec 2026): with `net.ipv4.tcp_migrate_req=1` (set on the host by `config/host/host/setup.sh`), a connection still in its handshake when the old unit's listener closes is moved to the new unit's listener; if that migration fails (the kernel counts it in `TCPMigrateReqFailure`), the client gets a reset. Seen once in `unit-swap-load-e2e` about 40 ms after blot-blue's drain began. It is a real lost request on a deploy, rare.
 - Fix idea: a reuseport BPF program (`SO_ATTACH_REUSEPORT_EBPF`) that steers new connections to the new unit before the old one stops listening, so nothing is left to migrate. Measure how often `TCPMigrateReqFailure` rises on production deploys first (`nstat` before and after) to see if it is worth it.
+
+Make Google Drive webhooks require a channel token
+- 18 Dec 2026, from #3521 (#3517). `routes/site.js` still accepts a stored `changes.watch` channel with no token on its channel and resource IDs alone, for the channels opened before #3521 deployed. `watchChanges.js` replaces every such channel at its next ten-minute run, so a few days after the deploy, check no stored channel lacks a token and remove the fallback in `whyRefused`, so a notification without the right `X-Goog-Channel-Token` is always ignored.
 
 ---
 
@@ -140,12 +143,6 @@ Lift the GitHub sync client's known limits
 - A repository too big for one tree listing fails with `GITHUB_TREE_TRUNCATED`; walk the tree folder by folder instead.
 - Removing a template from the folder still makes one commit per file; batch it the way writing a template is batched (`app/models/template/writeToFolder.js`).
 
-Send a form submitted after signing out to the log-in page
-- Found 17 Dec 2026 by the route-access spec (`app/dashboard/tests/route-access.js`). A signed-out POST to a dashboard page (a form left open until the session ended) gets the error page with a 400, not the log-in page: `message.errorHandler` in `app/dashboard/index.js` handles the NOUSER error for any request with a body, but `res.message` is only set up after `require-authentication`, so it throws "res.message is not a function" and `renderError` answers instead. Let NOUSER pass through `errorHandler` to the handler below it, then tighten the spec's signed-out check to expect the redirect.
-
-Let the Google Drive change reader recover from a refused page token
-- 17 Dec 2026, found by the Google Drive sync contract (`app/clients/tests/contract/google-drive.js`, #3515), where cursor-reset is pending for it. Drive answers a page token it won't take with 400 "Invalid Value", reason `invalid`, location `pageToken` (locationType `parameter`). `isInvalidToken` in `app/clients/google-drive/serviceAccount/readChanges.js` only accepts 404, 410 or "page token" in the message, so the reader keeps the token and logs `read failed: Invalid Value` every second for good. Changes then wait for the webhook, the other pollers and the hourly walk, so they go live seconds later than they should.
-- The reader's own spec (`serviceAccount/tests/readChanges.js`, "starts again from a fresh token when Drive refuses the stored one") models the refusal as a 404, which disagrees with Drive. Accept a 400 whose error names `pageToken`, fix that spec, then take cursor-reset out of the contract adapter's pending list.
 
 ---
 
@@ -672,14 +669,6 @@ Improve iCloud sync
 
 ---
 
-Unpublish the posts in a folder removed from Dropbox
-- 16 Dec 2026, found by the sync client contract (#3453). The contract's fake reports a removed folder as one deleted entry, not one per file inside, as Dropbox may (check on the dbtest site whether it sends an entry per file). Then the webhook sync (`app/clients/dropbox/sync/index.js`) removes the folder from disk but queues only the folder's own path, and `app/sync/update` drops only the entry at that path, so the posts inside stay published until the hourly walk or Fix()'s entry-ghosts check removes them. A folder moved on Dropbox is reported the same way (a deleted entry for the old path, then the new folder and its files), so its posts are published twice, at the old path and the new, meanwhile.
-- Queue the folder's descendants as the walk does (`localDescendants`, `reset-to-blot.js`), or have update drop the entries under a vanished folder for every client. Then take `folder-remove` and `folder-move` out of the Dropbox adapter's pending list (`app/clients/tests/contract/dropbox/adapter.js`).
-
-Stop macOS folder icon files syncing
-- 16 Dec 2026, found by the sync client contract (#3453). `app/clients/util/shouldIgnoreFile.js` trims the whole path before it looks for `Icon\r`, so an `Icon\r` file at the end of a path (macOS puts one in every folder given a custom icon) is not recognised, and every client syncs it into the folder. Check the last component before trimming.
-- The Dropbox contract leaves `/Icon\r` out of its ignored files until this is fixed (`app/clients/tests/contract/dropbox/adapter.js`): add it back with the fix.
-
 Stop system files pushed with Git reaching the blog folder
 - 17 Dec 2026, found by the sync client contract (#3510). The Git sync (`app/clients/git/served/materialize.js`) writes every path in a push into the blog folder and queues it to be built, so a committed `.DS_Store`, `Thumbs.db`, `notes.md~` or `~$report.docx` lands in the folder and goes through the build (the Office lock file fails in Pandoc). Every other client skips these with `app/clients/util/shouldIgnoreFile.js`, and Blot's own Git writes refuse them.
 - Skip ignored paths in the sync as materialize skips unsafe ones, removing any already in the folder, then take `ignored` out of the Git adapter's pending list (`app/clients/tests/contract/git/adapter.js`).
@@ -690,11 +679,7 @@ Remove files a Git push deleted when the applied commit is lost
 
 Stop a renamed Drafts folder conflicting with its previews in Git
 - 17 Dec 2026, found by the sync client contract (#3510). Blot commits a preview beside each draft into the repository (`Drafts/x.md.preview.html`, `app/sync/update/drafts.js`). A customer who renames the Drafts folder without pulling first has the push refused, and `git pull --rebase` then stops on a rename conflict (a file added inside a folder renamed on the other side). The contract's adapter pulls before every move to avoid it.
-- Once pulled, the previews move with the folder and stay behind as `.preview.html` files in a folder which is no longer a drafts folder.
-
-Bring in same-size iCloud edits the macserver failed to push
-- 17 Dec 2026, found by the sync client contract (#3514). `app/clients/icloud/sync/fromiCloud.js` takes a local file whose size matches the remote listing's for unchanged (`identicalOnRemote`, in the download pass and in `applyRemoteContents`), so an edit that keeps the size ("Old" to "New") is never downloaded by a walk: not by the resync the macserver asks for after a failed push or missed events, not by the hourly sweep, not by the daily idle-slice walk. Only the macserver's 5-minute sweep (`sweepBlog`, size and mtime against its in-memory record) pushes such a file again, and that record is lost if the macserver restarts first, after which the file stays stale in Blot until it is edited again.
-- Compare the remote `modifiedTime` too (the macserver's listing has it), or a content hash from the macserver. Then take `cursor-reset` out of the iCloud adapter's pending list (`app/clients/tests/contract/icloud/adapter.js`).
+- 18 Dec 2026: a preview whose draft is no longer in a drafts folder is now removed, from the folder and the repository (`isStrayPreview` in `app/sync/update/drafts.js`, #3517). The conflict remains: it goes only if Blot stops committing previews into Git repositories (keeping them in the blog folder alone), which takes the preview file out of the customer's clone, so it needs the maintainer's call. Then the adapter's `move()` can stop pulling first.
 
 Fix wrong next bill dates for some PayPal customers
 - Fix bug with the paypal next bill dates are not syncing correctly for some users (e.g.slopserve)

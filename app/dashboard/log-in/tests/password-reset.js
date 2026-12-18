@@ -2,8 +2,8 @@ const User = require("../../../models/user");
 const Email = require("../../../helper/email");
 const client = require("../../../models/client");
 const key = require("../../../models/user/key");
-const checkEmail = require("../checkEmail");
 const checkReset = require("../checkReset");
+const requestReset = require("../requestReset");
 const checkToken = require("../checkToken");
 const checkTotp = require("../checkTotp");
 
@@ -26,6 +26,8 @@ function run(middleware, req) {
   req.session = fakeSession(req, req.session);
   req.query = req.query || {};
   req.body = req.body || {};
+  // An address of its own, so the reset rate limit never adds up across specs
+  req.ip = req.ip || "10.1." + random(256) + "." + random(256);
 
   return new Promise(function (resolve, reject) {
     const res = {
@@ -44,6 +46,10 @@ function run(middleware, req) {
       resolve({ next: true, session: req.session, res: res, req: req });
     });
   });
+}
+
+function random(n) {
+  return Math.floor(Math.random() * n);
 }
 
 describe("password reset", function () {
@@ -69,15 +75,25 @@ describe("password reset", function () {
   });
 
   describe("asking for the email", function () {
-    function ask(user, body) {
-      return run(checkReset, {
-        user: Object.assign({ passwordHash: "hash" }, user),
-        body: body,
-      });
+    let email;
+
+    beforeEach(function () {
+      // An email of its own, so the reset rate limit never adds up across specs
+      email = "alice" + Date.now() + random(1e9) + "@example.com";
+      spyOn(User, "getByEmail").and.callFake(async (address) =>
+        address.trim().toLowerCase() === email
+          ? Object.assign({ email: email, passwordHash: "hash" }, alice)
+          : null
+      );
+    });
+
+    // The reset form, as the router runs it
+    function ask(address) {
+      return run(requestReset, { body: { email: address, reset: "" } });
     }
 
     it("emails a link with a token for this account", async function () {
-      const result = await ask(alice, { reset: "" });
+      const result = await ask(email);
 
       expect(result.view).toBe("dashboard/log-in/reset");
       expect(result.res.locals.sent).toBe(true);
@@ -95,22 +111,8 @@ describe("password reset", function () {
       expect(await client.get(key.accessToken(token))).toBe(alice.uid);
     });
 
-    it("does not email an account with a password that only logs in", async function () {
-      const result = await ask(alice, {});
-
-      expect(result.next).toBe(true);
-      expect(Email.SET_PASSWORD).not.toHaveBeenCalled();
-    });
-
-    it("emails an account without a password even without the button", async function () {
-      const result = await ask({ uid: alice.uid, passwordHash: "" }, {});
-
-      expect(result.res.locals.sent).toBe(true);
-      expect(Email.SET_PASSWORD).toHaveBeenCalledTimes(1);
-    });
-
     it("expires the token after a day", async function () {
-      await ask(alice, { reset: "" });
+      await ask(email);
       const token = new URL(
         Email.SET_PASSWORD.calls.mostRecent().args[1].url
       ).searchParams.get("token");
@@ -122,35 +124,67 @@ describe("password reset", function () {
     });
 
     it("does not email anyone for an email that is not an account", async function () {
-      spyOn(User, "getByEmail").and.callFake(async () => null);
+      const result = await ask("nobody" + random(1e9) + "@example.com");
 
-      // As the router chains them
-      const body = { email: "nobody@example.com", reset: "" };
-      let result = await run(checkEmail, { body: body });
-      if (result.next) result = await run(checkReset, result.req);
-
-      expect(result.error.code).toBe("BADEMAIL");
+      expect(result.error).toBeUndefined();
+      expect(result.view).toBe("dashboard/log-in/reset");
       expect(Email.SET_PASSWORD).not.toHaveBeenCalled();
     });
 
-    // A reset request for an unknown email gets a different answer from one
-    // for a known email (see the app's sign-in forms). Pending until that is
-    // decided.
-    xit("answers the same for an unknown email as for a known one", async function () {
-      spyOn(User, "getByEmail").and.callFake(async (email) =>
-        email === "alice@example.com"
-          ? Object.assign({ email: email, passwordHash: "hash" }, alice)
-          : null
+    it("answers the same for an unknown email as for a known one", async function () {
+      const known = await ask(email);
+      const unknown = await ask("nobody" + random(1e9) + "@example.com");
+
+      tokens.push(
+        new URL(
+          Email.SET_PASSWORD.calls.mostRecent().args[1].url
+        ).searchParams.get("token")
       );
 
-      const known = await run(checkEmail, {
-        body: { email: "alice@example.com", reset: "" },
-      });
-      const unknown = await run(checkEmail, {
-        body: { email: "nobody@example.com", reset: "" },
+      expect(unknown.error).toBe(known.error);
+      expect(unknown.redirect).toBe(known.redirect);
+      expect(unknown.view).toBe(known.view);
+      expect(Object.keys(unknown.res.locals).sort()).toEqual(
+        Object.keys(known.res.locals).sort()
+      );
+      for (const name of ["sent", "requested", "hasPassword", "validemail"])
+        expect(unknown.res.locals[name]).toBe(known.res.locals[name]);
+      expect(Email.SET_PASSWORD).toHaveBeenCalledTimes(1);
+    });
+
+    describe("on the log-in form", function () {
+      function logIn(user, body) {
+        return run(checkReset, {
+          user: Object.assign({ passwordHash: "hash" }, user),
+          body: Object.assign({ email: email }, body),
+        });
+      }
+
+      it("does not email an account with a password that only logs in", async function () {
+        const result = await logIn(alice, {});
+
+        expect(result.next).toBe(true);
+        expect(Email.SET_PASSWORD).not.toHaveBeenCalled();
       });
 
-      expect(!!known.error).toBe(!!unknown.error);
+      it("leaves reset requests to the reset form", async function () {
+        const result = await logIn(alice, { reset: "" });
+
+        expect(result.next).toBe(true);
+        expect(Email.SET_PASSWORD).not.toHaveBeenCalled();
+      });
+
+      it("emails an account without a password even without the button", async function () {
+        const result = await logIn({ uid: alice.uid, passwordHash: "" }, {});
+
+        expect(result.res.locals.sent).toBe(true);
+        expect(Email.SET_PASSWORD).toHaveBeenCalledTimes(1);
+        tokens.push(
+          new URL(
+            Email.SET_PASSWORD.calls.mostRecent().args[1].url
+          ).searchParams.get("token")
+        );
+      });
     });
   });
 
