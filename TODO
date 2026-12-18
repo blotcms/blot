@@ -747,9 +747,6 @@ Stop extra paragraph tags appearing in posts
 Fix blank lines in blockquotes
 - Fix bug with blockquotes and tell [Kerim](message:%3CCABTvy230gUqXXykCmE_wqSDHiu-n9an0bQP%3DkWw3c1%2BBz%2B14eA@mail.gmail.com%3E). Multiple ">" symbols on the blank paragraphs between other quoted text are not formatting properly.
 
-Fix indented code in pre tags
-- Fix bug with indented code in pre tags and tell [Michael](message:%3C57cf9a29-6e73-4477-a989-f391ac9fc27d@Spark%3E)
-
 Fix nested Markdown
 - Fix bug with nested Markdown and tell [Martin](message:%3C669E5E85-97CF-4C96-BAF5-88C7481A5309@tinpark.com%3E)
 
@@ -1093,8 +1090,6 @@ Serve more folder files from the CDN
 - Maybe all 'asset requests' should return 302? even 301 if the url is versioned?
 
 Move image zoom into the templates
-  - Fix bug with image zoomer on mobile devices and tell [Alessandro](message:%3CCABTvy23L0HdT2%3DoJSZkURP%2BQuFYpsPx1e2RdkGcDRWm%2BxegU2Q@mail.gmail.com%3E)
-  - Fix bug with images zooming inside footnotes and tell [Nathan](message:%3CCABTvy23ZfDmYyaetaU%2BWSxRNVG5m0JazAt-oJ3PiqNGqzz%2BEkg@mail.gmail.com%3E)
   - Document image zoom disable feature ?zoom=false and tell [questioner](https://blot.im/questions/2236)
   For each blog:
     if image zoom plugin enabled:
