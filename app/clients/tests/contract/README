@@ -298,17 +298,15 @@ Git
   expireCursor
               deletes the commit the client last applied (database.
               removeApplied), Git's cursor: lost, or rewritten away by a
-              force push, the next sync diffs from nothing
+              force push, the next sync diffs from nothing and compares
+              master with the folder
   ignored     none of its own: .git is one of the shared system files
   pending     outside (the repository is the blog's folder, there is nothing
               outside it) and pages (a push is applied whole, by diffing the
-              applied commit with master), and two bugs:
-              cursor-reset (with the applied commit lost, the sync diffs from
-              nothing and a file removed meanwhile stays published: see
-              TODO, "Remove files a Git push deleted when the applied commit
-              is lost") and ignored (system files pushed with Git reach the
-              folder and are built: see TODO, "Stop system files pushed with
-              Git reaching the blog folder")
+              applied commit with master), and one bug: ignored (system
+              files pushed with Git reach the folder and are built: see
+              TODO, "Stop system files pushed with Git reaching the blog
+              folder")
 
 
 iCloud

@@ -10,7 +10,12 @@
 //
 // If no commit has been applied, or the store does not have the applied
 // commit (a force push, then a rewrite), the sync starts from the empty tree:
-// every file is written, and files which should be gone stay until a resync.
+// every file in master is written, then ./reconcile.js compares master with
+// the folder itself. The files master no longer has go in blog:<id>:git:retry
+// before anything is removed, then materialize removes and passes them on as
+// it does any retried path master lacks. The empty tree is recorded as
+// applied before it starts, so a sync cut off part way starts from it again,
+// with those paths still to retry.
 //
 // A file materialize can't write (its blob can't be read from the store) is
 // left as it was and not queued, and the rest of the push is applied and the
@@ -29,6 +34,7 @@ const { parseCommit } = require("../store/objects");
 const isRedisUnavailableError =
   require("../../../helper/redisUnavailable").isRedisUnavailableError;
 const materialize = require("./materialize");
+const reconcile = require("./reconcile");
 const context = require("./context");
 
 const { EMPTY_TREE } = materialize;
@@ -39,6 +45,7 @@ const getApplied = (...args) => database.getApplied(...args);
 const setApplied = (...args) => database.setApplied(...args);
 const getRetry = (...args) => database.getRetry(...args);
 const setRetry = (...args) => database.setRetry(...args);
+const addRetry = (...args) => database.addRetry(...args);
 
 // The message for the site's status naming the files a sync couldn't write
 function unwritten(failed) {
@@ -136,6 +143,33 @@ async function sync(blogID, folder) {
     retry,
     failed,
   });
+
+  // Diffing from nothing says nothing of files deleted since the commit which
+  // was lost: the folder is compared with master instead
+  if (base === EMPTY_TREE) {
+    stopIfCancelled(folder);
+    const kept = new Set(paths.concat(failed.map((f) => f.normalize("NFC"))));
+    const extra = await reconcile({ blogID, reader, kept, log: folder.log });
+
+    if (extra.length) {
+      // Recorded before anything is removed, so a sync cut off part way
+      // (Redis, a deploy, a disconnect) leaves them to the next, which
+      // removes and queues each one as it does any retried path master lacks
+      stopIfCancelled(folder);
+      await addRetry(blogID, extra);
+      paths.push(
+        ...(await materialize({
+          blogID,
+          reader,
+          from: commit,
+          to: commit,
+          log: folder.log,
+          retry: extra,
+          failed,
+        }))
+      );
+    }
+  }
 
   folder.log(`Found ${paths.length} changes to git repo`);
   paths.forEach((path) => folder.log("/" + path, "changed"));

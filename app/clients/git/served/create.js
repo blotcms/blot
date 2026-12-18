@@ -206,6 +206,42 @@ async function gitIgnored(blogID, files, dir) {
   return new Set(output.toString("utf8").split("\0").filter(Boolean));
 }
 
+// Which of the files (relative paths) the folder's .gitignore files exclude,
+// as gitIgnored, with a scratch directory of its own: for a sync which must
+// tell a file git never tracked from one the repository has lost (./sync.js).
+// The folder's .gitignore files are looked up here, so files need not list
+// them.
+async function ignoredByGit(blogID, files) {
+  if (!files.length) return new Set();
+
+  const rules = [];
+  for await (const file of storage.walk(blogID, "/"))
+    if (path.posix.basename(file) === ".gitignore") rules.push(file.slice(1));
+  if (!rules.length) return new Set();
+
+  const base = scratchDirectory();
+  await fs.mkdirp(base);
+  const dir = await fs.mkdtemp(path.join(base, "setup-"));
+
+  try {
+    await git([
+      "init",
+      "-q",
+      "--bare",
+      "--initial-branch=master",
+      path.join(dir, "repo.git"),
+    ]);
+    const ignored = await gitIgnored(
+      blogID,
+      Array.from(new Set(files.concat(rules))),
+      dir
+    );
+    return new Set(files.filter((file) => ignored.has(file)));
+  } finally {
+    await fs.remove(dir).catch(() => {});
+  }
+}
+
 // One commit of the files, streamed into fast-import
 async function fastImport(blogID, files, gitDir, folder) {
   const seconds = Math.floor(Date.now() / 1000);
@@ -434,3 +470,4 @@ async function create(blog, folder, { beforeSave } = {}) {
 
 module.exports = create;
 module.exports.assertEmpty = assertEmpty;
+module.exports.ignoredByGit = ignoredByGit;

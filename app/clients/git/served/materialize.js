@@ -566,3 +566,5 @@ module.exports.SKIP_CHECK_BYTES = SKIP_CHECK_BYTES;
 module.exports.WRITE_CONCURRENCY = WRITE_CONCURRENCY;
 module.exports.IN_MEMORY_DELTA_BYTES = IN_MEMORY_DELTA_BYTES;
 module.exports.EMPTY_TREE = EMPTY_TREE;
+module.exports.safeParts = safeParts;
+module.exports.removeFile = removeFile;

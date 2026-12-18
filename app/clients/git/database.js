@@ -196,6 +196,11 @@ async function getRetry(blogID) {
   return (await client.sMembers(retryKey(blogID))) || [];
 }
 
+// Adds paths to those to try again
+async function addRetry(blogID, paths) {
+  if (paths.length) await client.sAdd(retryKey(blogID), paths);
+}
+
 // Replaces the paths to try again with `paths`, which may be empty
 async function setRetry(blogID, paths) {
   const multi = client.multi().del(retryKey(blogID));
@@ -263,5 +268,6 @@ database.advanceApplied = advanceApplied;
 database.removeApplied = removeApplied;
 database.getRetry = getRetry;
 database.setRetry = setRetry;
+database.addRetry = addRetry;
 
 module.exports = database;
