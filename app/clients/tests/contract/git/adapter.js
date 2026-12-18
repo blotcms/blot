@@ -399,12 +399,6 @@ module.exports = function createGitAdapter() {
       // A push is one pack of objects, applied by diffing two commits:
       // there are no pages of changes
       pages: "Git has no pages of changes: a push is applied whole",
-      // The sync writes every path in the push into the folder and builds
-      // it, system files included: the other clients skip them
-      // (shouldIgnoreFile). TODO: "Stop system files pushed with Git
-      // reaching the blog folder".
-      ignored:
-        "system files pushed with Git reach the blog folder and are built (TODO: Stop system files pushed with Git reaching the blog folder)",
     },
   };
 };

@@ -72,6 +72,12 @@
 // of them at once, so tmp may hold that many large files together; the push
 // limit bounds their total.
 //
+// A path shouldIgnoreFile skips (a .DS_Store, an editor's backup, an Office
+// lock file) is never written, as the other clients never sync one: a file
+// already at it, which an earlier push brought, is removed. The path is passed
+// on whether or not there was a file, so its entry goes too, even when a run
+// before this one removed the file and stopped before queueing it.
+//
 // A failed move or removal leaves the folder part applied and rejects; the
 // sync runs the same range again, which ends where an uninterrupted run would.
 // A failed write is reported in `failed` instead, so one file that can't be
@@ -83,6 +89,7 @@ const { parseCommit, parseTree } = require("../store/objects");
 const { diffTrees, EMPTY_TREE } = require("../store/treediff");
 const { NotFoundError, CorruptError } = require("../store/errors");
 const { mapLimit } = require("../store/limit");
+const shouldIgnoreFile = require("../../util/shouldIgnoreFile");
 
 const MODES = { 100644: true, 100755: true };
 const SYMLINK = "120000";
@@ -161,16 +168,17 @@ async function ensureDirectory(blogID, parts, made) {
 
 // Removes a file, then the directories that this leaves empty. A directory in
 // its place, or a symbolic link on the way to it, is not something to remove.
+// Resolves whether there was a file to remove.
 async function removeFile(blogID, parts) {
   if (
     parts.length > 1 &&
     (await kind(blogID, join(parts.slice(0, -1)))) !== "directory"
   )
-    return;
+    return false;
 
   const found = await kind(blogID, join(parts));
 
-  if (!found || found === "directory") return;
+  if (!found || found === "directory") return false;
 
   await storage.remove(blogID, join(parts));
 
@@ -181,15 +189,17 @@ async function removeFile(blogID, parts) {
     try {
       entries = await storage.listNames(blogID, directory);
     } catch (err) {
-      if (err.code === "ENOENT") return;
+      if (err.code === "ENOENT") return true;
       throw err;
     }
 
     // Not empty, so it and the directories above it stay
-    if (entries.length) return;
+    if (entries.length) return true;
 
     await storage.rmdir(blogID, directory);
   }
+
+  return true;
 }
 
 async function treeOf(reader, commit) {
@@ -423,6 +433,7 @@ async function materialize({
   const paths = [];
   const stats = { written: 0, unchanged: 0, moved: 0, removed: 0 };
   const seen = new Set();
+  const ignored = [];
 
   for await (const change of diffTrees({ reader, a, b })) {
     seen.add(change.path);
@@ -433,6 +444,12 @@ async function materialize({
         "Skipping a path that is not safe to write: " +
           JSON.stringify(change.path)
       );
+      continue;
+    }
+
+    if (shouldIgnoreFile(change.path)) {
+      ignored.push(parts);
+      paths.push(change.path.normalize("NFC"));
       continue;
     }
 
@@ -465,6 +482,13 @@ async function materialize({
 
     const parts = safeParts(file);
     if (!parts) continue;
+
+    // Left in the set from before these were skipped
+    if (shouldIgnoreFile(file)) {
+      ignored.push(parts);
+      paths.push(file.normalize("NFC"));
+      continue;
+    }
 
     const entry = await entryAt(reader, b, file);
 
@@ -525,6 +549,12 @@ async function materialize({
     await removeFile(blogID, removal.parts);
     stats.removed++;
   }
+
+  for (const parts of ignored) {
+    if (await removeFile(blogID, parts)) stats.removed++;
+  }
+  if (ignored.length)
+    log("Skipped " + ignored.length + " files Blot ignores (system files)");
 
   const pending = writes.filter((write) => !write.moved);
   // Overlapping names run one at a time, as they always did, and check each
