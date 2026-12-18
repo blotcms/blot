@@ -686,10 +686,6 @@ Stop a renamed Drafts folder conflicting with its previews in Git
 - 17 Dec 2026, found by the sync client contract (#3510). Blot commits a preview beside each draft into the repository (`Drafts/x.md.preview.html`, `app/sync/update/drafts.js`). A customer who renames the Drafts folder without pulling first has the push refused, and `git pull --rebase` then stops on a rename conflict (a file added inside a folder renamed on the other side). The contract's adapter pulls before every move to avoid it.
 - Once pulled, the previews move with the folder and stay behind as `.preview.html` files in a folder which is no longer a drafts folder.
 
-Bring in same-size iCloud edits the macserver failed to push
-- 17 Dec 2026, found by the sync client contract (#3514). `app/clients/icloud/sync/fromiCloud.js` takes a local file whose size matches the remote listing's for unchanged (`identicalOnRemote`, in the download pass and in `applyRemoteContents`), so an edit that keeps the size ("Old" to "New") is never downloaded by a walk: not by the resync the macserver asks for after a failed push or missed events, not by the hourly sweep, not by the daily idle-slice walk. Only the macserver's 5-minute sweep (`sweepBlog`, size and mtime against its in-memory record) pushes such a file again, and that record is lost if the macserver restarts first, after which the file stays stale in Blot until it is edited again.
-- Compare the remote `modifiedTime` too (the macserver's listing has it), or a content hash from the macserver. Then take `cursor-reset` out of the iCloud adapter's pending list (`app/clients/tests/contract/icloud/adapter.js`).
-
 Fix wrong next bill dates for some PayPal customers
 - Fix bug with the paypal next bill dates are not syncing correctly for some users (e.g.slopserve)
 

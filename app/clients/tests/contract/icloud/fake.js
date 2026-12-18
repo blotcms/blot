@@ -33,7 +33,10 @@
 //   before the old path's /delete, the harsher order for a case-only
 //   rename on storage that ignores case
 // - Blot's own writes into the folder are recorded as pushed, so they are
-//   not sent back (blotWrites.js, routes/upload.js)
+//   not sent back (blotWrites.js, routes/upload.js), and keep the modified
+//   time Blot sends
+// - /readdir gives each file's modifiedTime, which a walk compares with
+//   when Blot last wrote its copy
 // - a change Blot answers with an error is retried, then the macserver asks
 //   for a resync at once, while the rest of the batch goes on
 //   (watcher/actions.js); a resync already in flight is joined
@@ -501,8 +504,12 @@ class FakeMacserver {
         folder: false,
         contents: Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0),
         version: ++this.clock,
-        mtime: new Date(),
+        // The file gets Blot's modified time, cut to the millisecond, as
+        // routes/upload.js sets it
+        mtime: new Date(parseInt(req.header("modifiedTime"), 10)),
       };
+      if (isNaN(item.mtime.getTime()))
+        return res.status(400).send("Missing modifiedTime header");
       this.items.set(lower(path), item);
       this.pushed.set(item.path, item.version);
       res.sendStatus(200);
