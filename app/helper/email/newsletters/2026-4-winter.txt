@@ -3,10 +3,44 @@ Winter newsletter
 *You received this email because you subscribed to [Blot’s newsletter](https://blot.im/updates). You can [unsubscribe]({{{unsubscribe}}}) at any time. Please reply directly to this email if you have any thoughts or questions.*
 
 **New features**
+- You can now drag-and-drop files directly into a folder on the dashboard
+- [Markdown](https://blot.im/how/files/markdown) now supports embeds
+- You can disable processing of images into posts from the [image settings](https://blot.im/sites/default/settings/images)
+- You can now import sites from Blogger on the importer
+- [Markdown](https://blot.im/how/files/markdown#callouts) now supports Obsidian callouts
+- Add a "+" to a folder's name to publish everything inside it as a single [folder post](https://blot.im/how/sub-folders/folder-posts)
 
 **Changes**
+- Improved many of the built-in templates and fixed a batch of mobile layout bugs across the template collection
+- The web template editor has clearer controls for the Links, Documentation, Magazine and Fieldnotes templates
+- The [redirects settings page](https://blot.im/sites/default/settings/redirects) now warns you when two redirects conflict
+- iCloud folder setup no longer times out during the initial connection and reports progress on the sync status line
+- Relative links in your posts are now resolved based on the location of the source file, not the post's URL (previously relative links, unlike images, were resolved against the post's URL, which often broke them)
+- Google Docs now support superscript, subscript, strike, underline
+- Support Wikilink lookup by title for pages as well as posts
+- Tag index and tag list pages can now be filtered by path
+- The [Git client](https://blot.im/how/sync/git) now supports changes to your site username
+- Katex can be written inline in single dollar signs (previously we required you use two dollar signs)
+- The Wordpress importer can now process and generate markdown tables
 
 **Bugs fixed**
+- Fix bug with URL settings in package.json
+- Fixed various sync bugs with the iCloud client
+- Fixed bug with Dropbox changes involving case-only, e.g. 'file.txt' -> 'FILE.TXT'
+- Fixed uploads in subdirectories
+- Fixed date inputs on the template editor
+- Fixed image width on the documentation template
+- Fixed bug with multi-line [math equations](https://blot.im/how/guides/tex) in Markdown
+- Fixed a security flaw that let anyone with access to your dashboard session change your password without knowing the current one
+- Fixed a remote code execution bug in the conversion of Word and OpenDocument files triggered by a crafted filename
+- Fixed an authentication bypass in the [Git client](https://blot.im/how/sync/git) that allowed unauthorized read and write access to any site’s repository
+- Fixed a prototype pollution vulnerability in how the dashboard processes form fields
+- Fixed a bug that allowed unauthorized access to another site’s files by submitting a crafted site ID
+- Fixed an authorization bug that let you install and view another site’s private template
+- Fixed the HTML produced for blockquotes in [Google Docs](https://blot.im/how/files/google-docs), which could make quoted text wider than the rest of your writing
+- Fixed a reflected cross-site scripting flaw on the Dropbox authentication page
+- Hardened the dashboard against cross-site request forgery
+- Closed a way to bypass the login rate limiter with a forged X-Forwarded-For header
 
 **Questions**
 
