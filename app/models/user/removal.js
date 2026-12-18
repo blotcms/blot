@@ -165,7 +165,12 @@ async function confirmRemoval(uid) {
   }
 
   // Only an account that is already closed is ever removed
-  if (!user.isDisabled) return { keep: "the account is open" };
+  // A reopened account has nothing left to finish: forget the cut-short
+  // removal, or it would be finished as one if the account closed again.
+  if (!user.isDisabled) {
+    if (resuming) await client.sRem(key.removing, uid);
+    return { keep: "the account is open" };
+  }
 
   // A removal cut short is finished whatever its subscription now looks
   // like, since the Stripe or PayPal step may already have run. It is still

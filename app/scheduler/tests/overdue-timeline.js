@@ -324,12 +324,6 @@ describe("overdue account timeline", function () {
     });
 
     it("is forgotten once the customer has paid", async function () {
-      // Bug: confirmRemoval keeps a reopened account but leaves it in the
-      // set of removals under way, so every daily run lists it as kept,
-      // and if the account closes again it is removed as "finishing a
-      // removal cut short", without the deletion warning (see TODO)
-      pending("a reopened account stays in the set of removals under way");
-
       await days(this, 62, { 60.5: () => pay(this) });
 
       expect(await removal.unfinished()).not.toContain(this.user.uid);
