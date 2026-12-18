@@ -14,13 +14,7 @@ async function main() {
 
       if (!user) continue;
 
-      const stripeCreatedMs = toMs(user.subscription?.created);
-      const paypalStartMs = toMs(user.paypal?.start_time);
-
-      const isNewStripe = Boolean(stripeCreatedMs && stripeCreatedMs >= cutoff);
-      const isNewPaypal = Boolean(paypalStartMs && paypalStartMs >= cutoff);
-
-      if (!isNewStripe && !isNewPaypal) continue;
+      if (!isNewCustomer(user, cutoff)) continue;
 
       const sites = [];
 
@@ -54,6 +48,27 @@ async function main() {
   return { new_customers };
 }
 
+// A customer is new when their account was made since the cutoff and has a
+// subscription that started since then. A subscription alone is not enough: a
+// customer who restarts gets a new one (a restarted PayPal subscription only
+// starts once the old paid period ends, days later), and so does one who
+// resubscribes with Stripe. Accounts are only made at sign-up, which takes
+// payment, and accounts made before November 2025 have no created time at
+// all, so they never count.
+function isNewCustomer(user, cutoff) {
+  const createdMs = toMs(user.created);
+
+  if (!createdMs || createdMs < cutoff) return false;
+
+  const stripeCreatedMs = toMs(user.subscription?.created);
+  const paypalStartMs = toMs(user.paypal?.start_time);
+
+  return Boolean(
+    (stripeCreatedMs && stripeCreatedMs >= cutoff) ||
+    (paypalStartMs && paypalStartMs >= cutoff)
+  );
+}
+
 function toMs(timestamp) {
   if (!timestamp) return null;
 
@@ -75,4 +90,5 @@ function toMs(timestamp) {
 }
 
 module.exports = main;
+module.exports.isNewCustomer = isNewCustomer;
 if (require.main === module) require("./cli")(main);
