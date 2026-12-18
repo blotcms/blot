@@ -35,7 +35,7 @@ The module exports the following properties via `/Volumes/Blot/blot/app/clients/
 
 The sync process is bidirectional but heavily weighted toward pulling changes from Google Drive:
 
-1. **Change Detection**: Google Drive sends webhooks via `changes.watch` when files change. The webhook receiver (`/webhook/changes.watch/:serviceAccountId`) triggers syncs for all blogs using that service account.
+1. **Change Detection**: Google Drive sends webhooks via `changes.watch` when files change. The webhook receiver (`/webhook/changes.watch/:serviceAccountId`) triggers syncs for all blogs using that service account, but only for a notification whose channel ID, resource ID and secret token (`X-Goog-Channel-Token`) match a channel `watchChanges.js` stored for that service account; anything else gets a 200 and syncs nothing.
 2. **Polling Fallback**: A background process (`pollDriveActivity`) continuously queries the Drive Activity API as a secondary detection mechanism, respecting API rate limits.
 3. **Sync Execution**: When triggered, `sync(blogID)` acquires a sync lock, then recursively compares the remote folder tree with the local file system.
 4. **Reconciliation**: The sync process downloads missing or out-of-date files, creates missing directories, and removes local files that no longer exist remotely.
@@ -49,7 +49,7 @@ The client uses Redis for persistence. All model state is stored under the prefi
 
 - **Blog Records** (`database/blog.js`): Stores per-blog configuration including `folderId`, `folderName`, `serviceAccountId`, error state, and sync metadata. Redis hash keys are prefixed with `google-drive:blogs:${blogID}`. Blogs are tracked in sets by service account ID for efficient iteration.
 - **Folder Mappings** (`database/folder.js`): Maintains bidirectional mappings between Google Drive file IDs and local paths for each folder, stored as Redis hashes with keys like `google-drive:${folderId}:folder` and `google-drive:${folderId}:path`. A separate hash, `google-drive:${folderId}:applied-modified-time:${blogID}`, holds, per file ID, `{ modifiedTime, sha1 }`: the Drive `modifiedTime` of the version last written to the blog folder and the SHA-1 of what was written (`util/localState.js`). It's written only after a successful download, survives a resync's mapping reset and is pruned afterwards. Files with an md5Checksum are matched by content instead (`util/hashes.js`).
-- **Channels** (`database/channel.js`): Records active webhook channels, including their expiration times and resource IDs. Used to avoid duplicate channels and track channel lifecycle.
+- **Channels** (`database/channel.js`): Records active webhook channels, including their expiration times, resource IDs and secret tokens. Used to avoid duplicate channels and track channel lifecycle.
 - **Service Account Info** (`database/serviceAccount.js`): Caches service account metadata, especially storage quota usage, for load balancing.
 
 ### Setup and Authentication

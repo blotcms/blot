@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const guid = require("../../../helper/guid");
 const database = require("../database");
 const clfdate = require("../../../helper/clfdate");
@@ -53,6 +54,10 @@ module.exports = async function watchChanges(serviceAccountId, drive) {
 
   // Step 2: Set up a new channel
   const channelId = guid();
+  // Drive sends this back with every notification (X-Goog-Channel-Token), so
+  // the webhook (routes/site.js) can tell its own channels' notifications
+  // from anyone else's POST
+  const token = crypto.randomBytes(32).toString("hex");
   const expirationTime = now + CHANNEL_EXPIRATION_TIME;
 
   let startPageToken;
@@ -74,6 +79,7 @@ module.exports = async function watchChanges(serviceAccountId, drive) {
     type: "web_hook",
     address: `https://${WEBHOOK_HOST}/clients/google-drive/webhook/changes.watch/${serviceAccountId}`,
     expiration: expirationTime,
+    token,
   };
 
   let response;
@@ -108,6 +114,7 @@ module.exports = async function watchChanges(serviceAccountId, drive) {
     channelId: response.data.id,
     resourceId: response.data.resourceId,
     expiration: response.data.expiration,
+    token,
   };
   await database.channel.store(response.data.id, newChannel);
 
