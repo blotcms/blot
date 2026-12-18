@@ -684,7 +684,7 @@ Stop one unreadable file blocking a whole Git push
 
 Stop a renamed Drafts folder conflicting with its previews in Git
 - 17 Dec 2026, found by the sync client contract (#3510). Blot commits a preview beside each draft into the repository (`Drafts/x.md.preview.html`, `app/sync/update/drafts.js`). A customer who renames the Drafts folder without pulling first has the push refused, and `git pull --rebase` then stops on a rename conflict (a file added inside a folder renamed on the other side). The contract's adapter pulls before every move to avoid it.
-- Once pulled, the previews move with the folder and stay behind as `.preview.html` files in a folder which is no longer a drafts folder.
+- 18 Dec 2026: a preview whose draft is no longer in a drafts folder is now removed, from the folder and the repository (`isStrayPreview` in `app/sync/update/drafts.js`, #3517). The conflict remains: it goes only if Blot stops committing previews into Git repositories (keeping them in the blog folder alone), which takes the preview file out of the customer's clone, so it needs the maintainer's call. Then the adapter's `move()` can stop pulling first.
 
 Fix wrong next bill dates for some PayPal customers
 - Fix bug with the paypal next bill dates are not syncing correctly for some users (e.g.slopserve)

@@ -159,12 +159,39 @@ module.exports = (function () {
     return contents.indexOf(PREVIEW_META_TAG) > -1;
   }
 
+  // Whether path is a preview Blot wrote beside a draft in a drafts folder
+  // (/Drafts/x.md.preview.html) whose draft is no longer in one: the folder
+  // was renamed or the pair moved out of it, and the preview went too.
+  // previewPath never names a .preview.html outside a drafts folder, and only
+  // a file with Blot's own wrapper in it counts, so a file of the customer's
+  // which happens to have such a name is never taken for one.
+  async function isStrayPreview(blog_id, path) {
+    const name = basename(path) || "";
+
+    if (name.slice(-PREVIEW_APPENDIX.length) !== PREVIEW_APPENDIX) return false;
+
+    const draft = path.slice(0, -PREVIEW_APPENDIX.length);
+    if (draft.toLowerCase().indexOf(DRAFT_DIRECTORY) > -1) return false;
+
+    let buffer;
+
+    try {
+      buffer = await storage.read(blog_id, path);
+    } catch (err) {
+      if (err.code === "ENOENT" || err.code === "EISDIR") return false;
+      throw err;
+    }
+
+    return buffer.toString("utf-8").indexOf(PREVIEW_META_TAG) > -1;
+  }
+
   return {
     getPath: getPath,
     viewURL: viewURL,
     injectScript: injectScript,
     isDraft: isDraft,
     isPreview: isPreview,
+    isStrayPreview: isStrayPreview,
     previewFile: previewFile,
     previewPath: previewPath,
     streamRoute: streamRoute,
