@@ -205,15 +205,28 @@ describe("git client: materialize", function () {
       scratch: cache,
     });
 
-    if (options.failing) {
+    if (options.failing || options.breaking) {
       const real = reader;
       reader = Object.assign({}, real, {
         async stream(oid, ...rest) {
-          if (options.failing.includes(oid))
+          if ((options.failing || []).includes(oid))
             throw Object.assign(new Error("Could not read " + oid), {
               code: "EIO",
             });
-          return real.stream(oid, ...rest);
+          const found = await real.stream(oid, ...rest);
+          if (!found || !(options.breaking || []).includes(oid)) return found;
+          // Its first chunk, then a failed read
+          return Object.assign({}, found, {
+            data: (async function* () {
+              for await (const chunk of found.data) {
+                yield chunk;
+                break;
+              }
+              throw Object.assign(new Error("Could not read " + oid), {
+                code: "EIO",
+              });
+            })(),
+          });
         },
       });
     }
@@ -948,6 +961,25 @@ describe("git client: materialize", function () {
       "good.txt": Buffer.from("Better"),
       "bad.txt": Buffer.from("Worse"),
     });
+  });
+
+  it("leaves a large file as it was when its new blob fails part way", async function () {
+    const before = crypto.randomBytes(materialize.SKIP_CHECK_BYTES + 1024);
+    const after = crypto.randomBytes(materialize.SKIP_CHECK_BYTES + 2048);
+    const first = await commit(this, { "big.bin": before });
+    await apply(this, EMPTY_TREE, first);
+
+    const second = await commit(this, { "big.bin": after });
+    const failed = [];
+
+    expect(
+      await apply(this, first, second, {
+        breaking: [await write(this, after)],
+        failed,
+      })
+    ).toEqual([]);
+    expect(failed).toEqual(["big.bin"]);
+    expect(await storage.read(this.blog.id, "/big.bin")).toEqual(before);
   });
 
   it("removes a path it retries which the commit no longer has", async function () {

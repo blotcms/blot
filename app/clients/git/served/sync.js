@@ -43,7 +43,7 @@ const setRetry = (...args) => database.setRetry(...args);
 // The message for the site's status naming the files a sync couldn't write
 function unwritten(failed) {
   const what = failed.length === 1 ? "/" + failed[0] : failed.length + " files";
-  return "Error: could not read " + what + " from the repository";
+  return "Error: could not apply " + what;
 }
 
 // The commit's committer time in ms, so the sync can log how long its changes

@@ -11,7 +11,8 @@
 // move.
 //
 // A file whose write fails (its blob can't be read from the store, say) does
-// not stop the rest: it is left as it was, its path is pushed onto `failed`
+// not stop the rest: the file there is left as it was (a write replaces a file
+// whole, never removing it first), its path is pushed onto `failed`
 // (optional, as it is in the repository, not in NFC) and left out of the paths
 // resolved. `retry` (optional) lists paths, as `failed` gave them, to bring to
 // what `to` has at them whether or not they changed between the commits: the
@@ -291,7 +292,11 @@ async function writeBlob(blogID, reader, parts, oid, stats, made) {
     }
 
     await ensureDirectory(blogID, parts.slice(0, -1), made);
-    if (await kind(blogID, file)) await storage.remove(blogID, file);
+    // A directory or link in the way goes first. A file is replaced by the
+    // write itself, all at once, so a blob whose read fails part way through
+    // its upload leaves the old file there, not a missing one.
+    const found = await kind(blogID, file);
+    if (found && found !== "file") await storage.remove(blogID, file);
     await storage.write(blogID, file, body);
     stats.written++;
   } finally {
