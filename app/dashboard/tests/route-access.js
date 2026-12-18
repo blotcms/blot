@@ -210,12 +210,10 @@ describe("route access", function () {
       handle: this.other.blog.handle,
       watch: watchOf(this.other),
       token,
-      // Sent to log in, or turned away. A POST signed out ends at the
-      // dashboard's error page (400), not the log-in page (see TODO). The
-      // clients' sign-in return addresses send someone with no session to
+      // Sent to log in, or turned away. The clients' sign-in return addresses send someone with no session to
       // the Sites page, which asks them to log in.
       refused: (res) =>
-        [400, 401, 403, 404].includes(res.status) ||
+        [401, 403, 404].includes(res.status) ||
         (isRedirect(res) && (toLogIn(res) || toSites(res))),
     });
 
