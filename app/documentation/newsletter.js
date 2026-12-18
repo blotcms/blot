@@ -122,13 +122,17 @@ async function send(letter, { preview = false } = {}) {
   let inARow = 0;
 
   for (const email of emails) {
+    if (!preview && (await client.sIsMember(sentKey(letter), email))) continue;
+
+    // Made before the claim, so a failure here (Redis) leaves the address
+    // for the next run. A preview gets a dummy link, so it stores no token.
+    const unsubscribe = preview
+      ? "https://" + config.host + "/updates/cancel/preview"
+      : await unsubscribeLink(email);
+
     if (!preview && !(await client.sAdd(sentKey(letter), email))) continue;
 
     try {
-      // A preview gets a dummy link, so it stores no token
-      const unsubscribe = preview
-        ? "https://" + config.host + "/updates/cancel/preview"
-        : await unsubscribeLink(email);
       await Email.send({ email, unsubscribe }, file, email);
       sent++;
       inARow = 0;

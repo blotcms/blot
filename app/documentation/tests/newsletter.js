@@ -93,6 +93,23 @@ describe("newsletter sending", function () {
     expect(locals.failed.length).toBe(10);
   });
 
+  it("leaves an address for the next run when its link can't be made", async function () {
+    const hGet = client.hGet.bind(client);
+    const failOnce = spyOn(client, "hGet").and.callFake((key, field) =>
+      field === "b@example.com"
+        ? Promise.reject(new Error("Redis blip"))
+        : hGet(key, field)
+    );
+
+    await expectAsync(newsletter.send(letter)).toBeRejected();
+    expect(await client.sIsMember(sentKey, "b@example.com")).toBe(false);
+
+    failOnce.and.callFake(hGet);
+    this.send.calls.reset();
+    await newsletter.send(letter);
+    expect(recipients(this.send)).toContain("b@example.com");
+  });
+
   it("refuses anything but a bare issue name", async function () {
     await expectAsync(
       newsletter.send("app/helper/email/newsletters/" + letter)
