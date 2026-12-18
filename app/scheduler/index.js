@@ -33,6 +33,7 @@ const pruneTmp = require("./prune-tmp");
 const gitStoreMaintenance = require("./git-store-maintenance");
 const resumeBlogRemoval = require("./resume-blog-removal");
 const sweepICloudOrphans = require("../clients/icloud/sweepOrphans");
+const newsletter = require("../documentation/newsletter");
 
 // If a disk has less than 2GB of space, we should notify the admin.
 const MINIMUM_DISK_SPACE_IN_K = 2 * 1024 * 1024;
@@ -195,6 +196,22 @@ module.exports = function () {
     logDiskSpace();
     logTopProcesses();
     logMemoryStats();
+  });
+
+  // Sends the newsletter on its solstice or equinox, but only an issue
+  // scheduled by hand (scripts/email/newsletter --schedule) whose file exists
+  console.log(clfdate(), "Scheduled daily check for a newsletter to send");
+  lock.cron("newsletter", { hour: 16, minute: 0 }, async function () {
+    const result = await newsletter.sendScheduled();
+    if (result)
+      console.log(
+        clfdate(),
+        "Sent",
+        result.letter,
+        "to",
+        result.sent,
+        "subscribers"
+      );
   });
 
   // Warn users about impending renewals and expiries. The scan looks at every

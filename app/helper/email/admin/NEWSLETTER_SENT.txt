@@ -1,0 +1,3 @@
+Sent the {{letter}} newsletter
+
+Sent {{letter}} to {{sent}} subscribers.

@@ -3,8 +3,13 @@
 // subscription without asking for the address or sending an email first.
 // The token is the only thing in the link: no address reaches a URL.
 const crypto = require("crypto");
+const path = require("path");
+const fs = require("fs-extra");
+const moment = require("moment");
 const config = require("../config");
 const client = require("../models/client");
+const Email = require("../helper/email");
+const astro = require("./astro");
 
 const LIST = "newsletter:list";
 // address → token and token → address
@@ -45,4 +50,101 @@ async function unsubscribe(email) {
   return removed > 0;
 }
 
-module.exports = { LIST, unsubscribeLink, emailFor, unsubscribe };
+// Sending. Each issue is a file named YYYY-N-SEASON.txt in FOLDER, and the
+// addresses it has gone to are kept in the set sentKey(letter).
+const FOLDER = path.join(__dirname, "../helper/email/newsletters");
+const SEASONS = ["spring", "summer", "autumn", "winter"];
+
+// The issue the scheduler sends on its solstice or equinox, set by hand with
+// `node scripts/email/newsletter <letter> --schedule`
+const SCHEDULED = "newsletter:scheduled";
+
+const sentKey = (letter) => "newsletter:letter:" + letter;
+const day = (date) => moment(date).format("YYYY-MM-DD");
+
+// The solstices and equinoxes from date's day onwards, as { letter, date }.
+// astro() is accurate to the day, so that is all this compares.
+function upcoming(date) {
+  const year = moment(date).year();
+  return [year, year + 1]
+    .flatMap((y) =>
+      astro(y).map(({ season, date }) => ({
+        letter: y + "-" + (SEASONS.indexOf(season) + 1) + "-" + season + ".txt",
+        date,
+      }))
+    )
+    .filter((issue) => day(issue.date) >= day(date));
+}
+
+// The issue for date's solstice or equinox, or undefined on any other day
+function letterFor(date) {
+  const [next] = upcoming(date);
+  return day(next.date) === day(date) ? next.letter : undefined;
+}
+
+// The issue for the next solstice or equinox, today's included
+function nextLetter(date = new Date()) {
+  return upcoming(date)[0];
+}
+
+// Sends letter to every subscriber it has not gone to yet and resolves to
+// how many it sent. An address is added to the letter's set before its email
+// goes out and only one caller can add it, so runs that overlap (a manual run
+// and the scheduler, or a run restarted after a deploy) never email anyone
+// twice. A failed send takes the address out again for the next run, and
+// stops this one. A process killed between the two misses that one address
+// instead of sending it twice.
+async function send(letter, { preview = false } = {}) {
+  const file = path.join(FOLDER, path.basename(letter));
+  if (!(await fs.pathExists(file))) throw new Error("No newsletter " + letter);
+
+  const emails = preview
+    ? ["example@example.com"]
+    : await client.sMembers(LIST);
+  let sent = 0;
+
+  for (const email of emails) {
+    if (!preview && !(await client.sAdd(sentKey(letter), email))) continue;
+
+    try {
+      // A preview gets a dummy link, so it stores no token
+      const unsubscribe = preview
+        ? "https://" + config.host + "/updates/cancel/preview"
+        : await unsubscribeLink(email);
+      await Email.send({ email, unsubscribe }, file, email);
+      sent++;
+    } catch (err) {
+      if (!preview) await client.sRem(sentKey(letter), email);
+      throw err;
+    }
+  }
+
+  return sent;
+}
+
+// Run daily by the scheduler. Sends today's issue only when it was scheduled
+// and its file exists, then clears the schedule. Resolves to { letter, sent }
+// when it sent, undefined otherwise.
+async function sendScheduled(now = new Date()) {
+  const letter = letterFor(now);
+  if (!letter || (await client.get(SCHEDULED)) !== letter) return;
+  if (!(await fs.pathExists(path.join(FOLDER, letter)))) return;
+
+  const sent = await send(letter);
+  await client.del(SCHEDULED);
+  await Email.NEWSLETTER_SENT(null, { letter, sent });
+  return { letter, sent };
+}
+
+module.exports = {
+  LIST,
+  SCHEDULED,
+  FOLDER,
+  unsubscribeLink,
+  emailFor,
+  unsubscribe,
+  letterFor,
+  nextLetter,
+  send,
+  sendScheduled,
+};
