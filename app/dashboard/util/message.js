@@ -59,7 +59,10 @@ function middleware(req, res, next) {
 }
 
 function errorHandler(err, req, res, next) {
-  if (!req.body) {
+  // Signed out: res.message isn't set up yet (it comes after
+  // require-authentication), so leave it to the handler that redirects to
+  // log in
+  if ((err && err.message === "NOUSER") || !req.body) {
     return next(err);
   }
 

@@ -149,8 +149,7 @@ Dropbox
               so the file comes back through the hourly validation walk,
               init.resetToBlotWithLock
   recorded    util/hashes.js has the bytes' content hash
-  ignored     .dropbox and .dropbox.cache (macOS Icon\r files belong here
-              but sync: see TODO, "Stop macOS folder icon files syncing")
+  ignored     .dropbox, .dropbox.cache and a macOS Icon\r file
   pending     none
 
 
