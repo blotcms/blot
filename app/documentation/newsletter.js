@@ -87,15 +87,19 @@ function nextLetter(date = new Date()) {
   return upcoming(date)[0];
 }
 
+// A bare issue name, so the file and its sent set always agree
+const NAME = /^\d{4}-[1-4]-(spring|summer|autumn|winter)\.txt$/;
+
 // Sends letter to every subscriber it has not gone to yet and resolves to
 // how many it sent. An address is added to the letter's set before its email
 // goes out and only one caller can add it, so runs that overlap (a manual run
 // and the scheduler, or a run restarted after a deploy) never email anyone
-// twice. A failed send takes the address out again for the next run, and
-// stops this one. A process killed between the two misses that one address
-// instead of sending it twice.
+// twice. A failed send stops the run and keeps its address in the set, since
+// Mailgun may have taken the email before failing: the error names the
+// address, to send it by hand if it never arrived.
 async function send(letter, { preview = false } = {}) {
-  const file = path.join(FOLDER, path.basename(letter));
+  if (!NAME.test(letter)) throw new Error("Not an issue name: " + letter);
+  const file = path.join(FOLDER, letter);
   if (!(await fs.pathExists(file))) throw new Error("No newsletter " + letter);
 
   const emails = preview
@@ -114,7 +118,7 @@ async function send(letter, { preview = false } = {}) {
       await Email.send({ email, unsubscribe }, file, email);
       sent++;
     } catch (err) {
-      if (!preview) await client.sRem(sentKey(letter), email);
+      err.message = "Sending " + letter + " to " + email + ": " + err.message;
       throw err;
     }
   }
@@ -123,14 +127,21 @@ async function send(letter, { preview = false } = {}) {
 }
 
 // Run daily by the scheduler. Sends today's issue only when it was scheduled
-// and its file exists, then clears the schedule. Resolves to { letter, sent }
+// and its file exists, then clears the schedule and emails the maintainer,
+// who also hears if it stopped on an error. Resolves to { letter, sent }
 // when it sent, undefined otherwise.
 async function sendScheduled(now = new Date()) {
   const letter = letterFor(now);
   if (!letter || (await client.get(SCHEDULED)) !== letter) return;
   if (!(await fs.pathExists(path.join(FOLDER, letter)))) return;
 
-  const sent = await send(letter);
+  let sent;
+  try {
+    sent = await send(letter);
+  } catch (err) {
+    await Email.NEWSLETTER_SENT(null, { letter, error: err.message });
+    throw err;
+  }
   await client.del(SCHEDULED);
   await Email.NEWSLETTER_SENT(null, { letter, sent });
   return { letter, sent };

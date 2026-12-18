@@ -1,33 +1,39 @@
 // node scripts/email/newsletter                       lists the issues
-// node scripts/email/newsletter <letter>              sends it now
+// node scripts/email/newsletter <letter> --now        sends it now
 // node scripts/email/newsletter <letter> --schedule   sends it on its solstice
 //                                                     or equinox at 16:00 UTC
 // node scripts/email/newsletter --unschedule          cancels that
-// PREVIEW_NEWSLETTER=true writes a preview instead of sending.
+// PREVIEW_NEWSLETTER=true node scripts/email/newsletter <letter>
+//                                                     writes a preview
+// Anything else is refused, so a typo never sends.
 const fs = require("fs");
+const path = require("path");
 const moment = require("moment");
 const client = require("../../app/models/client");
 const newsletter = require("../../app/documentation/newsletter");
 
-const [letter, flag] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const preview = process.env.PREVIEW_NEWSLETTER === "true";
 
 async function main() {
-  if (letter === "--unschedule") {
-    await client.del(newsletter.SCHEDULED);
-    return console.log("Nothing is scheduled now");
-  }
-
-  if (!letter) {
+  if (!args.length) {
     for (const file of fs.readdirSync(newsletter.FOLDER))
       console.log("node scripts/email/newsletter", file);
     return;
   }
 
-  if (flag === "--schedule") {
+  if (args.length === 1 && args[0] === "--unschedule") {
+    await client.del(newsletter.SCHEDULED);
+    return console.log("Nothing is scheduled now");
+  }
+
+  const [letter, flag] = args;
+
+  if (args.length === 2 && flag === "--schedule") {
     const next = newsletter.nextLetter();
     if (letter !== next.letter)
       throw new Error("The next issue is " + next.letter + ", not " + letter);
-    if (!fs.existsSync(newsletter.FOLDER + "/" + letter))
+    if (!fs.existsSync(path.join(newsletter.FOLDER, letter)))
       throw new Error("No newsletter " + letter);
     await client.set(newsletter.SCHEDULED, letter);
     return console.log(
@@ -39,15 +45,23 @@ async function main() {
     );
   }
 
-  const preview = process.env.PREVIEW_NEWSLETTER === "true";
-  const sent = await newsletter.send(letter, { preview });
-  console.log("Sent", letter, "to", sent, "subscribers");
+  if (
+    (args.length === 2 && flag === "--now") ||
+    (args.length === 1 && preview)
+  ) {
+    const sent = await newsletter.send(letter, { preview });
+    return console.log("Sent", letter, "to", sent, "subscribers");
+  }
+
+  throw new Error(
+    "Use <letter> --now, <letter> --schedule or --unschedule (see the top of this script)"
+  );
 }
 
 main().then(
   () => process.exit(),
   (err) => {
-    console.error(err);
+    console.error(err.message);
     process.exit(1);
   }
 );
