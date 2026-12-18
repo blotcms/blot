@@ -182,17 +182,62 @@ describe("google drive readChanges", function () {
     expect(drive.asked.slice(0, 2)).toEqual(["p1", "p1"]);
   });
 
+  // Drive's 400 for a bad parameter, as googleapis raises it: the reasons
+  // are in err.errors and, the same, in the response body
+  function invalidParameter(location, { onlyInBody = false } = {}) {
+    const errors = [
+      {
+        domain: "global",
+        reason: "invalid",
+        message: "Invalid Value",
+        locationType: "parameter",
+        location,
+      },
+    ];
+    const err = Object.assign(new Error("Invalid Value"), {
+      code: 400,
+      status: 400,
+      response: {
+        status: 400,
+        data: { error: { code: 400, message: "Invalid Value", errors } },
+      },
+    });
+    if (!onlyInBody) err.errors = errors;
+    return err;
+  }
+
   it("starts again from a fresh token when Drive refuses the stored one", async function () {
     await client.set(readChanges.tokenKey(SA), "stale");
-    const refused = Object.assign(new Error("Invalid page token"), {
-      code: 404,
-    });
+    const refused = invalidParameter("pageToken");
     const drive = fakeDrive({ start: "fresh", fail: { stale: refused } });
 
     await run(drive, () => drive.asked.includes("fresh"));
 
     expect(drive.starts).toBe(1);
     expect(drive.asked.slice(0, 2)).toEqual(["stale", "fresh"]);
+  });
+
+  it("recognises the refusal from the response body alone", async function () {
+    await client.set(readChanges.tokenKey(SA), "stale");
+    const refused = invalidParameter("pageToken", { onlyInBody: true });
+    const drive = fakeDrive({ start: "fresh", fail: { stale: refused } });
+
+    await run(drive, () => drive.asked.includes("fresh"));
+
+    expect(drive.asked.slice(0, 2)).toEqual(["stale", "fresh"]);
+  });
+
+  it("keeps the token when Drive refuses another parameter", async function () {
+    await client.set(readChanges.tokenKey(SA), "p1");
+    const drive = fakeDrive({
+      start: "fresh",
+      fail: { p1: invalidParameter("fields") },
+    });
+
+    await run(drive, () => drive.asked.length >= 2);
+
+    expect(drive.starts).toBe(0);
+    expect(await client.get(readChanges.tokenKey(SA))).toBe("p1");
   });
 
   it("stops promptly when the signal aborts", async function () {
