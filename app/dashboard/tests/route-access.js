@@ -210,8 +210,9 @@ describe("route access", function () {
       handle: this.other.blog.handle,
       watch: watchOf(this.other),
       token,
-      // Sent to log in, or turned away. The clients' sign-in return addresses send someone with no session to
-      // the Sites page, which asks them to log in.
+      // Sent to log in, or turned away. The clients' sign-in return
+      // addresses send someone with no session to the Sites page, which
+      // asks them to log in.
       refused: (res) =>
         [401, 403, 404].includes(res.status) ||
         (isRedirect(res) && (toLogIn(res) || toSites(res))),
