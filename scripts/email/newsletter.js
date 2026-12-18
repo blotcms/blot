@@ -68,6 +68,8 @@ async function main() {
 main().then(
   () => process.exit(),
   (err) => {
+    for (const { email, error } of err.failed || [])
+      console.error("Failed", email + ":", error);
     console.error(err.message);
     process.exit(1);
   }

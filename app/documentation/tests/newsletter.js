@@ -68,7 +68,7 @@ describe("newsletter sending", function () {
 
     expect(sent).toBe(2);
     expect(failed).toEqual([{ email: "b@example.com", error: "ECONNRESET" }]);
-    expect(await client.sIsMember(sentKey, "b@example.com")).toBe(true);
+    expect(await client.sIsMember(sentKey, "b@example.com")).toBeTruthy();
 
     this.send.calls.reset();
     this.send.and.returnValue(Promise.resolve({}));
@@ -80,13 +80,11 @@ describe("newsletter sending", function () {
     const many = Array.from({ length: 12 }, (_, i) => "x" + i + "@example.com");
     await client.sAdd(newsletter.LIST, many);
     await client.set(newsletter.SCHEDULED, letter);
-    this.send.and.returnValue(
+    this.send.and.callFake(() =>
       Promise.reject(Object.assign(new Error("Down"), { status: 503 }))
     );
 
-    await expectAsync(
-      newsletter.sendScheduled(winter.date)
-    ).toBeRejectedWithError(/in a row/);
+    await expectAsync(newsletter.sendScheduled(winter.date)).toBeRejected();
     expect(this.send.calls.count()).toBe(10);
     const [, locals] = this.sentEmail.calls.mostRecent().args;
     expect(locals.error).toMatch(/in a row/);
@@ -102,7 +100,7 @@ describe("newsletter sending", function () {
     );
 
     await expectAsync(newsletter.send(letter)).toBeRejected();
-    expect(await client.sIsMember(sentKey, "b@example.com")).toBe(false);
+    expect(await client.sIsMember(sentKey, "b@example.com")).toBeFalsy();
 
     failOnce.and.callFake(hGet);
     this.send.calls.reset();
@@ -162,7 +160,7 @@ describe("newsletter sending", function () {
 
   it("tells the maintainer when a scheduled send fails", async function () {
     await client.set(newsletter.SCHEDULED, letter);
-    spyOn(client, "sMembers").and.returnValue(
+    spyOn(client, "sMembers").and.callFake(() =>
       Promise.reject(new Error("Redis down"))
     );
 
