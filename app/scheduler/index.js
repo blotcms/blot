@@ -201,18 +201,22 @@ module.exports = function () {
   // Sends the newsletter on its solstice or equinox, but only an issue
   // scheduled by hand (scripts/email/newsletter --schedule) whose file exists
   console.log(clfdate(), "Scheduled daily check for a newsletter to send");
-  lock.cron("newsletter", { hour: 16, minute: 0 }, async function () {
-    const result = await newsletter.sendScheduled();
-    if (result)
-      console.log(
-        clfdate(),
-        "Sent",
-        result.letter,
-        "to",
-        result.sent,
-        "subscribers"
-      );
-  });
+  lock.cron(
+    "newsletter",
+    { hour: newsletter.HOUR, minute: 0 },
+    async function () {
+      const result = await newsletter.sendScheduled();
+      if (result)
+        console.log(
+          clfdate(),
+          "Sent",
+          result.letter,
+          "to",
+          result.sent,
+          "subscribers"
+        );
+    }
+  );
 
   // Warn users about impending renewals and expiries. The scan looks at every
   // user, and a Redis marker per user and billing period means each warning is

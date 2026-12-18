@@ -35,13 +35,18 @@ async function main() {
       throw new Error("The next issue is " + next.letter + ", not " + letter);
     if (!fs.existsSync(path.join(newsletter.FOLDER, letter)))
       throw new Error("No newsletter " + letter);
+    const sendsAt = moment
+      .utc(moment(next.date).format("YYYY-MM-DD"))
+      .hour(newsletter.HOUR);
+    if (moment.utc().isSameOrAfter(sendsAt))
+      throw new Error("Today's send has passed: use " + letter + " --now");
     await client.set(newsletter.SCHEDULED, letter);
     return console.log(
       "Scheduled",
       letter,
       "for",
       moment(next.date).format("D MMMM YYYY"),
-      "at 16:00 UTC"
+      "at " + newsletter.HOUR + ":00 UTC"
     );
   }
 

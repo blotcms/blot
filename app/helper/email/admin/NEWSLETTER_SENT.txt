@@ -1,20 +1,20 @@
 Scheduled newsletter {{{letter}}}
 
 {{#error}}
-The scheduled send of {{letter}} failed, and won't be retried:
+The scheduled send of {{letter}} stopped, and won't be retried:
 
 {{error}}
 
-Once it's fixed, run `node scripts/email/newsletter {{{letter}}} --now` on a unit. Addresses it already reached are skipped.
+It sent to {{sent}} subscribers first. Once it's fixed, run `node scripts/email/newsletter {{{letter}}} --now` on a unit to send to the rest. Addresses it already reached, or tried, are skipped.
 {{/error}}
 {{^error}}
 Sent {{letter}} to {{sent}} subscribers.
+{{/error}}
 {{#failed.length}}
 
-These failed. Mailgun refused the ones with a 4xx error, and a later run with `--now` tries them again. Check the others in Mailgun’s logs before resending, since they may have arrived:
+These failed and won’t be retried. Mailgun may have taken some before failing, so check its logs before resending any by hand:
 
 {{#failed}}
 - {{email}}: {{error}}
 {{/failed}}
 {{/failed.length}}
-{{/error}}

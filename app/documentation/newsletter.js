@@ -87,6 +87,9 @@ function nextLetter(date = new Date()) {
   return upcoming(date)[0];
 }
 
+// The hour (UTC) the scheduler sends at
+const HOUR = 16;
+
 // A bare issue name, so the file and its sent set always agree
 const NAME = /^\d{4}-[1-4]-(spring|summer|autumn|winter)\.txt$/;
 
@@ -100,11 +103,12 @@ const MAX_FAILURES_IN_A_ROW = 10;
 // so runs that overlap (a manual run and the scheduler, or a run restarted
 // after a deploy) never email anyone twice.
 //
-// A failed address doesn't stop the run. When Mailgun refused it (a 4xx, such
-// as a bad address) it is taken out of the set, so a later run can try again.
-// Any other failure (a timeout, a 5xx) may have sent it, so it stays in the
-// set and is only listed. MAX_FAILURES_IN_A_ROW failures in a row stop the
-// run with an error.
+// A failed address doesn't stop the run, and stays in the set: Mailgun may
+// have taken the email before failing (mailgun.js reports a dropped
+// connection as a 400, like a refusal), so it is listed for the maintainer
+// to check and resend by hand rather than retried. MAX_FAILURES_IN_A_ROW
+// failures in a row stop the run with an error carrying { sent, failed }.
+// A process killed mid-send leaves that one address claimed and unlisted.
 async function send(letter, { preview = false } = {}) {
   if (!NAME.test(letter)) throw new Error("Not an issue name: " + letter);
   const file = path.join(FOLDER, letter);
@@ -129,22 +133,23 @@ async function send(letter, { preview = false } = {}) {
       sent++;
       inARow = 0;
     } catch (err) {
-      const refused = err.status >= 400 && err.status < 500;
-      if (refused && !preview) await client.sRem(sentKey(letter), email);
       failed.push({ email, error: err.message });
 
       if (++inARow >= MAX_FAILURES_IN_A_ROW)
-        throw new Error(
-          "Stopped after " +
-            inARow +
-            " failed sends in a row, the last to " +
-            email +
-            ": " +
-            err.message +
-            " (" +
-            sent +
-            " sent before)",
-          { cause: err }
+        throw Object.assign(
+          new Error(
+            "Stopped after " +
+              inARow +
+              " failed sends in a row, the last to " +
+              email +
+              ": " +
+              err.message +
+              " (" +
+              sent +
+              " sent before)",
+            { cause: err }
+          ),
+          { sent, failed }
         );
     }
   }
@@ -165,7 +170,12 @@ async function sendScheduled(now = new Date()) {
   try {
     result = await send(letter);
   } catch (err) {
-    await Email.NEWSLETTER_SENT(null, { letter, error: err.message });
+    await Email.NEWSLETTER_SENT(null, {
+      letter,
+      error: err.message,
+      sent: err.sent || 0,
+      failed: err.failed || [],
+    });
     throw err;
   }
 
@@ -178,6 +188,7 @@ module.exports = {
   LIST,
   SCHEDULED,
   FOLDER,
+  HOUR,
   unsubscribeLink,
   emailFor,
   unsubscribe,

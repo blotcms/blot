@@ -55,46 +55,42 @@ describe("newsletter sending", function () {
     expect((await newsletter.send(letter)).sent).toBe(0);
   });
 
-  it("carries on past a failed address", async function () {
-    const refused = Object.assign(new Error("Bad address"), { status: 400 });
-    const timedOut = new Error("Timed out");
+  it("carries on past a failed address, and never retries it", async function () {
+    // mailgun.js reports a dropped connection as a 400, like a refusal
+    const dropped = Object.assign(new Error("ECONNRESET"), { status: 400 });
     this.send.and.callFake((locals) =>
-      locals.email === "a@example.com"
-        ? Promise.reject(refused)
-        : locals.email === "b@example.com"
-          ? Promise.reject(timedOut)
-          : Promise.resolve({})
+      locals.email === "b@example.com"
+        ? Promise.reject(dropped)
+        : Promise.resolve({})
     );
 
     const { sent, failed } = await newsletter.send(letter);
 
-    expect(sent).toBe(1);
-    expect(failed.map((f) => f.email).sort()).toEqual([
-      "a@example.com",
-      "b@example.com",
-    ]);
-    // Refused, so a later run tries it again
-    expect(await client.sIsMember(sentKey, "a@example.com")).toBe(false);
-    // Maybe sent, so never again
+    expect(sent).toBe(2);
+    expect(failed).toEqual([{ email: "b@example.com", error: "ECONNRESET" }]);
     expect(await client.sIsMember(sentKey, "b@example.com")).toBe(true);
 
     this.send.calls.reset();
     this.send.and.returnValue(Promise.resolve({}));
-    await newsletter.send(letter);
-    expect(recipients(this.send)).toEqual(["a@example.com"]);
+    expect((await newsletter.send(letter)).sent).toBe(0);
+    expect(this.send).not.toHaveBeenCalled();
   });
 
-  it("stops when every send fails, as when Mailgun is down", async function () {
+  it("stops when every send fails, and says which failed", async function () {
     const many = Array.from({ length: 12 }, (_, i) => "x" + i + "@example.com");
     await client.sAdd(newsletter.LIST, many);
+    await client.set(newsletter.SCHEDULED, letter);
     this.send.and.returnValue(
       Promise.reject(Object.assign(new Error("Down"), { status: 503 }))
     );
 
-    await expectAsync(newsletter.send(letter)).toBeRejectedWithError(
-      /in a row/
-    );
+    await expectAsync(
+      newsletter.sendScheduled(winter.date)
+    ).toBeRejectedWithError(/in a row/);
     expect(this.send.calls.count()).toBe(10);
+    const [, locals] = this.sentEmail.calls.mostRecent().args;
+    expect(locals.error).toMatch(/in a row/);
+    expect(locals.failed.length).toBe(10);
   });
 
   it("refuses anything but a bare issue name", async function () {
