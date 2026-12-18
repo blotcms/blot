@@ -648,8 +648,6 @@ Improve Dropbox sync
 - Surface errors during setup on dashboard: a first connect that fails after sign-in loses its error (the setup record is dropped, so the sign-in step shows no problem), and a stalled copy shows only in the Status line, not on the copy step (#2914).
 
 Improve git sync
-- Thoroughly document:
-- Explain that the git client uses the master branch and repos from github will use main in the docs and on the dashboard then tell [N](message:%3CCABTvy21qpseb1WxKGypQGC%2B%3D1Jnbuczm3%2BiGpXEGca9PbQ7Fng@mail.gmail.com%3E)
 - Tidy up tests and reduce size and runtime
 - Rate limit authentication route?
 

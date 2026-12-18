@@ -52,6 +52,19 @@
 
 <pre class="bash"><code>git push --force</code></pre>
 
+<p>
+  Your site only takes pushes to <code>master</code>, and a push to any other
+  branch is refused. Repositories created on GitHub, and by recent versions of
+  Git, usually call their main branch <code>main</code>. Rename it to
+  <code>master</code> before you push:
+</p>
+
+<pre class="bash"><code>git branch -m main master</code></pre>
+
+<p>Or keep <code>main</code> and push it to your site’s <code>master</code>:</p>
+
+<pre class="bash"><code>git push --force origin main:master</code></pre>
+
 <h2>Sharing your folder on GitHub</h2>
 
 <p>
