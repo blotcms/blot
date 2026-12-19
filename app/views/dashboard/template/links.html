@@ -13,6 +13,8 @@
 <!-- Neccessary to produce an empty menu -->
 <input type="hidden" name="hasMenu" value="true" />
 
+<p class="visually-hidden" id="menu-announcer" role="status" aria-live="polite" aria-atomic="true"></p>
+
 <section id="menu" class="fullRow sortable" style="max-width: 100%">
   {{^blog.menu.length}}
   <i id="emptyMenu">Your menu is empty</i>
@@ -23,15 +25,16 @@
     <input type="hidden" name="menu.{{ index }}.id" value="{{ id }}"/ >
     {{#page}}
 
-    <div style="flex-grow: 1;border-left: 1px solid var(--border-color);">
-    <div style="display: flex;">
-      <span style="flex-basis: 33%;flex-grow:1;padding: 8px 10px;border-right: 1px solid var(--border-color);">{{
+    <div class="menuPage" style="flex-grow: 1;min-width: 0;border-left: 1px solid var(--border-color);">
+    <div class="menuRow" style="display: flex;">
+      <span class="menuLabel" style="padding: 8px 10px;border-right: 1px solid var(--border-color);">{{
         label
       }}</span>
-      <span  style="flex-basis: 33%;flex-grow:1;padding:8px 10px;border-right: 1px solid var(--border-color);">{{
+      <span  style="padding:8px 10px;border-right: 1px solid var(--border-color);">{{
         url
       }}</span>
-          <a href="#!" class="removeLink page">Delete</a>
+          {{> menu-link-moves}}
+          <button type="button" class="removeLink page" aria-expanded="false">Remove</button>
       </div>
 
       <a href="{{{dashboardBase}}}/folder{{id}}" style="display: block;font-size: 14px;border-top: 1px solid var(--border-color);padding:5px 10px;">
@@ -51,17 +54,20 @@
 
     <input
       class="lab"
+      aria-label="Link label"
       placeholder="Label"
       type="text"
       name="menu.{{ index }}.label"
       value="{{ label }}" />
     <input
       class="val"
+      aria-label="Link URL"
       placeholder="URL"
       type="text"
       name="menu.{{ index }}.url"
       value="{{{url}}}" />
-    <a href="#!" class="removeLink">Delete</a>
+    {{> menu-link-moves}}
+    <button type="button" class="removeLink">Delete</button>
     {{/page}}
   </section>
   {{/blog.menu}}
@@ -73,6 +79,7 @@
   <input
     disabled
     class="lab"
+    aria-label="Link label"
     placeholder="Label"
     type="text"
     name="menu.{index}.label"
@@ -80,20 +87,20 @@
   <input
     disabled
     class="val"
+    aria-label="Link URL"
     placeholder="URL"
     type="text"
     name="menu.{index}.url"
     value="" />
-  <a href="#!" class="removeLink">Delete</a>
+  {{> menu-link-moves}}
+  <button type="button" class="removeLink">Delete</button>
 </section>
 
 <div class="clear"></div>
 
 
-<a
-  id="add"
-  href="#!">
-    <span class="icon-plus"></span>&nbsp; Add link</a
+<button type="button" id="add">
+    <span class="icon-plus" aria-hidden="true"></span>&nbsp; Add link</button
 >
 
 {{> form-footer}}
