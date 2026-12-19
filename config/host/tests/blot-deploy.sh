@@ -170,6 +170,7 @@ check "one log line with the mode, key, address, commit, digest and result" in_c
   grep -qE '^[0-9T:-]+Z mode=agent key=SHA256:[A-Za-z0-9+/]+ from=203.0.113.9 sha=$C2 digest=sha256:a{64} result=ok\$' /tmp/t/history.log"
 check "it took over the old demo folders' marker" in_ct 'grep -q bees /tmp/t/state/demo-folders.json'
 check "it kept the last 50 runs, then added its own" in_ct '[ "$(ls /tmp/t/runs/*.log | wc -l)" = 51 ] && [ "$(ls /tmp/t/runs/old-*.result | wc -l)" = 50 ]'
+check "it kept the release that was live before, for rollback" in_ct "[ \"\$(cat /tmp/t/state/previous)\" = $C1 ]"
 check "the live release's scripts are kept" in_ct "[ \"\$(readlink /tmp/t/state/live)\" = releases/$C2 ] && [ -f /tmp/t/state/live/proxy/deploy/blue-green.sh ]"
 agent log /tmp/out
 check "log shows it" in_ct "grep -q 'sha=$C2' /tmp/out"
@@ -233,6 +234,7 @@ reset_fakes
 B=sha256:$(printf 'b%.0s' {1..64})
 check "with the old host's digest and --allow-acme-ca" docker exec "$NAME" bash -c ". /tmp/env; blot-deploy deploy $C1 --host-cycle --digest $B --allow-acme-ca > /tmp/out 2>&1 || { cat /tmp/out; exit 1; }"
 check "it pulls and deploys that digest" in_ct "grep -q 'pull --quiet ghcr.io/blotcms/blot:$C1@$B' /tmp/fake/docker.log && grep -q '^blue-green ghcr.io/blotcms/blot:$C1@$B .* acme=1 ' /tmp/fake/blue-green.log"
+check "and tags it, since a fresh host has no :<sha> tag after a pull by digest" in_ct "grep -q '^docker tag ghcr.io/blotcms/blot@$B ghcr.io/blotcms/blot:$C1\$' /tmp/fake/docker.log"
 docker exec "$NAME" bash -c ". /tmp/env; blot-deploy deploy $C1 --host-cycle --digest 'sha256:x;id' > /tmp/out 2>&1" && fail "a malformed digest is refused" || ok "a malformed digest is refused"
 
 echo "# The maintainer's deploy needs a terminal to confirm"
@@ -240,6 +242,7 @@ reset_fakes
 docker exec "$NAME" bash -c ". /tmp/env; blot-deploy < /dev/null > /tmp/out 2>&1" && fail "no terminal, no deploy" || ok "no terminal, no deploy"
 check "it showed the plan first, and deployed nothing" in_ct 'grep -q "Target:" /tmp/out && grep -q "nothing to confirm with" /tmp/out && [ ! -e /tmp/fake/blue-green.log ]'
 check "rollback finds the release before the live one" docker exec "$NAME" bash -c ". /tmp/env; echo $C1 > /tmp/fake/release; blot-deploy rollback < /dev/null > /tmp/out 2>&1; grep -q 'Target:  ${C2:0:7}' /tmp/out"
+check "and still after the history is rotated" docker exec "$NAME" bash -c ". /tmp/env; : > /tmp/t/history.log; echo $C2 > /tmp/fake/release; blot-deploy rollback < /dev/null > /tmp/out 2>&1; grep -q 'Target:  ${C1:0:7}' /tmp/out"
 
 echo "# Image references by digest in proxy/deploy/common.sh"
 check "release_id reads the tag before a digest" in_ct ". /repo/proxy/deploy/common.sh; [ \"\$(release_id ghcr.io/blotcms/blot:$C1@sha256:abc)\" = $C1 ] && [ \"\$(release_id ghcr.io/blotcms/blot:$C1)\" = $C1 ] && [ \"\$(release_id ghcr.io/blotcms/blot@sha256:abc)\" = unknown ]"

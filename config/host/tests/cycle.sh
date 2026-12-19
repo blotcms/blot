@@ -591,8 +591,9 @@ has "the freeze goes on through the old host's units" "$CALLS" "ssh direct [old]
 before "bans leave the old host first" "bans.sh export direct" "read-only.js on"
 before "freeze, then promote" "read-only.js on --ttl 900" "promote.sh --yes direct new"
 before "the locks, then promote" "ssh direct [old]: sudo docker exec blot-blue node scripts/read-only.js status" "promote.sh --yes direct new"
-before "freeze, then the cache" "read-only.js on --ttl 900" "reset-cache.sh $OLD_SHA"
-before "the cache, then promote" "reset-cache.sh $OLD_SHA" "promote.sh --yes direct new"
+has "the cache is emptied with the full image reference, which a pull by digest leaves" "$CALLS" "reset-cache.sh $IMAGE"
+before "freeze, then the cache" "read-only.js on --ttl 900" "reset-cache.sh $IMAGE"
+before "the cache, then promote" "reset-cache.sh $IMAGE" "promote.sh --yes direct new"
 [ "$(printf '%s\n' "$CALLS" | grep -c "reset-cache.sh")" = 1 ] && ok "the cache is emptied once, not again after the promotion" ||
   fail "the cache is emptied $(printf '%s\n' "$CALLS" | grep -c "reset-cache.sh") times"
 before "promote, then the Elastic IP" "promote.sh --yes direct new" "associate-address"

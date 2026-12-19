@@ -171,7 +171,15 @@ live_release() {
 
 # The release live before <live>: the newest successful deploy in the log of
 # another commit
+# $STATE/previous, written by each deploy that changes the release, outlives
+# the history's rotation; the history is the fallback.
 previous_release() {
+  local kept
+  kept=$(cat "$STATE/previous" 2> /dev/null || true)
+  if [[ $kept =~ ^[0-9a-f]{40}$ ]] && [ "$kept" != "$1" ]; then
+    echo "$kept"
+    return 0
+  fi
   [ -r "$HISTORY" ] || return 0
   grep ' result=ok' "$HISTORY" | sed -n 's/.* sha=\([0-9a-f]\{40\}\) .*/\1/p' |
     awk -v live="$1" '$0 != live' | tail -1 || true
@@ -351,7 +359,7 @@ image_digest() {
 # or in the foreground for a host cycle. Everything it needs is in the
 # environment systemd-run was given (start_run).
 cmd_run() {
-  local sha="$RUN_SHA" id="$RUN_ID" log="$RUNS/$RUN_ID.log" dir digest="-" image node wait=1500 live_dir
+  local sha="$RUN_SHA" id="$RUN_ID" log="$RUNS/$RUN_ID.log" dir digest="-" image node wait=1500 live_dir before
   RESULT=failed DIGEST="-"
   if [ "${RUN_DETACHED:-}" = 1 ]; then
     exec >> "$log" 2>&1
@@ -380,6 +388,9 @@ cmd_run() {
     # A host cycle: exactly what the old host runs, by digest alone
     say "Pulling $REGISTRY:$sha@$RUN_DIGEST, the old host's image"
     docker pull --quiet "$REGISTRY:$sha@$RUN_DIGEST" > /dev/null || die "cannot pull $REGISTRY@$RUN_DIGEST"
+    # A pull by digest leaves no tag, and the deploy scripts, reset-cache.sh
+    # and read.sh look the image up by <repository>:<sha>
+    docker tag "$REGISTRY@$RUN_DIGEST" "$REGISTRY:$sha" || die "cannot tag $REGISTRY@$RUN_DIGEST as $REGISTRY:$sha"
     digest="$RUN_DIGEST"
   else
     digest=$(image_digest "$sha" "$wait") || return 1
@@ -431,6 +442,7 @@ cmd_run() {
       say "WARNING: the demo folders did not all sync; the next deploy retries them"
   fi
 
+  before=$(live_release)
   say "Running blue-green.sh $image"
   env ${RUN_IGNORE_PAUSE:+PROXY_DEPLOY_IGNORE_PAUSE=1} ${RUN_FORCE:+PROXY_DEPLOY_FORCE=1} \
     ${RUN_SKIP_REDIS_WRITE:+PROXY_VERIFY_SKIP_REDIS_WRITE=1} ${RUN_ALLOW_ACME_CA:+PROXY_ALLOW_ACME_CA=1} \
@@ -439,6 +451,9 @@ cmd_run() {
   # The scripts of what runs now, for what needs them between deploys:
   # cycle.sh's reset-cache.sh, try-issuance.sh
   ln -sfn "releases/$sha" "$STATE/live"
+  if [[ $before =~ ^[0-9a-f]{40}$ ]] && [ "$before" != "$sha" ]; then
+    echo "$before" > "$STATE/previous"
+  fi
 
   # One email for the deploy, now both units run it. Not for a host cycle's
   # host, which isn't live. A failure doesn't fail the deploy, which happened.

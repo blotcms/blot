@@ -659,7 +659,7 @@ stop_old_units() {
 CACHE_EMPTIED=""
 empty_new_cache() {
   # From the scripts of the release blot-deploy last deployed there
-  act on "$NEW" "sudo /var/lib/blot-deploy/live/proxy/deploy/reset-cache.sh $(image_commit "$IMAGE")" && CACHE_EMPTIED=1
+  act on "$NEW" "sudo /var/lib/blot-deploy/live/proxy/deploy/reset-cache.sh $IMAGE" && CACHE_EMPTIED=1
 }
 
 unfreeze() {
