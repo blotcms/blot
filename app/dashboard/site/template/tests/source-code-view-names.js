@@ -51,6 +51,8 @@ describe("template source editor view names", function () {
       req.blog = this.blog;
       req.template = this.template;
       res.locals.base = "/sites/test";
+      // The dashboard's res.message redirects after setting a flash message
+      res.message = (url) => res.redirect(url);
       next();
     });
     app.use("/source-code", SourceCode);
@@ -96,6 +98,35 @@ describe("template source editor view names", function () {
       );
       request.on("error", reject);
       request.end(body);
+    });
+  }
+
+  function get(server, path) {
+    return new Promise((resolve, reject) => {
+      http
+        .get({ port: server.address().port, path }, (response) => {
+          response.resume();
+          response.on("end", () =>
+            resolve({
+              status: response.statusCode,
+              location: response.headers.location,
+            })
+          );
+        })
+        .on("error", reject);
+    });
+  }
+
+  // Runs a loader middleware against a stub request and returns the response
+  function load(loader, viewSlug) {
+    const req = { template: this.template, blog: this.blog, params: {} };
+    if (viewSlug) req.params.viewSlug = viewSlug;
+    const res = { locals: {} };
+    return new Promise((resolve, reject) => {
+      const maybe = loader(req, res, (err) =>
+        err ? reject(err) : resolve({ req, res })
+      );
+      if (maybe && maybe.catch) maybe.catch(reject);
     });
   }
 
@@ -145,5 +176,59 @@ describe("template source editor view names", function () {
 
     expect(res.status).toEqual(302);
     expect(res.location).toEqual("/sites/test/source-code/new%23file.css/edit");
+  });
+
+  it("redirects the index to the encoded name of the first file", async function () {
+    const res = await get(this.server, "/source-code");
+
+    expect(res.status).toEqual(302);
+    // ".well-known/webfinger" sorts first
+    expect(res.location).toEqual(
+      "/sites/test/source-code/.well-known%2Fwebfinger/edit"
+    );
+  });
+
+  it("redirects to the encoded name after renaming a view", async function () {
+    const res = await post(
+      this.server,
+      "/source-code/" + encodeURIComponent(HASH_NAME) + "/rename",
+      { name: "renamed#file.css" }
+    );
+
+    expect(res.status).toEqual(302);
+    expect(res.location).toEqual(
+      "/sites/test/source-code/renamed%23file.css/edit"
+    );
+  });
+
+  it("gives every listed view an encoded name", async function () {
+    const { res } = await load.call(this, require("../load/template-views"));
+    const encoded = {};
+    res.locals.views.forEach((view) => (encoded[view.name] = view.nameEncoded));
+
+    expect(encoded[HASH_NAME]).toEqual("style%23ondisk.css");
+    expect(encoded[SLASH_NAME]).toEqual(".well-known%2Fwebfinger");
+    expect(encoded["package.json"]).toEqual("package.json");
+  });
+
+  it("gives the loaded view an encoded name", async function () {
+    const views = require("../load/template-views");
+    const view = require("../load/template-view");
+
+    for (const name of [HASH_NAME, SLASH_NAME]) {
+      const req = {
+        template: this.template,
+        blog: this.blog,
+        params: { viewSlug: name },
+      };
+      const res = { locals: {} };
+      await new Promise((resolve, reject) =>
+        views(req, res, (err) => (err ? reject(err) : resolve()))
+      );
+      await new Promise((resolve, reject) =>
+        view(req, res, (err) => (err ? reject(err) : resolve()))
+      );
+      expect(req.view.nameEncoded).toEqual(encodeURIComponent(name));
+    }
   });
 });
