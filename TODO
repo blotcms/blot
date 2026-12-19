@@ -1297,9 +1297,6 @@ Add a tag that lists every image in a folder
 
 ---
 
-Support links between Org mode files
-- Make it possible to link between org mode files with: `[[file:another-test.org][another test]]` and tell [questioners](https://blot.im/questions/2163)
-
 Make backlinks more forgiving
 - Add support for full qualified URLs in the backlinks list for each entry. For example, if your blog is example.com, the following link will not appear as an internal link: [Foo](https://example.com/foo) because build/prepare/internalLinks is not aware of the blog domain/handle 
   - Tell [Eli](message:%3CCABTvy20L8JrNDni7_O7e5-%2BCEo2QuQMQ-OOuT-BOMJ1sb9BURg@mail.gmail.com%3E)

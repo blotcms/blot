@@ -4,6 +4,7 @@ const debug = require("debug")("blot:converters:org");
 const cheerio = require("cheerio");
 const extractMetadata = require("../../metadata");
 const loosenDisplayMath = require("../../math/loosenDisplayMath");
+const rewriteLinks = require("./links");
 
 // Resolves to [html, metadata]
 async function convert(blog, text) {
@@ -38,6 +39,8 @@ async function convert(blog, text) {
     },
     false
   );
+
+  rewriteLinks($);
 
   // if there is a pre tag with class="yaml"
   // at the very start of the document then extract its contents,

@@ -144,7 +144,11 @@ function dependencies(path, html, metadata) {
   // links to any local file.
   $("link[href], a[href], [src]").each(function () {
     const $el = $(this);
-    const isWikilink = $el.attr("title") === "wikilink";
+    // Markdown's wikilinks, and Org links to other .org files, which the Org
+    // converter marks for the wikilinks plugin (converters/org/links.js)
+    const isWikilink =
+      $el.attr("title") === "wikilink" ||
+      $el.attr("data-wikilink-marker") === "org";
 
     // Decide the attribute for this element alone: src wins over href,
     // and an element with neither set must not reuse the previous one's.
