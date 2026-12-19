@@ -10,7 +10,7 @@
 
         {{#views}}
         <div class="template-row row-action-menu-row {{selected}}">
-          <a class="template-row__link {{selected}}" href="{{{base}}}/source-code/{{name}}/edit">
+          <a class="template-row__link {{selected}}" href="{{{base}}}/source-code/{{nameEncoded}}/edit">
             {{#extension.css}}
             <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="var(--accent-color)" d="m10.3 23.3.8-4H8.6v-2.1h3l.5-2.5H9.5v-2.1h3.1l.8-3.9h2.8l-.8 3.9h2.8l.8-3.9h2.8l-.8 3.9h2.5v2.1h-2.9l-.6 2.5h2.6v2.1h-3l-.8 4H16l.8-4H14l-.8 4h-2.9zm6.9-6.1.5-2.5h-2.8l-.5 2.5h2.8z"/></svg>
             {{/extension.css}}
@@ -40,7 +40,7 @@
             aria-controls="source-file-action-menu"
             aria-expanded="false"
             aria-label="Actions for {{name}}"
-            data-baseurl="{{{base}}}/source-code/{{name}}"
+            data-baseurl="{{{base}}}/source-code/{{nameEncoded}}"
             data-name="{{name}}"
             {{#isPackageJSON}}data-disable-config="true" data-disable-rename="true" data-disable-delete="true"{{/isPackageJSON}}
             {{#isReadme}}data-disable-config="true"{{/isReadme}}

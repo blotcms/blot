@@ -10,6 +10,7 @@ module.exports = async function (req, res, next) {
       req.view = res.locals.view = {
         content: Template.package.generate(req.blog.id, template, views),
         name: "package.json",
+        nameEncoded: "package.json",
         isPackageJSON: true,
         editorMode: editorMode("package.json"),
       };
@@ -24,6 +25,7 @@ module.exports = async function (req, res, next) {
     ).catch(() => null);
     if (!view) return next(new Error("No view"));
 
+    view.nameEncoded = encodeURIComponent(view.name);
     view.editorMode = editorMode(view.name);
     view.isPackageJSON = false;
     view.isReadme = isReadme(view.name);

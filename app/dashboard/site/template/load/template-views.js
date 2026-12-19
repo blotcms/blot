@@ -40,6 +40,7 @@ module.exports = async function (req, res, next) {
       ) {
         view.extension.txt = true;
       }
+      view.nameEncoded = encodeURIComponent(view.name);
       view.isPackageJSON = view.name === "package.json";
       view.isReadme = isReadme(view.name);
     });

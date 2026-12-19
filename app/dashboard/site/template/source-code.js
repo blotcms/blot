@@ -14,7 +14,7 @@ SourceCode.param("viewSlug", (req, res, next) => {
   if (req.view) {
     res.locals.breadcrumbs.add(
       req.view.name,
-      `${res.locals.base}/source-code/${encodeURIComponent(req.view.name)}/edit`
+      `${res.locals.base}/source-code/${req.view.nameEncoded}/edit`
     );
   }
   next();
@@ -31,7 +31,10 @@ SourceCode.route("/")
   .get(function (req, res) {
     if (res.locals.views[0] && res.locals.views[0].name) {
       return res.redirect(
-        res.locals.base + "/source-code/" + res.locals.views[0].name + "/edit"
+        res.locals.base +
+          "/source-code/" +
+          res.locals.views[0].nameEncoded +
+          "/edit"
       );
     }
 
@@ -76,7 +79,12 @@ SourceCode.route("/create")
 
         Template.setView(req.template.id, { name, url, content }).then(
           function () {
-            res.redirect(res.locals.base + "/source-code/" + name + "/edit");
+            res.redirect(
+              res.locals.base +
+                "/source-code/" +
+                encodeURIComponent(name) +
+                "/edit"
+            );
           },
           next
         );
@@ -95,7 +103,7 @@ function rowsFor(content) {
 function renderViewPreview(req, res, mode) {
   if (!req.view.previewUrl) {
     return res.redirect(
-      res.locals.base + "/source-code/" + req.view.name + "/edit"
+      res.locals.base + "/source-code/" + req.view.nameEncoded + "/edit"
     );
   }
 
@@ -130,7 +138,7 @@ SourceCode.route("/:viewSlug/json").get(function (req, res) {
 SourceCode.route("/:viewSlug/edit")
   .get(function (req, res) {
     req.view.formAction =
-      res.locals.base + "/source-code/" + req.view.name + "/edit";
+      res.locals.base + "/source-code/" + req.view.nameEncoded + "/edit";
     res.locals.selected = { ...res.locals.selected, edit: "selected" };
     req.view.rows = rowsFor(req.view.content);
 
@@ -198,7 +206,7 @@ SourceCode.route("/:viewSlug/configure")
     // package.json and a README have no URL, locals or partials to configure
     if (req.params.viewSlug === "package.json" || isReadme(req.view.name)) {
       return res.redirect(
-        res.locals.base + "/source-code/" + req.view.name + "/edit"
+        res.locals.base + "/source-code/" + req.view.nameEncoded + "/edit"
       );
     }
 
@@ -232,7 +240,7 @@ SourceCode.route("/:viewSlug/configure")
     req.view.editorMode = "javascript";
     req.view.rows = rowsFor(req.view.content);
     req.view.formAction =
-      res.locals.base + "/source-code/" + req.view.name + "/configure";
+      res.locals.base + "/source-code/" + req.view.nameEncoded + "/configure";
     res.locals.selected = { ...res.locals.selected, config: "selected" };
 
     res.locals.title = `${req.view.name} - ${req.template.displayName}`;
@@ -378,7 +386,10 @@ SourceCode.route("/:viewSlug/rename")
         Template.setView(req.template.id, view).then(function () {
           Template.dropView(req.template.id, oldName).then(function () {
             res.message(
-              res.locals.base + "/source-code/" + newName + "/edit",
+              res.locals.base +
+                "/source-code/" +
+                encodeURIComponent(newName) +
+                "/edit",
               "Saved changes!"
             );
           }, next);
