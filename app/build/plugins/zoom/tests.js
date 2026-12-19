@@ -8,6 +8,85 @@ const runTest = async (html) => {
 };
 
 describe("zoom plugin", function () {
+  global.test.blog();
+
+  const folder = require("../../../storage/folder");
+
+  it("reads the width of an image in the folder when it has none", async function () {
+    // 450 pixels wide
+    await folder.writeFrom(
+      this.blog.id,
+      "/wide.gif",
+      __dirname + "/../image/tests-image.gif"
+    );
+
+    const $ = cheerio.load('<img src="/wide.gif"><img src="/missing.gif">');
+    await render($, { blogID: this.blog.id });
+
+    const [wide, missing] = $("img")
+      .toArray()
+      .map((e) => $(e));
+    expect(wide.attr("data-action")).toBe("zoom");
+    expect(wide.attr("data-width")).toBe("450");
+    expect(wide.attr("width")).toBeUndefined();
+    expect(missing.attr("data-action")).toBeUndefined();
+  });
+
+  it("halves the width of a retina image", async function () {
+    await folder.writeFrom(
+      this.blog.id,
+      "/wide@2x.gif",
+      __dirname + "/../image/tests-image.gif"
+    );
+
+    const $ = cheerio.load('<img src="/wide@2x.gif">');
+    await render($, { blogID: this.blog.id });
+
+    expect($("img").attr("data-width")).toBe("225");
+    expect($("img").attr("data-action")).toBeUndefined();
+  });
+
+  it("remembers a file the sandbox cannot read", async function () {
+    const sandbox = require("../../../sandbox");
+    const error = Object.assign(new Error("x"), { code: "SANDBOX_FAILED" });
+    const run = spyOn(sandbox, "run").and.callFake(() => Promise.reject(error));
+
+    await folder.write(this.blog.id, "/fake.jpg", "not an image");
+
+    for (let i = 0; i < 2; i++) {
+      const $ = cheerio.load('<img src="/fake.jpg">');
+      await render($, { blogID: this.blog.id });
+      expect($("img").attr("data-width")).toBeUndefined();
+    }
+
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not remember a busy sandbox", async function () {
+    const sandbox = require("../../../sandbox");
+    const error = Object.assign(new Error("x"), { code: "SANDBOX_BUSY" });
+    const run = spyOn(sandbox, "run").and.callFake(() => Promise.reject(error));
+
+    await folder.write(this.blog.id, "/busy.jpg", "bytes");
+
+    const lookup = () =>
+      render(cheerio.load('<img src="/busy.jpg">'), { blogID: this.blog.id });
+
+    // The transformer may try more than once within a lookup
+    await lookup();
+    const afterFirst = run.calls.count();
+    expect(afterFirst).toBeGreaterThan(0);
+
+    await lookup();
+    expect(run.calls.count()).toBeGreaterThan(afterFirst);
+  });
+
+  it("does not fetch the width of a remote image", async function () {
+    const $ = cheerio.load('<img src="https://example.com/a.jpg">');
+    await render($, { blogID: this.blog.id });
+    expect($("img").attr("data-width")).toBeUndefined();
+  });
+
   it("marks a wide image with a width attribute for zoom", async () => {
     const html = '<img src="a.jpg" width="500">';
     const output = await runTest(html);

@@ -786,7 +786,6 @@ Improve images
   - use webp for image post conversion format app/build/converters/img/index.js
   - use for image caching module
   - add finer-control options for image caching / quality compression
-    - Fetch dimensions of images even if optimize and cache is disable, so that image zoom can work. Tell [Joshua](message:%3CCABTvy22DiKbXC1%3DzGB2uYWJOpW7QMLpksr-uwtcG6J78GkD4mA@mail.gmail.com%3E)
   - use for thumbnails
   - use for responsive images in posts / generated from image files
   - Tell [Audun](message:%3C4aee7b73-0018-4504-9c47-372c7f52a559@app.fastmail.com%3E)
