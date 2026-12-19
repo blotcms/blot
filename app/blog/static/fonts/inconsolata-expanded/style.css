@@ -54,8 +54,10 @@
   src: url('{{{config.cdn.origin}}}/fonts/inconsolata-expanded/900.woff2?version=28eff1&extension=.woff2') format('woff2'),
        url('{{{config.cdn.origin}}}/fonts/inconsolata-expanded/900.woff?version=d7e2e0&extension=.woff') format('woff');
 }
+@media (min-width: 600px) {
 .pull-double {margin-left:-0.6em}
 .push-double{margin-right:0.6em}
 .pull-single{margin-left:-0.6em}
 .push-single{margin-right:0.6em}
 .push-double,.push-single{display:inline-block}
+}
