@@ -4,6 +4,18 @@ describe("template loader", function () {
   const Template = require("../../../../models/template");
   const loadTemplate = require("../load/template");
 
+  it("finds a Chinese-named template by its id suffix", async function () {
+    await Template.create(this.blog.id, "所谓空想1.0", {});
+    const created = (await Template.getTemplateList(this.blog.id)).find(
+      (template) => template.name === "所谓空想1.0"
+    );
+    const found = await loadTemplate.getTemplate(
+      this.blog.id,
+      created.id.split(":").slice(1).join(":")
+    );
+    expect(found.id).toEqual(created.id);
+  });
+
   const load = (blog, templateSlug) =>
     new Promise((resolve, reject) => {
       const req = {

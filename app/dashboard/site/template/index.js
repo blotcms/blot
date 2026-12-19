@@ -8,6 +8,7 @@ const duplicateTemplate = require("./save/duplicate-template");
 const persistTemplateUpdate = require("./save/persist-template-update");
 const removeTemplateAssetsIfUnreferenced =
   require("./save/upload-image").removeTemplateAssetsIfUnreferenced;
+const { getTemplate } = require("./load/template");
 const loadFavicon = require("./load/favicon");
 const syntaxHighlighterPreview = require("./syntax-highlighter-preview");
 const previewState = require("./preview-state");
@@ -106,7 +107,7 @@ TemplateEditor.param("templateSlug", function (req, res, next, slug) {
   // /template/:slug shows the SITE original while the blog's own copy is in
   // the folder, but saves made there land on that copy (see fork-if-needed)
   // (a failed lookup is the same as no template)
-  Template.getMetadata(Template.makeID(req.blog.id, makeSlug(slug)))
+  getTemplate(req.blog.id, makeSlug(slug))
     .catch(function () {})
     .then(function (own) {
       if (

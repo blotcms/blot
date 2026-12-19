@@ -164,3 +164,5 @@ module.exports = async function (req, res, next) {
     next();
   }
 };
+
+module.exports.getTemplate = getTemplate;
