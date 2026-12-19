@@ -19,7 +19,7 @@ describe("log-in password limit", function () {
       query: {},
       user: { uid: this.uid, email: "limit@example.com" },
     };
-    spyOn(User, "checkPassword").and.resolveTo(false);
+    spyOn(User, "checkPassword").and.returnValue(Promise.resolve(false));
     spyOn(console, "log");
   });
 
@@ -56,8 +56,10 @@ describe("log-in password limit", function () {
   });
 
   it("does not count a right password", async function () {
-    User.checkPassword.and.resolveTo(true);
-    spyOn(User.totp, "isEnabled").and.rejectWith(new Error("stop here"));
+    User.checkPassword.and.returnValue(Promise.resolve(true));
+    spyOn(User.totp, "isEnabled").and.callFake(() =>
+      Promise.reject(new Error("stop here"))
+    );
 
     await run(this.req);
 
