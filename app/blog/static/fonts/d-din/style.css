@@ -19,8 +19,10 @@
   src: url('{{{config.cdn.origin}}}/fonts/d-din/700.woff2?version=62f850&extension=.woff2') format('woff2'),
        url('{{{config.cdn.origin}}}/fonts/d-din/700.woff?version=397fcf&extension=.woff') format('woff');
 }
+@media (min-width: 600px) {
 .pull-double {margin-left:-0.308em}
 .push-double{margin-right:0.308em}
 .pull-single{margin-left:-0.172em}
 .push-single{margin-right:0.172em}
 .push-double,.push-single{display:inline-block}
+}

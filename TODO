@@ -787,7 +787,6 @@ Improve the template editor
 
 Improve the templates
 - Improve hypertext template to support listing pages as well as posts in the sidebar
-- Add media-query to prevent typeset hanging punctuation on small screens (it looks weird) and tell [Shibel](message:%3CCALJaXmmT2R%3DZQYY-UGeL8c0juqPCWhMLK4oj0JRZc1%3DzVTG0-w@mail.gmail.com%3E)
 - Improve [sidebar blog template navigation on small screens](https://blot.im/questions/3137)
 
 Improve the importers

@@ -33,8 +33,10 @@
   src: url('{{{config.cdn.origin}}}/fonts/syne/800.woff2?version=e0a39d&extension=.woff2') format('woff2'),
        url('{{{config.cdn.origin}}}/fonts/syne/800.woff?version=644b14&extension=.woff') format('woff');
 }
+@media (min-width: 600px) {
 .pull-double {margin-left:-0.348em}
 .push-double{margin-right:0.348em}
 .pull-single{margin-left:-0.198em}
 .push-single{margin-right:0.198em}
 .push-double,.push-single{display:inline-block}
+}
