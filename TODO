@@ -702,7 +702,6 @@ Fix template engine bugs
 - Make it possible to rename template directories and tell [Darren](message:%3CCABTvy21ZCViUB8J8BbUbYFgdLctX--P0Bi-gy879s9EQv%3DsgBQ@mail.gmail.com%3E) and tell [questioner](https://blot.im/questions/1610) and [questioner](https://blot.im/questions/3329)
 - Fix bug with template editor and ensure POST error messages are passed to client properly through ajax
   - to trigger, submit a >5mb file on web template editor
-- Fix bug with chinese characters in template name and follow up with [Alex](message:%3CAM6PR07MB597667B339EDC652914761CDAE2A9@AM6PR07MB5976.eurprd07.prod.outlook.com%3E)
 - Fix bug with forking / editing new templates and tell [Jarrod](message:%3CCABTvy21cgVxV2dh3VT0AHHGrk_AF3gRFE5o-RcXc67tBgr%3DH6Q@mail.gmail.com%3E) when local template folders better reflect template names
 
 Fix the WordPress importer

@@ -1,11 +1,11 @@
 const ensure = require("../../helper/ensure");
-const makeID = require("./util/makeID");
+const resolveID = require("./util/resolveID");
 const setMetadata = require("./setMetadata");
 
 module.exports = async function update(owner, name, metadata) {
   ensure(owner, "string").and(name, "string").and(metadata, "object");
 
-  const id = makeID(owner, name);
+  const id = await resolveID(owner, name);
 
   return setMetadata(id, metadata);
 };
