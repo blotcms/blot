@@ -178,6 +178,14 @@ async function convert(blog, path, contents, extra = {}) {
     }
   }
 
+  // A code block that scrolls sideways can only be reached with the keyboard
+  // if it can take focus. Every converter's output passes through here, and
+  // an author's own tabindex is kept.
+  $("pre").each(function (i, el) {
+    if (el.attribs && el.attribs.tabindex === undefined)
+      $(el).attr("tabindex", "0");
+  });
+
   // Return the entry's completed HTML
   // pass the HTML so it can be rendered totally tast
   return [$.html(), dependencies];

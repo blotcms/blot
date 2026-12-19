@@ -717,9 +717,6 @@ Fix a date metadata bug on one site
 Fix variables passed to dateFormat
 - Fix issue with variable passed to dateFormat function and tell [Leo](message:%3CCABTvy21xJMXKTHaC4Xq_4Nkh7M%3DTvEA0Pht5TS3t5%2BfxMyeLAg@mail.gmail.com%3E)
 
-Fix how queries are handled
-- Fix bug with handling of queries and tell [this person](message:%3CCAN50fBZPb%2BhA%3DKdWpcmNw1aH-YOBH9q%2BC%2BpbWB5xRc2zsgYj%3Dw@mail.gmail.com%3E).
-
 Fix tags that contain slashes
 - Fix bug with tags that contain slashes
 - tell [Jack](message:%3CCAMVSz7qprxwgmtEJHNFt7du_oSnUWR_0HLXNEC8hD6VMu7c2RA@mail.gmail.com%3E)
@@ -735,9 +732,6 @@ Fix blank lines in blockquotes
 
 Fix nested Markdown
 - Fix bug with nested Markdown and tell [Martin](message:%3C669E5E85-97CF-4C96-BAF5-88C7481A5309@tinpark.com%3E)
-
-Make scrolling code blocks accessible
-- Fix bug with accessibility issues with scrolling and code blocks and tell [Eli](message:%3CCABTvy20uBdfXnfuFQwJ8pg2pK3xcc0L%2B8VBEvJLVwazgHf27DA@mail.gmail.com%3E) if I make any changes
 
 Keep a site's domain when a change to another one is refused
 - 16 Dec: found writing the domain specs for #3389. In app/dashboard/site/domain/index.js a change of domain removes the site's current domain before the new one is checked, so a new domain that is taken or invalid also leaves the site with none. Check the new domain first, or put the old one back. Pending spec in app/dashboard/site/domain/tests/save.js
