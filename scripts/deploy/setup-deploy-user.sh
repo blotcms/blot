@@ -51,11 +51,16 @@ if id "${DEPLOY_USER}" &> /dev/null; then
   log "User ${DEPLOY_USER} exists"
 else
   log "Creating user ${DEPLOY_USER}"
-  # A login shell: sshd runs the forced command through it
+  # A real shell, not nologin: sshd runs even the forced command through the
+  # user's shell, so nologin would refuse it. authorized_keys' command= and
+  # restrict mean the key never gets a shell of its own.
   useradd -m -s /bin/bash "${DEPLOY_USER}" || error "Failed to create user"
 fi
 
-install -d -m 700 -o "${DEPLOY_USER}" -g "${DEPLOY_USER}" "${SSH_DIR}"
+# Owned by root, so the user can't change its own key or options. sshd's
+# StrictModes accepts a directory and file owned by root that only root may
+# write.
+install -d -m 755 -o root -g root "${SSH_DIR}"
 
 # One restricted line per key. A key is its type and base64, with any comment:
 # whatever options an old line had are dropped.
@@ -86,8 +91,26 @@ fi
 {
   echo "# Agents' deploy key: blot-deploy --agent and nothing else (scripts/deploy/setup-deploy-user.sh)"
   [ -z "$NEW_KEYS" ] || printf '%s\n' "$NEW_KEYS"
-} | put "${KEYS}" 600 > /dev/null
-chown "${DEPLOY_USER}:${DEPLOY_USER}" "${KEYS}"
+} | put "${KEYS}" 644 > /dev/null
+chown root:root "${KEYS}"
+chmod 644 "${KEYS}"
+
+# Whatever the user ran itself when GitHub deployed through it
+if crontab -l -u "${DEPLOY_USER}" > /dev/null 2>&1; then
+  log "Removing ${DEPLOY_USER}'s crontab"
+  crontab -r -u "${DEPLOY_USER}"
+fi
+
+# The proxy deploy lock, which deploys took as this user and now take as root
+if [ -e /tmp/blot-proxy-deploy.lock ] && [ "$(stat -c %U /tmp/blot-proxy-deploy.lock)" = "${DEPLOY_USER}" ]; then
+  if flock -n /tmp/blot-proxy-deploy.lock true; then
+    log "Recreating /tmp/blot-proxy-deploy.lock as root"
+    rm -f /tmp/blot-proxy-deploy.lock
+    install -m 644 -o root -g root /dev/null /tmp/blot-proxy-deploy.lock
+  else
+    warn "/tmp/blot-proxy-deploy.lock belongs to ${DEPLOY_USER} and a deploy holds it: run this again afterwards"
+  fi
+fi
 
 # blot-deploy runs as root through sudo, so the user needs no docker group,
 # which is root in all but name
@@ -164,5 +187,9 @@ Match User ${DEPLOY_USER}
 EOF
   log "sshd_config: added the Match block for ${DEPLOY_USER}; reload sshd (sudo sshd -t && sudo systemctl reload sshd)"
 fi
+
+# Left from when deploys ran as this user: listed, for the maintainer to remove
+leftovers=$(find "${DEPLOY_HOME}" -mindepth 1 -maxdepth 1 ! -name .ssh ! -name .bashrc ! -name .bash_profile ! -name .bash_logout -printf '%f ' 2> /dev/null || true)
+[ -z "$leftovers" ] || warn "Left in ${DEPLOY_HOME}, no longer used: ${leftovers}"
 
 log "Deploy user ready. From the Mac: ssh blot-deploy status"

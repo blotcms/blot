@@ -64,7 +64,7 @@ ssh -p "$SSH_PORT" -i $SSH_KEY ec2-user@$PUBLIC_IP "printf '%s\n' '# Installed b
 # nothing else: setup-deploy-user.sh without a key keeps the keys there and
 # restricts them, writes the sudoers rule and leaves the docker group.
 echo "Installing blot-deploy and setting up the deploy user on $PUBLIC_IP"
-ssh -p "$SSH_PORT" -i $SSH_KEY ec2-user@$PUBLIC_IP 'missing=""; for p in git-core nodejs22; do rpm -q $p > /dev/null 2>&1 || missing="$missing $p"; done; [ -z "$missing" ] || sudo dnf install -y -q $missing > /dev/null || echo "WARNING: could not install$missing, which blot-deploy needs"'
+ssh -p "$SSH_PORT" -i $SSH_KEY ec2-user@$PUBLIC_IP 'missing=""; for p in git-core nodejs22; do rpm -q $p > /dev/null 2>&1 || missing="$missing $p"; done; [ -z "$missing" ] || sudo dnf install -y -q $missing > /dev/null || { echo "ERROR: could not install$missing, which blot-deploy needs" >&2; exit 1; }'
 ssh -p "$SSH_PORT" -i $SSH_KEY ec2-user@$PUBLIC_IP "sudo install -m 755 -o root -g root /home/ec2-user/scripts/blot-deploy.sh /usr/local/bin/blot-deploy"
 scp -P "$SSH_PORT" -i $SSH_KEY "$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )/../../scripts/deploy/setup-deploy-user.sh" ec2-user@$PUBLIC_IP:/home/ec2-user/scripts/setup-deploy-user.sh
 ssh -p "$SSH_PORT" -i $SSH_KEY ec2-user@$PUBLIC_IP "sudo bash /home/ec2-user/scripts/setup-deploy-user.sh"

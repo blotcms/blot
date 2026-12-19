@@ -32,13 +32,17 @@
 # SSH_ORIGINAL_COMMAND, parsed strictly (no shell): only `deploy`,
 # `deploy <sha>`, `status` and `log`. It refuses a deploy whose commits since
 # the live release touch a FLAGGED path, an older commit than the live one, or a
-# live release it cannot find: those need the maintainer.
+# live release it cannot find: those need the maintainer. This is a policy
+# guard for well-behaved agents, not a security boundary: whoever holds the
+# ec2-user key can run blot-deploy without --agent.
 #
 # config/host/cycle.sh deploys to a host that is not live yet through
 # scripts/deploy/units.sh, which runs:
-#   blot-deploy deploy <sha> --host-cycle [--ignore-pause] [--force] [--skip-redis-write]
+#   blot-deploy deploy <sha> --host-cycle [--digest sha256:<hex>] [--ignore-pause]
+#     [--force] [--skip-redis-write] [--allow-acme-ca]
 # --host-cycle skips CI (the image already runs on the old host), the demo
 # folders and the deployed email, runs in the foreground and does not ask.
+# --digest pulls exactly the image the old host runs.
 #
 # What it runs comes from the clone, at the target commit: proxy/deploy
 # (blue-green.sh and common.sh) and scripts/deploy (unit-settings.js,
@@ -67,13 +71,23 @@ TOKEN_FILE="${BLOT_DEPLOY_TOKEN_FILE:-/etc/blot/github-read-token}"
 POLL="${BLOT_DEPLOY_POLL:-}"
 IMAGE_POLL="${BLOT_DEPLOY_IMAGE_POLL:-15}"
 SELF="${BLOT_DEPLOY_SELF:-/usr/local/bin/blot-deploy}"
+# Seconds to wait for CI: master's head, another commit (the tests shorten them)
+CI_LIMIT="${BLOT_DEPLOY_CI_LIMIT:-2400}"
+CI_LIMIT_CUSTOM="${BLOT_DEPLOY_CI_LIMIT_CUSTOM:-120}"
+# Seconds the detached run waits for the lock the front end hands over
+LOCK_WAIT="${BLOT_DEPLOY_LOCK_WAIT:-30}"
+# Where the deploy user kept the demo folders' marker when GitHub deployed
+OLD_DEMO_MARKER="${BLOT_DEPLOY_OLD_DEMO_MARKER:-/home/deploy/demo-folders.json}"
 MIRROR="$STATE/repo.git"
+TAILING=""
 
 REQUIRED="node app-e2e unit-image"
 OPTIONAL="integration .github/workflows/proxy-deploy-e2e.yml"
 # Paths whose change since the live release the maintainer looks at before a
 # deploy: an agent's deploy refuses them.
-FLAGGED='^(\.github/|config/docker/|package\.json$|package-lock\.json$|scripts/deploy/|proxy/deploy/|config/host/)'
+# The demo folders' settings and pin, because demo-folders.js reads them on
+# the host as root; .gitattributes, because it changes what git archive writes.
+FLAGGED='^(\.github/|config/docker/|package\.json$|package-lock\.json$|scripts/deploy/|proxy/deploy/|config/host/|app/templates/demo/|app/templates/folders$)|(^|/)\.gitattributes$'
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'blot-deploy: %s\n' "$*" >&2; exit 1; }
@@ -210,18 +224,22 @@ show_plan() {
 # ---- CI --------------------------------------------------------------------
 
 # The latest attempt of each workflow's push run for <sha>, as
-# name<TAB>status<TAB>conclusion<TAB>url, from GitHub's public API. Prints
-# nothing when the API does not answer: that is "not yet". Only decides when to
-# go; nothing else is taken from it.
+# name<TAB>status<TAB>conclusion<TAB>url, from GitHub's public API, or the one
+# line "!unavailable" when the API does not answer (an error, a rate limit).
+# Only decides when to go; nothing else is taken from it.
 ci_runs() {
   local node config=""
   node=$(node_bin)
   [ -n "$node" ] || die "no node on this host (dnf install nodejs22)"
   [ ! -s "$TOKEN_FILE" ] || config="header = \"Authorization: Bearer $(tr -dc 'A-Za-z0-9_' < "$TOKEN_FILE")\""
-  printf '%s\n' "$config" |
+  local json
+  json=$(printf '%s\n' "$config" |
     curl -fsS --max-time 20 -K - -H 'Accept: application/vnd.github+json' \
-      "$API/actions/runs?head_sha=$1&event=push&per_page=100" 2> /dev/null |
-    "$node" -e '
+      "$API/actions/runs?head_sha=$1&event=push&per_page=100" 2> /dev/null) || {
+    echo "!unavailable"
+    return 0
+  }
+  printf '%s' "$json" | "$node" -e '
       let s = "";
       process.stdin.on("data", (d) => (s += d)).on("end", () => {
         const best = {};
@@ -233,15 +251,20 @@ ci_runs() {
           const clean = (v) => String(v || "").replace(/[\t\n\r]/g, " ");
           console.log([r.name, r.status, r.conclusion, r.html_url].map(clean).join("\t"));
         }
-      });' 2> /dev/null || true
+      });' 2> /dev/null || echo "!unavailable"
 }
 
-# ci_state <sha>: "ok", "pending <names>" or "fail <name> <conclusion> <url>",
+# ci_state <sha>: "ok", "pending <names>", "unavailable" (GitHub's API did not
+# answer) or "fail <name> <conclusion> <url>",
 # as deploy.yml decided: the REQUIRED workflows must have run and passed, the
 # OPTIONAL ones (path-filtered) must have passed if they ran.
 ci_state() {
   local runs name row status conclusion url pending=""
   runs=$(ci_runs "$1")
+  if [ "$runs" = "!unavailable" ]; then
+    echo unavailable
+    return 0
+  fi
   for name in $REQUIRED $OPTIONAL; do
     row=$(awk -F'\t' -v n="$name" '$1 == n' <<< "$runs")
     if [ -z "$row" ]; then
@@ -280,11 +303,19 @@ wait_for_ci() {
         ;;
     esac
     now=$(date +%s)
-    if [ $((now - start)) -ge "$limit" ]; then
+    if [ $((now - start)) -ge "$limit" ] && [ "$state" = unavailable ]; then
+      say "[FAIL] GitHub's API did not answer (rate limited?), so CI on $(short "$sha") could not be checked in time."
+      say "   Deploy again later, or (the maintainer, emergencies only) deploy --skip-checks."
+      return 1
+    elif [ $((now - start)) -ge "$limit" ]; then
       say "[FAIL] CI did not finish for $(short "$sha") in time (still waiting for:${state#pending})."
       return 1
     fi
-    say "  waiting for CI:${state#pending} ($(((now - start) / 60)) of $((limit / 60)) min)"
+    if [ "$state" = unavailable ]; then
+      say "  GitHub API unavailable (rate limited?): trying again ($(((now - start) / 60)) of $((limit / 60)) min)"
+    else
+      say "  waiting for CI:${state#pending} ($(((now - start) / 60)) of $((limit / 60)) min)"
+    fi
     sleep "$poll"
   done
 }
@@ -323,10 +354,17 @@ cmd_run() {
   local sha="$RUN_SHA" id="$RUN_ID" log="$RUNS/$RUN_ID.log" dir digest="-" image node wait=1500 live_dir
   RESULT=failed DIGEST="-"
   if [ "${RUN_DETACHED:-}" = 1 ]; then
-    exec 8>> "$LOCK"
-    flock -n 8 || die "another deploy took the lock first"
     exec >> "$log" 2>&1
     echo $$ > "$RUNS/$id.pid"
+    # The front end let go of the lock just before starting this
+    exec 8>> "$LOCK"
+    if ! flock -w "$LOCK_WAIT" 8; then
+      say "=== blot-deploy $id: another deploy took the lock first: NOT deployed"
+      printf '%s mode=%s key=%s from=%s sha=%s digest=- result=lost-lock\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$RUN_MODE" "$RUN_KEY" "$RUN_FROM" "$sha" >> "$HISTORY"
+      echo lost-lock > "$RUNS/$id.result"
+      exit 1
+    fi
   fi
   trap record EXIT
   say "=== blot-deploy $id: $(short "$sha") ($RUN_MODE, key $RUN_KEY, from $RUN_FROM)"
@@ -335,10 +373,17 @@ cmd_run() {
   if [ "$RUN_SKIP_CI" = 1 ]; then
     say "Not waiting for CI ($RUN_SKIP_REASON)"
   else
-    wait_for_ci "$sha" "$([ "$RUN_CUSTOM" = 1 ] && echo 120 || echo 2400)" || return 1
+    wait_for_ci "$sha" "$([ "$RUN_CUSTOM" = 1 ] && echo "$CI_LIMIT_CUSTOM" || echo "$CI_LIMIT")" || return 1
   fi
 
-  digest=$(image_digest "$sha" "$wait") || return 1
+  if [ -n "${RUN_DIGEST:-}" ]; then
+    # A host cycle: exactly what the old host runs, by digest alone
+    say "Pulling $REGISTRY:$sha@$RUN_DIGEST, the old host's image"
+    docker pull --quiet "$REGISTRY:$sha@$RUN_DIGEST" > /dev/null || die "cannot pull $REGISTRY@$RUN_DIGEST"
+    digest="$RUN_DIGEST"
+  else
+    digest=$(image_digest "$sha" "$wait") || return 1
+  fi
   DIGEST="$digest"
   image="$REGISTRY:$sha@$digest"
   say "Image: $image"
@@ -368,13 +413,19 @@ cmd_run() {
   # The demo blogs' folders aren't in the image (#2940): sync the ones that
   # changed in the running unit before it is replaced. Never fails the deploy,
   # which may be the fix for it; a failed folder is retried next time.
+  # The marker the deploy user kept when GitHub deployed, so the first deploy
+  # from here doesn't sync every folder again
+  if [ ! -e "$STATE/demo-folders.json" ] && [ -f "$OLD_DEMO_MARKER" ]; then
+    install -m 600 "$OLD_DEMO_MARKER" "$STATE/demo-folders.json"
+    say "Took over the demo folders' marker from $OLD_DEMO_MARKER"
+  fi
   if [ "$RUN_HOST_CYCLE" = 1 ]; then
     :
   elif [ ! -f "$dir/scripts/deploy/demo-folders.js" ]; then
     say "No scripts/deploy/demo-folders.js at $(short "$sha"): skipping the demo folders"
   else
     say "Syncing the demo folders"
-    BLOT_DEMO_FOLDERS_LOCAL=1 BLOT_DEMO_FOLDERS_GIT_DIR="$MIRROR" \
+    BLOT_DEMO_FOLDERS_GIT_DIR="$MIRROR" \
       BLOT_DEMO_FOLDERS_MARKER="$STATE/demo-folders.json" BLOT_DEMO_FOLDERS_CLONE="$STATE/demo-folders" \
       timeout 3600 "$node" "$dir/scripts/deploy/demo-folders.js" "$sha" < /dev/null ||
       say "WARNING: the demo folders did not all sync; the next deploy retries them"
@@ -382,7 +433,7 @@ cmd_run() {
 
   say "Running blue-green.sh $image"
   env ${RUN_IGNORE_PAUSE:+PROXY_DEPLOY_IGNORE_PAUSE=1} ${RUN_FORCE:+PROXY_DEPLOY_FORCE=1} \
-    ${RUN_SKIP_REDIS_WRITE:+PROXY_VERIFY_SKIP_REDIS_WRITE=1} \
+    ${RUN_SKIP_REDIS_WRITE:+PROXY_VERIFY_SKIP_REDIS_WRITE=1} ${RUN_ALLOW_ACME_CA:+PROXY_ALLOW_ACME_CA=1} \
     bash "$dir/proxy/deploy/blue-green.sh" "$image" < /dev/null || return 1
   RESULT=ok
   # The scripts of what runs now, for what needs them between deploys:
@@ -424,13 +475,23 @@ take_lock() {
     say "Follow it with: deploy status (an agent: ssh blot-deploy status)" >&2
     exit 3
   fi
+  prune_runs
+}
+
+# Keeps the last 50 runs' .log, .pid and .result
+prune_runs() {
+  local old
+  find "$RUNS" -maxdepth 1 -name '*.log' -printf '%T@ %f\n' | sort -rn | tail -n +51 | cut -d' ' -f2- |
+    while read -r old; do rm -f "$RUNS/$old" "$RUNS/${old%.log}.pid" "$RUNS/${old%.log}.result"; done
 }
 
 # start_run <sha> <skip CI: 0|1> <reason> <custom: 0|1>: hands the deploy to
 # systemd, so a dropped ssh connection doesn't stop it, then follows it
 start_run() {
-  local id
-  id="$(date -u +%Y%m%dT%H%M%SZ)-$(short "$1")"
+  local id base n=1
+  base="$(date -u +%Y%m%dT%H%M%SZ)-$(short "$1")" id="$base"
+  # Two runs in one second (a refusal, then a retry) keep their own files
+  while [ -e "$RUNS/$id.log" ] || [ -e "$RUNS/$id.result" ]; do id="$base-$((n += 1))"; done
   printf 'run %s\ncommit %s\nmode %s\nstarted %s\n' "$id" "$1" "$MODE" "$(date -u +%FT%TZ)" > "$RUNS/current"
   # The lock passes to the detached run, which takes it again
   exec 8>&-
@@ -443,6 +504,8 @@ start_run() {
     --setenv=BLOT_DEPLOY_REPO_URL="$REPO_URL" --setenv=BLOT_DEPLOY_API="$API" \
     --setenv=BLOT_DEPLOY_REGISTRY="$REGISTRY" --setenv=BLOT_DEPLOY_POLL="$POLL" \
     --setenv=BLOT_DEPLOY_IMAGE_POLL="$IMAGE_POLL" --setenv=BLOT_DEPLOY_TOKEN_FILE="$TOKEN_FILE" \
+    --setenv=BLOT_DEPLOY_CI_LIMIT="$CI_LIMIT" --setenv=BLOT_DEPLOY_CI_LIMIT_CUSTOM="$CI_LIMIT_CUSTOM" \
+    --setenv=BLOT_DEPLOY_OLD_DEMO_MARKER="$OLD_DEMO_MARKER" \
     "$SELF" _run || die "systemd-run failed"
   say "Deploy $id started (unit blot-deploy-$id). If this connection drops it carries on: deploy status follows it."
   follow "$id"
@@ -450,22 +513,22 @@ start_run() {
 
 # follow <run id>: prints its output until it ends, then exits with its result
 follow() {
-  local id="$1" pid tailing
+  local id="$1" pid
   for _ in $(seq 100); do
     [ ! -s "$RUNS/$id.pid" ] || break
     [ ! -s "$RUNS/$id.result" ] || break
     sleep 0.1
   done
   pid=$(cat "$RUNS/$id.pid" 2> /dev/null || true)
-  trap 'say ""; say "Stopped following; the deploy carries on. deploy status follows it again."; exit 130' INT
+  trap 'kill "$TAILING" 2> /dev/null; say ""; say "Stopped following; the deploy carries on. deploy status follows it again."; exit 130' INT
   if [ -n "$pid" ] && kill -0 "$pid" 2> /dev/null; then
     tail -n +1 -f "$RUNS/$id.log" &
-    tailing=$!
+    TAILING=$!
     while kill -0 "$pid" 2> /dev/null && [ ! -s "$RUNS/$id.result" ]; do sleep 1; done
     # tail prints what was appended within a second
     sleep 1.5
-    kill "$tailing" 2> /dev/null || true
-    wait "$tailing" 2> /dev/null || true
+    kill "$TAILING" 2> /dev/null || true
+    wait "$TAILING" 2> /dev/null || true
   else
     cat "$RUNS/$id.log" 2> /dev/null || true
   fi
@@ -475,7 +538,7 @@ follow() {
 # ---- commands --------------------------------------------------------------
 
 cmd_deploy() {
-  local want="" skip=0 host_cycle=0 ignore_pause="" force="" skip_write="" target master custom=0 live state answer
+  local want="" skip=0 host_cycle=0 ignore_pause="" force="" skip_write="" acme="" digest="" target master custom=0 live state answer
   while [ $# -gt 0 ]; do
     case "$1" in
       --skip-checks) skip=1 ;;
@@ -483,6 +546,12 @@ cmd_deploy() {
       --ignore-pause) ignore_pause=1 ;;
       --force) force=1 ;;
       --skip-redis-write) skip_write=1 ;;
+      --allow-acme-ca) acme=1 ;;
+      --digest)
+        [ $# -ge 2 ] && [[ $2 =~ ^sha256:[0-9a-f]{64}$ ]] || die "--digest takes sha256:<64 hex characters>"
+        digest="$2"
+        shift
+        ;;
       -*) die "unknown option: $(printf %q "$1")" ;;
       *)
         [ -z "$want" ] || die "one commit at a time"
@@ -493,8 +562,8 @@ cmd_deploy() {
     shift
   done
   if [ "$MODE" = agent ] && [ "$skip$host_cycle" != 00 ]; then refuse "needs the maintainer: run deploy on the host"; fi
-  if [ "$host_cycle" = 0 ] && [ -n "$ignore_pause$force$skip_write" ]; then
-    die "--ignore-pause, --force and --skip-redis-write go with --host-cycle"
+  if [ "$host_cycle" = 0 ] && [ -n "$ignore_pause$force$skip_write$acme$digest" ]; then
+    die "--digest, --ignore-pause, --force, --skip-redis-write and --allow-acme-ca go with --host-cycle"
   fi
   if [ "$skip" = 1 ] && [ "$host_cycle" = 1 ]; then die "--host-cycle never waits for CI anyway"; fi
 
@@ -515,6 +584,7 @@ cmd_deploy() {
     RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$(short "$target")-cycle" RUN_SHA="$target" RUN_MODE=cycle
     RUN_KEY="$KEY" RUN_FROM="$FROM" RUN_SKIP_CI=1 RUN_SKIP_REASON="a host cycle deploys the image the old host runs"
     RUN_CUSTOM=1 RUN_HOST_CYCLE=1 RUN_IGNORE_PAUSE="$ignore_pause" RUN_FORCE="$force" RUN_SKIP_REDIS_WRITE="$skip_write"
+    RUN_ALLOW_ACME_CA="$acme" RUN_DIGEST="$digest"
     say "Host cycle deploy of $(short "$target"): $(subject "$target")"
     (cmd_run) 2>&1 | tee -a "$RUNS/$RUN_ID.log"
     exit "${PIPESTATUS[0]}"
@@ -539,6 +609,7 @@ cmd_deploy() {
     case "$state" in
       ok) say "CI: passed" ;;
       fail\ *) say "CI: FAILED: ${state#fail }. The deploy would stop at the CI check; --skip-checks deploys anyway." ;;
+      unavailable) say "CI: GitHub API unavailable (rate limited?). The deploy keeps asking." ;;
       *) say "CI: still running:${state#pending}. The deploy waits for it (up to $([ "$custom" = 1 ] && echo 2 || echo 40) min)." ;;
     esac
   fi

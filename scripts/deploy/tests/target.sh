@@ -19,7 +19,7 @@ echo "$*" >> "$SSH_LOG.full"
 F
 chmod +x "$T/bin/ssh"
 export PATH="$T/bin:$PATH" SSH_LOG="$T/ssh.log"
-unset BLOT_DEPLOY_TARGET
+unset BLOT_DEPLOY_TARGET BLOT_DEPLOY_HOST_CYCLE BLOT_DEPLOY_DIGEST
 
 fail=0
 check() { # name, expected, actual
@@ -46,16 +46,27 @@ check "units.sh with no commit runs blot-deploy deploy" 1 "$(remote '^blot sudo 
 check "units.sh refuses a commit that isn't hex" 1 "$(units 'HEAD;id')"
 check "units.sh with a bad commit never runs ssh" "" "$(targets)"
 
-# config/host/cycle.sh's deploys to a new host, and its settings
+# Another target without BLOT_DEPLOY_HOST_CYCLE is an ordinary deploy there
 export BLOT_DEPLOY_TARGET=ec2-user@10.0.0.7
 check "units.sh custom exits 0" 0 "$(units)"
 check "units.sh custom ssh target" "ec2-user@10.0.0.7 " "$(targets)"
 check "units.sh custom prints the target" 1 "$(grep -c 'ssh target: ec2-user@10.0.0.7' "$T/out")"
 : > "$SSH_LOG.full"; units > /dev/null
-check "units.sh custom is a host cycle deploy, with nothing else by default" 1 "$(remote "blot-deploy deploy $SHA --host-cycle\$")"
-: > "$SSH_LOG.full"; PROXY_DEPLOY_IGNORE_PAUSE=1 PROXY_DEPLOY_FORCE=1 PROXY_VERIFY_SKIP_REDIS_WRITE=1 units > /dev/null
-check "units.sh passes cycle.sh's settings on" 1 "$(remote "blot-deploy deploy $SHA --host-cycle --ignore-pause --force --skip-redis-write\$")"
-check "units.sh custom needs a commit" 1 "$(units '')"
+check "units.sh custom without a host cycle is an ordinary deploy" 1 "$(remote "blot-deploy deploy $SHA\$")"
+check "units.sh refuses a digest outside a host cycle" 1 "$(BLOT_DEPLOY_DIGEST=sha256:$(printf 'a%.0s' {1..64}) units)"
+
+# config/host/cycle.sh's deploys to a new host, and its settings
+export BLOT_DEPLOY_HOST_CYCLE=1
+: > "$SSH_LOG.full"; units > /dev/null
+check "units.sh host cycle runs --host-cycle, with nothing else by default" 1 "$(remote "blot-deploy deploy $SHA --host-cycle\$")"
+DIGEST=sha256:$(printf 'b%.0s' {1..64})
+: > "$SSH_LOG.full"; BLOT_DEPLOY_DIGEST=$DIGEST PROXY_DEPLOY_IGNORE_PAUSE=1 PROXY_DEPLOY_FORCE=1 PROXY_VERIFY_SKIP_REDIS_WRITE=1 PROXY_ALLOW_ACME_CA=1 units > /dev/null
+check "units.sh passes the digest and cycle.sh's settings on" 1 "$(remote "blot-deploy deploy $SHA --host-cycle --digest $DIGEST --ignore-pause --force --skip-redis-write --allow-acme-ca\$")"
+check "units.sh refuses a malformed digest" 1 "$(BLOT_DEPLOY_DIGEST='sha256:x;id' units)"
+check "units.sh host cycle needs a commit" 1 "$(units '')"
+check "units.sh host cycle refuses blot" 1 "$(BLOT_DEPLOY_TARGET=blot units)"
+check "units.sh host cycle to blot never runs ssh" "" "$(targets)"
+unset BLOT_DEPLOY_HOST_CYCLE
 check "sshCommand custom exits 0" 0 "$(js)"
 check "sshCommand custom ssh target" "ec2-user@10.0.0.7 " "$(targets)"
 

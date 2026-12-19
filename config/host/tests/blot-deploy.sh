@@ -49,6 +49,7 @@ cat > /usr/local/bin/curl <<"EOF"
 #!/bin/bash
 cat > /tmp/fake/curl-config
 echo "curl $*" >> /tmp/fake/curl.log
+[ ! -e /tmp/fake/api-down ] || exit 22
 cat /tmp/fake/runs.json
 EOF
 cat > /usr/local/bin/systemd-run <<"EOF"
@@ -66,6 +67,7 @@ cat > /tmp/env <<"EOF"
 export BLOT_DEPLOY_REPO_URL=file:///srv/origin BLOT_DEPLOY_STATE=/tmp/t/state BLOT_DEPLOY_HISTORY=/tmp/t/history.log
 export BLOT_DEPLOY_RUNS=/tmp/t/runs BLOT_DEPLOY_LOCK=/tmp/t/lock BLOT_DEPLOY_POLL=0 BLOT_DEPLOY_IMAGE_POLL=0
 export BLOT_DEPLOY_TOKEN_FILE=/tmp/t/none SSH_CLIENT="203.0.113.9 50000 22"
+export BLOT_DEPLOY_OLD_DEMO_MARKER=/tmp/t/old-demo-marker.json BLOT_DEPLOY_LOCK_WAIT=1
 EOF
 mkdir -p /tmp/t'
 
@@ -77,7 +79,7 @@ mkdir -p /srv/origin && cd /srv/origin && git init -q
 mkdir -p proxy/deploy scripts/deploy app config/host
 cat > proxy/deploy/blue-green.sh <<"EOF"
 #!/bin/bash
-echo "blue-green $* ignore_pause=${PROXY_DEPLOY_IGNORE_PAUSE:-} force=${PROXY_DEPLOY_FORCE:-} skip_write=${PROXY_VERIFY_SKIP_REDIS_WRITE:-} settings=$(cat "$(dirname "$0")/unit-settings.env")" >> /tmp/fake/blue-green.log
+echo "blue-green $* ignore_pause=${PROXY_DEPLOY_IGNORE_PAUSE:-} force=${PROXY_DEPLOY_FORCE:-} skip_write=${PROXY_VERIFY_SKIP_REDIS_WRITE:-} acme=${PROXY_ALLOW_ACME_CA:-} settings=$(cat "$(dirname "$0")/unit-settings.env")" >> /tmp/fake/blue-green.log
 exit "$(cat /tmp/fake/blue-green-exit 2> /dev/null || echo 0)"
 EOF
 echo "# deploys <repository>:<sha>@sha256:<digest>" > proxy/deploy/common.sh
@@ -117,12 +119,19 @@ check "rollback needs the maintainer" in_ct 'grep -q "rollback needs the maintai
 echo "# Through sudo, as the deploy user, with setup-deploy-user.sh's rule"
 in_ct 'groupadd -f docker; useradd -m -s /bin/bash -G docker deploy; mkdir -p /home/deploy/.ssh
 echo "command=\"anything\" ssh-ed25519 AAAAold github-actions-deploy" > /home/deploy/.ssh/authorized_keys
+chown -R deploy:deploy /home/deploy/.ssh; chmod 700 /home/deploy/.ssh; chmod 600 /home/deploy/.ssh/authorized_keys
+runuser -u deploy -- touch /tmp/blot-proxy-deploy.lock /home/deploy/demo-folders.json
 ssh-keygen -q -t ed25519 -N "" -C agent -f /tmp/agent'
 check "setup-deploy-user.sh runs with the agent key" in_ct 'bash /repo/scripts/deploy/setup-deploy-user.sh "$(cat /tmp/agent.pub)" > /tmp/setup.out 2>&1 || { cat /tmp/setup.out; exit 1; }'
 check "authorized_keys is the agent key alone, restricted" in_ct '
   [ "$(grep -vc "^#" /home/deploy/.ssh/authorized_keys)" = 1 ] &&
   grep -qxF "restrict,command=\"sudo -n /usr/local/bin/blot-deploy --agent\" $(cat /tmp/agent.pub)" /home/deploy/.ssh/authorized_keys &&
   ! grep -q AAAAold /home/deploy/.ssh/authorized_keys'
+check "the key and its directory belong to root, readable by sshd" in_ct '
+  [ "$(stat -c "%U:%G %a" /home/deploy/.ssh)" = "root:root 755" ] &&
+  [ "$(stat -c "%U:%G %a" /home/deploy/.ssh/authorized_keys)" = "root:root 644" ]'
+check "the proxy deploy lock belongs to root now" in_ct '[ "$(stat -c %U /tmp/blot-proxy-deploy.lock)" = root ]'
+check "it lists what deploys left in the home directory" in_ct 'grep -q "no longer used: .*demo-folders.json" /tmp/setup.out'
 check "deploy is no longer in the docker group" in_ct '! id -nG deploy | grep -qw docker'
 check "visudo accepts the rule" in_ct 'visudo -cqf /etc/sudoers.d/blot-deploy && [ "$(stat -c %a /etc/sudoers.d/blot-deploy)" = 440 ]'
 check "running it again changes nothing" in_ct 'sum=$(sha256sum /home/deploy/.ssh/authorized_keys /etc/sudoers.d/blot-deploy); bash /repo/scripts/deploy/setup-deploy-user.sh > /dev/null 2>&1 && [ "$sum" = "$(sha256sum /home/deploy/.ssh/authorized_keys /etc/sudoers.d/blot-deploy)" ]'
@@ -145,6 +154,7 @@ check "nothing was deployed" in_ct '[ ! -e /tmp/fake/blue-green.log ] && [ ! -e 
 
 echo "# An agent deploys master's head"
 reset_fakes
+in_ct 'mkdir -p /tmp/t/runs; for i in $(seq 60); do touch -d "-1 day" /tmp/t/runs/old-$i.log /tmp/t/runs/old-$i.result; done; echo "{\"bees\":\"x\"}" > /tmp/t/old-demo-marker.json'
 in_ct 'ssh-keygen -q -t ed25519 -N "" -f /tmp/k && echo "publickey $(cut -d" " -f1,2 /tmp/k.pub)" > /tmp/auth'
 check "the deploy succeeds" docker exec -e SSH_ORIGINAL_COMMAND=deploy -e SSH_USER_AUTH=/tmp/auth "$NAME" bash -c ". /tmp/env; blot-deploy --agent > /tmp/out 2>&1 || { cat /tmp/out; exit 1; }"
 check "it lists the commits since the live one" in_ct 'grep -q "1 commit(s) since the live release" /tmp/out && grep -q "Second" /tmp/out'
@@ -158,6 +168,8 @@ check "the follower printed the run's end" in_ct "grep -q 'deployed ${C2:0:7}' /
 check "one log line with the mode, key, address, commit, digest and result" in_ct "
   [ \$(wc -l < /tmp/t/history.log) = 1 ] &&
   grep -qE '^[0-9T:-]+Z mode=agent key=SHA256:[A-Za-z0-9+/]+ from=203.0.113.9 sha=$C2 digest=sha256:a{64} result=ok\$' /tmp/t/history.log"
+check "it took over the old demo folders' marker" in_ct 'grep -q bees /tmp/t/state/demo-folders.json'
+check "it kept the last 50 runs, then added its own" in_ct '[ "$(ls /tmp/t/runs/*.log | wc -l)" = 51 ] && [ "$(ls /tmp/t/runs/old-*.result | wc -l)" = 50 ]'
 check "the live release's scripts are kept" in_ct "[ \"\$(readlink /tmp/t/state/live)\" = releases/$C2 ] && [ -f /tmp/t/state/live/proxy/deploy/blue-green.sh ]"
 agent log /tmp/out
 check "log shows it" in_ct "grep -q 'sha=$C2' /tmp/out"
@@ -186,6 +198,12 @@ check "and says which workflow" in_ct "grep -q \"CI workflow 'node' concluded 'f
 check "without deploying" in_ct '[ ! -e /tmp/fake/blue-green.log ]'
 check "and logs the failure" in_ct "tail -1 /tmp/t/history.log | grep -q 'sha=$C2 digest=- result=failed'"
 ci success
+reset_fakes
+in_ct 'touch /tmp/fake/api-down'
+docker exec -e SSH_ORIGINAL_COMMAND=deploy -e BLOT_DEPLOY_CI_LIMIT=0 "$NAME" bash -c '. /tmp/env; blot-deploy --agent > /tmp/out 2>&1' &&
+  fail "a deploy whose CI cannot be checked fails" || ok "a deploy whose CI cannot be checked fails"
+check "and blames GitHub's API, not CI" in_ct 'grep -q "GitHub.s API did not answer (rate limited?)" /tmp/out && [ ! -e /tmp/fake/blue-green.log ]'
+in_ct 'rm /tmp/fake/api-down'
 
 echo "# One deploy at a time"
 reset_fakes
@@ -193,6 +211,8 @@ in_ct '(flock -o /tmp/t/lock sleep 30 > /dev/null 2>&1 & echo $! > /tmp/holder) 
 docker exec -e SSH_ORIGINAL_COMMAND=deploy "$NAME" bash -c '. /tmp/env; blot-deploy --agent > /tmp/out 2>&1; echo $? > /tmp/status' || true
 check "a second deploy is refused while one holds the lock" in_ct '[ "$(cat /tmp/status)" = 3 ] && grep -q "A deploy is already running" /tmp/out'
 check "and starts nothing" in_ct '[ ! -e /tmp/fake/systemd-run.log ] && [ ! -e /tmp/fake/blue-green.log ]'
+docker exec -e RUN_DETACHED=1 -e RUN_SHA="$C2" -e RUN_ID=lost -e RUN_MODE=agent -e RUN_KEY=k -e RUN_FROM=f "$NAME" bash -c '. /tmp/env; blot-deploy _run' || true
+check "a detached run that cannot get the lock says so" in_ct '[ "$(cat /tmp/t/runs/lost.result)" = lost-lock ] && grep -q "NOT deployed" /tmp/t/runs/lost.log && tail -1 /tmp/t/history.log | grep -q "result=lost-lock"'
 in_ct 'kill "$(cat /tmp/holder)"; sleep 0.5'
 
 echo "# A failed blue-green.sh"
@@ -209,6 +229,11 @@ check "with the cycle's settings" in_ct "grep -q '^blue-green ghcr.io/blotcms/bl
 check "no CI, no email, no systemd-run" in_ct '[ ! -e /tmp/fake/curl.log ] && ! grep -q deployed-email /tmp/fake/docker.log && [ ! -e /tmp/fake/systemd-run.log ]'
 check "logged as a cycle deploy" in_ct "tail -1 /tmp/t/history.log | grep -q 'mode=cycle .* sha=$C1 .* result=ok'"
 docker exec "$NAME" bash -c ". /tmp/env; blot-deploy deploy $C1 --force > /tmp/out 2>&1" && fail "the cycle's settings need --host-cycle" || ok "the cycle's settings need --host-cycle"
+reset_fakes
+B=sha256:$(printf 'b%.0s' {1..64})
+check "with the old host's digest and --allow-acme-ca" docker exec "$NAME" bash -c ". /tmp/env; blot-deploy deploy $C1 --host-cycle --digest $B --allow-acme-ca > /tmp/out 2>&1 || { cat /tmp/out; exit 1; }"
+check "it pulls and deploys that digest" in_ct "grep -q 'pull --quiet ghcr.io/blotcms/blot:$C1@$B' /tmp/fake/docker.log && grep -q '^blue-green ghcr.io/blotcms/blot:$C1@$B .* acme=1 ' /tmp/fake/blue-green.log"
+docker exec "$NAME" bash -c ". /tmp/env; blot-deploy deploy $C1 --host-cycle --digest 'sha256:x;id' > /tmp/out 2>&1" && fail "a malformed digest is refused" || ok "a malformed digest is refused"
 
 echo "# The maintainer's deploy needs a terminal to confirm"
 reset_fakes

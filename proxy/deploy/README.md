@@ -257,8 +257,12 @@ throwaway container. It removes `domain:<domain>`, the staging certificate and
 the container when it finishes, and refuses a domain Redis already knows.
 
 The deploy scripts refuse a `PROXY_ACME_CA` other than Let's Encrypt production
-in `proxy.env` (`PROXY_ALLOW_ACME_CA=1` overrides), so a staging directory
-cannot be left behind and start issuing certificates no browser trusts.
+in `proxy.env`, so a staging directory cannot be left behind and start issuing
+certificates no browser trusts. `PROXY_ALLOW_ACME_CA=1` overrides it: on a host
+that isn't live yet, the maintainer passes it to `blot-deploy deploy <sha>
+--host-cycle --allow-acme-ca` (or sets it for `scripts/deploy/units.sh` in a
+host cycle). An ordinary deploy has no way to set it, so on the live host
+remove `PROXY_ACME_CA` from `proxy.env` instead.
 
 *Renewal* is still untested: nothing yet exercises dehydrated 0.7.2 renewing a
 certificate.

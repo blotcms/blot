@@ -322,9 +322,12 @@ looking at the hosts, so after a failure fix the cause and run it again. Check
   After `switch`, the Elastic IP's entry in your `known_hosts` is still the old
   host's key: replace it with the new host's.
 - **Deploys.** `app`, `settle` and `restore` deploy through
-  `scripts/deploy/units.sh`, which runs `blot-deploy deploy <sha> --host-cycle`
-  on the new host (from its own clone of the repository, so any checkout
-  works): no CI wait, no demo folders, no deployed email. The commit must be on
+  `scripts/deploy/units.sh` with `BLOT_DEPLOY_HOST_CYCLE=1`, which runs
+  `blot-deploy deploy <sha> --host-cycle` on the new host (from its own clone
+  of the repository, so any checkout works): no CI wait, no demo folders, no
+  deployed email. `app` and `settle` pass the old host's image digest
+  (`--digest`), so the new host runs exactly that image, and `app` stops if it
+  can't tell the digest; `restore` has no old host and pulls the tag. The commit must be on
   `master`. `switch` empties the new host's cache with the live release's
   `reset-cache.sh`, in `/var/lib/blot-deploy/live/proxy/deploy`.
 - **Two hosts.** Only a host that still has a separate Redis host (the first

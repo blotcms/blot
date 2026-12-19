@@ -50,8 +50,10 @@ losing signal doesn't stop it, and `deploy` follows its output. It:
 3. extracts `proxy/deploy` and `scripts/deploy` at the commit from the clone,
    and writes `unit-settings.env` with that commit's `unit-settings.js`, run by
    the host's node (Node built-ins only);
-4. syncs the demo folders that changed (`demo-folders.js`, run on the host; it
-   never fails the deploy);
+4. syncs the demo folders that changed (`demo-folders.js`, run on the host as
+   root, so it runs no shell and evaluates nothing from the repository there:
+   folder names must be plain words, and `config.js` is evaluated in the unit
+   as uid 1000; it never fails the deploy);
 5. runs `blue-green.sh`;
 6. sends the deployed email from a unit, saying who deployed, with which key
    and from where.
@@ -88,13 +90,17 @@ ssh blot-deploy log
 
 The `deploy` user's only key line is
 `restrict,command="sudo -n /usr/local/bin/blot-deploy --agent" <key>`, and one
-sudoers rule lets it run exactly that. It has no shell, no forwarding and isn't
-in the docker group. blot-deploy reads the request from `SSH_ORIGINAL_COMMAND`
+sudoers rule lets it run exactly that. The key gets no shell and no forwarding,
+the user isn't in the docker group, and `~deploy/.ssh` belongs to root, so the
+user can't change its own key. Its login shell stays `/bin/bash`: sshd runs even
+a forced command through it, and `nologin` would refuse it. blot-deploy reads the request from `SSH_ORIGINAL_COMMAND`
 and accepts only `deploy`, `deploy <sha>` (7 to 40 hex characters), `status` and
 `log`; nothing in it reaches a shell. It asks nothing, and refuses, with "needs
 the maintainer: run deploy on the host", when the commits since the live release
 touch a FLAGGED path, when the commit is older than the live one, when it cannot
-tell what is live, and for `--skip-checks` and `rollback`.
+tell what is live, and for `--skip-checks` and `rollback`. This is a policy
+guard, not a security boundary: an agent that holds the ec2-user key can run
+`blot-deploy` as the maintainer (see TODO).
 
 ### Setting up the agent key
 
@@ -111,12 +117,15 @@ reads `~/.ssh/blot-deploy-agent.pub` to set up the next host, so keep it.
 ## A host cycle
 
 `config/host/cycle.sh` deploys to a host that isn't live yet through
-`scripts/deploy/units.sh` with `BLOT_DEPLOY_TARGET` (an ssh name that reaches it
-as ec2-user), which runs
-`sudo blot-deploy deploy <sha> --host-cycle [--ignore-pause] [--force] [--skip-redis-write]`
+`scripts/deploy/units.sh` with `BLOT_DEPLOY_HOST_CYCLE=1` and
+`BLOT_DEPLOY_TARGET` (an ssh name that reaches it as ec2-user; units.sh refuses
+`blot` here), which runs
+`sudo blot-deploy deploy <sha> --host-cycle [--digest sha256:<hex>] [--ignore-pause] [--force] [--skip-redis-write] [--allow-acme-ca]`
 there: no CI wait (the image already runs on the old host), no demo folders and
-no email, in the foreground, without asking. `npm run deploy-units [-- <sha>]`
-without `BLOT_DEPLOY_TARGET` is `ssh -t blot sudo blot-deploy deploy [<sha>]`.
+no email, in the foreground, without asking. `--digest` is the old host's image
+digest (`BLOT_DEPLOY_DIGEST`), so the new host runs exactly that image even if
+the tag was pushed again since. `npm run deploy-units [-- <sha>]` without
+`BLOT_DEPLOY_HOST_CYCLE` is `ssh -t <target> sudo blot-deploy deploy [<sha>]`.
 
 `scripts/deploy/util/sshCommand.js` (used by `scripts/probe/run.js`) reads the
 same variable. The target may contain only letters, digits and `._@-`, and may
