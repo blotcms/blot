@@ -373,6 +373,19 @@ async function run(args, input) {
         marked ? marked.document : document
       );
 
+    // Joins the lines of a docx that Word shows together, as the worker does
+    // (./docx-lines.lua). A document it can't change is left as it is.
+    if (isFile && options.from === "docx") {
+      await pandoc(
+        [
+          "lua",
+          path.join(__dirname, "docx-lines-cli.lua"),
+          path.join(dir, "input.docx"),
+        ],
+        ""
+      );
+    }
+
     const result = await pandoc(
       pandocArgs(options, dir, files),
       isFile ? "" : document
