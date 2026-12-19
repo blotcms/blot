@@ -13,7 +13,10 @@ function normalize(str) {
   return he.decode(str).replace(/\s/g, " ").trim();
 }
 
-function summary($, title, { titleFromH1 = false } = {}) {
+// Never part of a summary, even inside a subtitle
+const EXCLUDED = "pre, .katex, script, object, iframe, style, img + .caption";
+
+function summary($, title, { subtitle = null } = {}) {
   let summary;
 
   // Serializing the document costs as much as parsing it: only when logging
@@ -21,21 +24,28 @@ function summary($, title, { titleFromH1 = false } = {}) {
 
   title = normalize(title);
 
-  // A subtitle is an h2 directly after the title's h1. The h1 is normally
-  // already out of the tree (see title.js, titleFromH1), so then the subtitle
-  // is the first element. Without an h1 title the first h2 is just a section
-  // heading, so it stays out. It leads the summary; any other heading is
-  // still dropped below.
-  const first = $.root().children().first();
-  const subtitle = first.is("h1") ? first.next() : titleFromH1 ? first : $();
+  // A subtitle is an h2 directly after the title's h1. title.js finds it
+  // before it takes the h1 out of the tree; when the h1 is still here (the
+  // HTML was parsed again), look for it at the top. It leads the summary;
+  // any other heading is still dropped below.
+  let $subtitle = $();
 
-  if (subtitle.is("h2")) {
-    let text = normalize(subtitle.text());
+  if (subtitle) {
+    $subtitle = $(subtitle);
+  } else {
+    const first = $.root().children().first();
+    if (first.is("h1")) $subtitle = first.next();
+  }
+
+  if ($subtitle.is("h2")) {
+    const $text = $subtitle.clone();
+    $text.find(EXCLUDED).remove();
+    let text = normalize($text.text()).replace(/ {2,}/g, " ");
 
     if (text) {
       // Only a subtitle ending in a letter or digit gets a full stop
       if (/[\p{L}\p{N}]$/u.test(text)) text += ".";
-      subtitle.replaceWith($("<p></p>").text(text));
+      $subtitle.replaceWith($("<p></p>").text(text));
     }
   }
 
@@ -50,9 +60,7 @@ function summary($, title, { titleFromH1 = false } = {}) {
   // ```
   // will be exluded
   // ```
-  $(
-    "pre, .katex, script, object, iframe, style, h1, h2, h3, h4, h5, h6, img + .caption"
-  ).remove();
+  $(EXCLUDED + ", h1, h2, h3, h4, h5, h6").remove();
 
   // add a space before the end of
   // each node so newlines look ok

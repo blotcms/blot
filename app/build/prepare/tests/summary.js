@@ -1,6 +1,7 @@
 describe("summary", function () {
   const cheerio = require("cheerio");
   const summary = require("../summary");
+  const Title = require("../title");
 
   beforeEach(function () {
     this.summary = function (input) {
@@ -13,9 +14,13 @@ describe("summary", function () {
         false
       );
 
-      return summary($, input.title || "", {
-        titleFromH1: Boolean(input.titleFromH1),
-      });
+      // As in prepare/index.js: the title is taken out first
+      if (input.extractTitle) {
+        const parsed = Title($, "/post.txt");
+        return summary($, parsed.title, { subtitle: parsed.subtitle });
+      }
+
+      return summary($, input.title || "");
     };
   });
 
@@ -98,14 +103,40 @@ describe("summary", function () {
       ).toEqual("A subtitle. First paragraph");
     });
 
-    it("uses an h2 that is first once the title's h1 is removed", function () {
+    it("uses the h2 after the title's h1 once title.js removes it", function () {
+      expect(
+        this.summary({
+          extractTitle: true,
+          html: "<h1>Title</h1><h2>A subtitle</h2><p>First paragraph.</p>",
+        })
+      ).toEqual("A subtitle. First paragraph");
+    });
+
+    it("finds the subtitle when the title is not the first element", function () {
+      expect(
+        this.summary({
+          extractTitle: true,
+          html: "<p>Intro.</p><h1>Title</h1><h2>A subtitle</h2><p>Body.</p>",
+        })
+      ).toEqual("Intro. A subtitle. Body");
+    });
+
+    it("ignores an h2 before the title's h1", function () {
+      expect(
+        this.summary({
+          extractTitle: true,
+          html: "<h2>Section</h2><h1>Title</h1><p>Body.</p>",
+        })
+      ).toEqual("Body");
+    });
+
+    it("leaves math out of the subtitle", function () {
       expect(
         this.summary({
           title: "Title",
-          titleFromH1: true,
-          html: "<h2>A subtitle</h2><p>First paragraph.</p>",
+          html: '<h1>Title</h1><h2>On <span class="katex"><span class="katex-mathml">x^2</span>x2</span> squares</h2><p>Body.</p>',
         })
-      ).toEqual("A subtitle. First paragraph");
+      ).toEqual("On squares. Body");
     });
 
     it("adds no full stop after a closing bracket or quote", function () {

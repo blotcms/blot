@@ -15,6 +15,7 @@ const MAX_DEPTH = 3;
 function extractTitle($, path, options = {}) {
   let titleNode;
   let tag = "";
+  let subtitle = null;
   let title;
 
   $.root().children().each(find);
@@ -40,6 +41,9 @@ function extractTitle($, path, options = {}) {
     title = tidy($(titleNode).text());
 
     if (titleNode.name === "h1") {
+      // An h2 right after the title is its subtitle (see summary.js)
+      const next = $(titleNode).next();
+      if (next.is("h2")) subtitle = next[0];
       $(titleNode).remove();
       tag = $.html($(titleNode));
     }
@@ -67,6 +71,7 @@ function extractTitle($, path, options = {}) {
     title,
     tag,
     body,
+    subtitle,
   };
 }
 

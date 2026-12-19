@@ -175,8 +175,10 @@ function Prepare(entry, options = {}) {
           { decodeEntities: false, withDomLvl1: false },
           false
         );
+  // The subtitle element belongs to $, so pass it only when the summary
+  // reads the same tree (a teaser break makes it parse the HTML again)
   entry.summary = Summary($summary, title || "", {
-    titleFromH1: Boolean(entry.titleTag),
+    subtitle: $summary === $ ? parsedTitle.subtitle : null,
   });
   debug(entry.path, "Generated  summary");
 
