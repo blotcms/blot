@@ -684,10 +684,6 @@ Fix the menu when several pages are added at once
 - Fix bug with menu which occur when multiple pages are added at once Menu needs concurrency or atomic operations (so we can build posts in parallel)
 - move menu into its own model (it's possible to add thousands of entries to it...)
 
-Fix filtering a paginated list of posts
-- Fix bug with filtering paginated list of entries 
-- tell [Roy](message:%3CCAN50fBZYkXOpnQDwiR8zNLOMKozAq1j0YrS0kr2zad9UdtwuKQ@mail.gmail.com%3E) and [Logan](https://twitter.com/LoganGreer)
-
 Fix template engine bugs
 - Prevent double submission on template editor at insertion and front-end levels
 - Fix bug with template editor and ensure POST error messages are passed to client properly through ajax
@@ -985,7 +981,6 @@ Improve the template engine
 - Create an index of customer-created templates and add [Matt's theme](https://www.mattlangford.com/kalena-template-for-blot)
 - Add 'Hidden: yes' metadata to replace 'Menu: no' and tell [Sebastien](message:%3C57c8398a-ddc1-48b7-9426-459e23cb3754@Spark%3E)
 - Add method to merge updates into custom templates and tell [Dave](message:%3CF781690E-B5F3-4E3C-BA26-C36D9A426D4A@fastmail.com%3E)
-- Redirect URLs with trailing slash when possible (i.e. not directory browsing) to [fix possible duplicate content penalties](https://moz.com/community/q/duplicate-content-with-a-trailing-slash) and tell [Marius](message:%3CCABTvy22-Hs%2BGvHDNgeSUsxA7dBYx2Ve3Y3pWQDPgJrt%2B47m2Pg@mail.gmail.com%3E)
   - Add rel=canonical to all the default templates, or resolve the problem that Blot serves the same thing to URLs with a trailing slash, and without. 
   - If we do add rel=canonical, make sure to consider the situation where someone mounts a page to the index of their site, e.g. /page/1 and / will now be different.
 - add support for dynamic partials to make collections possible, e.g. {{> /:tag.html}} ?
@@ -1148,8 +1143,6 @@ Embed PDFs and videos in posts
 
 Improve search
 - Make search use 'AND' instead of 'OR' for multiple terms
-- Remove drafts and tell Paul
-- Make `search: true` work and tell Paul
 
 Rewrite broken link tests
 
