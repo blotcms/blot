@@ -7,6 +7,11 @@ form.dashboard-form,
   max-width: 100%;
 }
 
+/* A page's label and address in the menu links list */
+#menu .menuRow > span {
+  flex: 1 1 33%;
+}
+
 @media (max-width: 600px) {
   form.dashboard-form,
   .dashboard-form-panel {
@@ -43,6 +48,17 @@ form.dashboard-form,
   #menu .menuRow {
     flex-wrap: wrap;
     overflow-wrap: anywhere;
+  }
+
+  /* A page's label and address share the first line, its buttons the next */
+  #menu .menuRow > span {
+    flex-basis: 50%;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  #menu .menuRow > [data-move="up"] {
+    margin-left: auto;
   }
 }
 
