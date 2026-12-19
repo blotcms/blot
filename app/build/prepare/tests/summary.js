@@ -108,6 +108,15 @@ describe("summary", function () {
       ).toEqual("A subtitle. First paragraph");
     });
 
+    it("adds no full stop after a closing bracket or quote", function () {
+      expect(
+        this.summary({
+          title: "Title",
+          html: "<h1>Title</h1><h2>A subtitle (draft)</h2><p>Body.</p>",
+        })
+      ).toEqual("A subtitle (draft) Body");
+    });
+
     it("keeps the subtitle's own punctuation", function () {
       expect(
         this.summary({

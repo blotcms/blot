@@ -33,7 +33,8 @@ function summary($, title, { titleFromH1 = false } = {}) {
     let text = normalize(subtitle.text());
 
     if (text) {
-      if (puncs.indexOf(text.slice(-1)) === -1) text += ".";
+      // Only a subtitle ending in a letter or digit gets a full stop
+      if (/[\p{L}\p{N}]$/u.test(text)) text += ".";
       subtitle.replaceWith($("<p></p>").text(text));
     }
   }
