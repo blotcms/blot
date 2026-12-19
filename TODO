@@ -622,8 +622,6 @@ Improve Google Drive sync
   - Future fix to Google Drive client needs to never use the service account to create files (ask the user to handle the initial transfer)
   - Create simple config option to disable a given client when something like the Google Drive issue happens. Make it clear on the dashboard and docs that it's not working.
   - Add google drive kill switch (when platform goes down, etc.)
-- Fix bug with Google Drive client and [Stephen's large blog](message:%3CCABTvy20-8u%3Dz8NQPQUDAi1XdoQ1T_g9hDy0UwadbYxgD3ffEhw@mail.gmail.com%3E)
-  - It also seems like server crashes when a massive google drive folder is synced, with a directory containing 6772 items
 - When you re-connect to Google Drive, you have to re-create a folder and perform a full transfer. It would be great if we could re-use the existing folder... Maybe an option during the connect flow? Would be nice to avoid requiring a full transfer
 - Fix bug with shared drive folders for [Chuck](message:%3CCAOUqEK%2B%3DssUq2d4wNkc3dkVAndJF1bNbdgxuhm%3DdC8P%3DaoWttw@mail.gmail.com%3E)
 - Fix bug with Google Docs when disconnecting a site from Google Drive on Blot then reconnecting the site to Google Drive. We need to work out how to handle this (Google Docs are not real files)
@@ -683,10 +681,6 @@ Make custom domain setup more reliable
 - Disable redirect to HTTPS for blogs by default (to ensure old browsers without SNI work) but ensure all prominent links to the blog on dashboard use HTTPS
 - cache domain validity and display checkmark on dashboard
 
-Fix link formats based on the file name
-- Fix bug with link format using filename
-- [follow up with yct](message:%3CZ7SEO%2FcLJ5KHIu9W@x220%3E)
-
 Fix light mode colors
 - Fix bug with light mode colors 
 - tell [Gary](message:%3CCABTvy23R6NRzWAqq18h4Pi8_caCVgvH7vNo7M%2BrumYVzqaNfYA@mail.gmail.com%3E)
@@ -701,7 +695,7 @@ Fix posts with many Twitter embeds
 
 Fix filtering a paginated list of posts
 - Fix bug with filtering paginated list of entries 
-- tell [Roy](message:%3CCAN50fBZYkXOpnQDwiR8zNLOMKozAq1j0YrS0kr2zad9UdtwuKQ@mail.gmail.com%3E) and [Josh](message:%3CCABTvy22WWxTXc4YrkYW-ZQhcCpc0j3xwdMGar4axLEQuoDwnrA@mail.gmail.com%3E) and [Logan](https://twitter.com/LoganGreer)
+- tell [Roy](message:%3CCAN50fBZYkXOpnQDwiR8zNLOMKozAq1j0YrS0kr2zad9UdtwuKQ@mail.gmail.com%3E) and [Logan](https://twitter.com/LoganGreer)
 
 Fix template engine bugs
 - Prevent double submission on template editor at insertion and front-end levels
@@ -711,7 +705,6 @@ Fix template engine bugs
 - Fix bug with template editor and ensure POST error messages are passed to client properly through ajax
   - to trigger, submit a >5mb file on web template editor
 - Fix bug with chinese characters in template name and follow up with [Alex](message:%3CAM6PR07MB597667B339EDC652914761CDAE2A9@AM6PR07MB5976.eurprd07.prod.outlook.com%3E)
-- Fix bug with date settings on the template editor for [magazine template](https://blot.im/questions/2244)
 - Fix bug with forking / editing new templates and tell [Jarrod](message:%3CCABTvy21cgVxV2dh3VT0AHHGrk_AF3gRFE5o-RcXc67tBgr%3DH6Q@mail.gmail.com%3E) when local template folders better reflect template names
 
 Fix the WordPress importer
@@ -733,7 +726,6 @@ Fix how queries are handled
 Fix tags that contain slashes
 - Fix bug with tags that contain slashes
 - tell [Jack](message:%3CCAMVSz7qprxwgmtEJHNFt7du_oSnUWR_0HLXNEC8hD6VMu7c2RA@mail.gmail.com%3E)
-- tell [Dave](message:%3CCABTvy22kZ3yfOgz0ST3zr3OfEPhKe%2B8FV2_1VHFiWWFxuK9Cmg@mail.gmail.com%3E)
 
 Fix searching for “Raycast”
 - Fix bug with search for 'Raycast' and [tell Anders](message:%3CCABTvy21yRExkkBNH2Wi1GEs%2B%2BEpBH%2B_BQ8WSBt7RVbfka7L37g@mail.gmail.com%3E)
@@ -1196,13 +1188,10 @@ Show sync errors on the dashboard
 ---
 
 Keep single line breaks from Word documents
-- Preserve single line breaks in Word Docs for poetry and [tell Isabel](message:%3CCABTvy22DUs3QLz4Qt4HTNH4A2P59SwsGmT%2BBCj1wM5-xeMybCA@mail.gmail.com%3E) and [tell Paul](message:%3CCABTvy21txF6nHz%2Bc9mCs2P3r_%3DTELX-HxMQjdkgLHYWpibeDsw@mail.gmail.com%3E)
+- Preserve single line breaks in Word Docs for poetry and [tell Paul](message:%3CCABTvy21txF6nHz%2Bc9mCs2P3r_%3DTELX-HxMQjdkgLHYWpibeDsw@mail.gmail.com%3E)
 
 Delete unused thumbnails and cached images
     
-Find a broken image's file by its name
-- For broken embedded images, attempt to resolve based on a shortest path approach, as in, traverse the folder and attempt to find an image with a matching name
-- Tell [Ellane](message:%3Ca0f1a59a-e4c1-4e80-a503-6753ca10aebf@app.fastmail.com%3E)
 
 ---
 
