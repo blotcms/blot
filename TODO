@@ -680,10 +680,6 @@ Make custom domain setup more reliable
 - Disable redirect to HTTPS for blogs by default (to ensure old browsers without SNI work) but ensure all prominent links to the blog on dashboard use HTTPS
 - cache domain validity and display checkmark on dashboard
 
-Fix light mode colors
-- Fix bug with light mode colors 
-- tell [Gary](message:%3CCABTvy23R6NRzWAqq18h4Pi8_caCVgvH7vNo7M%2BrumYVzqaNfYA@mail.gmail.com%3E)
-
 Fix the menu when several pages are added at once
 - Fix bug with menu which occur when multiple pages are added at once Menu needs concurrency or atomic operations (so we can build posts in parallel)
 - move menu into its own model (it's possible to add thousands of entries to it...)
@@ -694,35 +690,11 @@ Fix filtering a paginated list of posts
 
 Fix template engine bugs
 - Prevent double submission on template editor at insertion and front-end levels
-- Make it possible to rename template directories and tell [Darren](message:%3CCABTvy21ZCViUB8J8BbUbYFgdLctX--P0Bi-gy879s9EQv%3DsgBQ@mail.gmail.com%3E) and tell [questioner](https://blot.im/questions/1610) and [questioner](https://blot.im/questions/3329)
 - Fix bug with template editor and ensure POST error messages are passed to client properly through ajax
   - to trigger, submit a >5mb file on web template editor
-- Fix bug with forking / editing new templates and tell [Jarrod](message:%3CCABTvy21cgVxV2dh3VT0AHHGrk_AF3gRFE5o-RcXc67tBgr%3DH6Q@mail.gmail.com%3E) when local template folders better reflect template names
-
-Fix a date metadata bug on one site
-- Fix bug with date metadata on [Vincent](message:%3CCABTvy201o5yoUk1GHViXAtmD2kfB7ruetYxoxJonVGMLO%3D7YVw@mail.gmail.com%3E)'s blog and follow up. I suspect it's to do with the ordering of date tokens.
-
-Fix variables passed to dateFormat
-- Fix issue with variable passed to dateFormat function and tell [Leo](message:%3CCABTvy21xJMXKTHaC4Xq_4Nkh7M%3DTvEA0Pht5TS3t5%2BfxMyeLAg@mail.gmail.com%3E)
-
-Fix tags that contain slashes
-- Fix bug with tags that contain slashes
-- tell [Jack](message:%3CCAMVSz7qprxwgmtEJHNFt7du_oSnUWR_0HLXNEC8hD6VMu7c2RA@mail.gmail.com%3E)
-
-Fix searching for “Raycast”
-- Fix bug with search for 'Raycast' and [tell Anders](message:%3CCABTvy21yRExkkBNH2Wi1GEs%2B%2BEpBH%2B_BQ8WSBt7RVbfka7L37g@mail.gmail.com%3E)
-
-Stop extra paragraph tags appearing in posts
-- Fix bug and tell [Vanessa](message:%3CCABTvy230zpKU7cvKfYHSgYebTa_B%3DcS1fY9Z7yu1KKanVT1CUQ@mail.gmail.com%3E) which injects `<p>` tags 
-
-Fix blank lines in blockquotes
-- Fix bug with blockquotes and tell [Kerim](message:%3CCABTvy230gUqXXykCmE_wqSDHiu-n9an0bQP%3DkWw3c1%2BBz%2B14eA@mail.gmail.com%3E). Multiple ">" symbols on the blank paragraphs between other quoted text are not formatting properly.
 
 Show a folder template's own name when it has non-Latin letters
 - 19 Dec 2026: found checking #3534 on gittest. A template synced from a folder named 空想测试 opens and edits fine, but the template list, its page title and breadcrumb show the id suffix ("percente7-percenta9-…") as its name. Templates made in the dashboard keep their name. Look at how the folder template's name is set when it is read from the folder (app/sync templates code, Template.create/update from a folder).
-
-Fix nested Markdown
-- Fix bug with nested Markdown and tell [Martin](message:%3C669E5E85-97CF-4C96-BAF5-88C7481A5309@tinpark.com%3E)
 
 Keep a site's domain when a change to another one is refused
 - 16 Dec: found writing the domain specs for #3389. In app/dashboard/site/domain/index.js a change of domain removes the site's current domain before the new one is checked, so a new domain that is taken or invalid also leaves the site with none. Check the new domain first, or put the old one back. Pending spec in app/dashboard/site/domain/tests/save.js
