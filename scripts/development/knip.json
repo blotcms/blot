@@ -16,6 +16,7 @@
     "app/clients/icloud/macserver/index.js",
     "app/config.js",
     "app/helper/eventLoopMonitor/eventLoopMonitorWorker.js",
+    "app/models/user/bcrypt/worker.js",
     "app/sandbox/jobs/*.js",
     "app/templates/source/**/*.js",
     "app/build/plugins/*/public.js",

@@ -5,58 +5,59 @@
 // checks timed out and the unit was restarted. So the hashing runs in one
 // worker thread per process instead. One worker caps the CPU any number of
 // attempts can take at one core, and requests and health checks carry on
-// meanwhile; attempts beyond that wait their turn in the queue.
+// meanwhile; concurrent attempts share that core and each takes longer.
 
 const path = require("path");
 const { Worker } = require("worker_threads");
 
 const WORKER = path.join(__dirname, "worker.js");
 
-let worker = null;
+let current = null;
 let nextId = 0;
-const pending = new Map();
 
-function failAll(err) {
-  for (const { reject } of pending.values()) reject(err);
-  pending.clear();
-}
+function start() {
+  const w = new Worker(WORKER, {
+    // bcrypt needs almost no heap; keep the worker from growing to the
+    // process-wide --max-old-space-size
+    resourceLimits: { maxOldGenerationSizeMb: 16 },
+  });
 
-function getWorker() {
-  if (worker) return worker;
+  // Each worker keeps its own jobs, so a dead worker's exit can never
+  // reject jobs already sent to its replacement
+  const jobs = new Map();
 
-  const w = new Worker(WORKER);
+  const stop = (err) => {
+    if (current && current.w === w) current = null;
+    for (const { reject } of jobs.values()) reject(err);
+    jobs.clear();
+  };
 
   w.on("message", ({ id, result, error }) => {
-    const job = pending.get(id);
+    const job = jobs.get(id);
+    jobs.delete(id);
+    if (!jobs.size) w.unref();
     if (!job) return;
-    pending.delete(id);
     if (error) job.reject(new Error(error));
     else job.resolve(result);
-    if (!pending.size) w.unref();
   });
 
-  w.on("error", (err) => {
-    if (worker === w) worker = null;
-    failAll(err);
-  });
-
-  w.on("exit", (code) => {
-    if (worker === w) worker = null;
-    failAll(new Error("bcrypt worker exited with code " + code));
-  });
+  w.on("error", stop);
+  w.on("exit", (code) =>
+    stop(new Error("bcrypt worker exited with code " + code))
+  );
 
   // Let scripts exit while no hashing is in progress
   w.unref();
 
-  worker = w;
-  return w;
+  current = { w, jobs };
+  return current;
 }
 
 function run(op, args) {
   return new Promise((resolve, reject) => {
-    const w = getWorker();
+    const { w, jobs } = current || start();
     const id = nextId++;
-    pending.set(id, { resolve, reject });
+    jobs.set(id, { resolve, reject });
     w.ref();
     w.postMessage({ id, op, args });
   });
