@@ -8,6 +8,36 @@ const runTest = async (html) => {
 };
 
 describe("zoom plugin", function () {
+  global.test.blog();
+
+  const folder = require("../../../storage/folder");
+
+  it("reads the width of an image in the folder when it has none", async function () {
+    // 450 pixels wide
+    await folder.writeFrom(
+      this.blog.id,
+      "/wide.gif",
+      __dirname + "/../image/tests-image.gif"
+    );
+
+    const $ = cheerio.load('<img src="/wide.gif"><img src="/missing.gif">');
+    await render($, { blogID: this.blog.id });
+
+    const [wide, missing] = $("img")
+      .toArray()
+      .map((e) => $(e));
+    expect(wide.attr("data-action")).toBe("zoom");
+    expect(wide.attr("data-width")).toBe("450");
+    expect(wide.attr("width")).toBeUndefined();
+    expect(missing.attr("data-action")).toBeUndefined();
+  });
+
+  it("does not fetch the width of a remote image", async function () {
+    const $ = cheerio.load('<img src="https://example.com/a.jpg">');
+    await render($, { blogID: this.blog.id });
+    expect($("img").attr("data-width")).toBeUndefined();
+  });
+
   it("marks a wide image with a width attribute for zoom", async () => {
     const html = '<img src="a.jpg" width="500">';
     const output = await runTest(html);

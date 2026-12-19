@@ -2,16 +2,68 @@
 const MIN_WIDTH = 320;
 const Url = require("url");
 const fs = require("fs");
+const Transformer = require("../../../helper/transformer");
+const isURL = require("../../../helper/transformer/isURL");
+const sandbox = require("../../../sandbox");
 
 // Marks the images Zoomer can enlarge. This runs for every blog, whatever its
 // settings: the mark does nothing on its own, and whether a page loads the
 // zoom script is up to its template (blog/render/retrieve/helpers/
 // templatePlugins.js), which can differ between a blog's templates and its
 // previews.
-async function render($) {
+async function render($, options) {
+  await declareWidths($, options || {});
+
   $("img").each(function () {
     if (zoomable($, this)) $(this).attr("data-action", "zoom");
   });
+}
+
+// The Cache plugin declares each image's width, but a blog can switch it off,
+// and then nothing would be wide enough to zoom. For an image in the blog's
+// folder without a width, read its dimensions (the header only, in the
+// sandbox, remembered by the file's hash) and note the width as data-width,
+// which zoomable accepts. The image's own width and height are left alone, so
+// the layout does not change. Remote images are never fetched.
+async function declareWidths($, options) {
+  const blogID = options.blogID;
+  if (!blogID) return;
+
+  const imgs = [];
+
+  $("img").each(function () {
+    const src = $(this).attr("src");
+
+    if (!src || $(this).attr("width") || $(this).attr("data-width")) return;
+    if (isURL(src) || src.indexOf("data:") === 0) return;
+    if (!lacksZoomQuery(src) || $(this).parents("a").length) return;
+
+    imgs.push({ el: this, path: Url.parse(src).pathname });
+  });
+
+  if (!imgs.length) return;
+
+  const cache = new Transformer(blogID, "image-dimensions");
+  const widths = Object.create(null);
+
+  for (const { el, path } of imgs) {
+    if (!path) continue;
+
+    if (!(path in widths)) {
+      try {
+        widths[path] = await cache.lookup(path, async function (file) {
+          const { meta } = await sandbox.run("metadata", {}, { path: file });
+          // A sideways photo (EXIF orientation 5 to 8) is shown turned
+          return meta.orientation >= 5 ? meta.height : meta.width;
+        });
+      } catch (e) {
+        // Missing, not an image or unreadable: left as it was
+        widths[path] = null;
+      }
+    }
+
+    if (widths[path]) $(el).attr("data-width", widths[path]);
+  }
 }
 
 // Whether an <img> should be marked for zoom
