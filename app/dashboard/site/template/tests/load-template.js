@@ -1,0 +1,47 @@
+describe("template loader", function () {
+  global.test.blog();
+
+  const Template = require("../../../../models/template");
+  const loadTemplate = require("../load/template");
+
+  const load = (blog, templateSlug) =>
+    new Promise((resolve, reject) => {
+      const req = {
+        blog,
+        baseUrl: "/sites/" + blog.handle + "/template",
+        originalUrl: "/sites/" + blog.handle + "/template/" + templateSlug,
+        params: { templateSlug },
+      };
+      const res = {
+        locals: { breadcrumbs: { add() {} } },
+        redirect: reject,
+      };
+      loadTemplate(req, res, (err) =>
+        err ? reject(err) : resolve({ req, res })
+      );
+    });
+
+  [
+    "所谓空想1.0",
+    "空想的架构",
+    "Résumé theme",
+    "Zażółć gęślą",
+    "Привет мир",
+  ].forEach(function (name) {
+    it("opens a template named " + name, async function () {
+      await Template.create(this.blog.id, name, {});
+
+      const created = (await Template.getTemplateList(this.blog.id)).find(
+        (template) => template.name === name
+      );
+
+      // The dashboard links to a template by the suffix of its id
+      const slug = created.id.split(":").slice(1).join(":");
+      const { req, res } = await load(this.blog, slug);
+
+      expect(res.locals.templateMissing).toBe(false);
+      expect(req.template.id).toEqual(created.id);
+      expect(req.template.name).toEqual(name);
+    });
+  });
+});

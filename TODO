@@ -704,7 +704,6 @@ Fix template engine bugs
 - Fix bug with undeleteable template files prefixed with dot and tell [Stuart](message:%3CCABTvy22qZbLgVHy8a1-kLONdd1pPLy8ys8%3D5ZEuv7%2BJ5ts2s8Q@mail.gmail.com%3E)
 - Fix bug with template editor and ensure POST error messages are passed to client properly through ajax
   - to trigger, submit a >5mb file on web template editor
-- Fix bug with chinese characters in template name and follow up with [Alex](message:%3CAM6PR07MB597667B339EDC652914761CDAE2A9@AM6PR07MB5976.eurprd07.prod.outlook.com%3E)
 - Fix bug with forking / editing new templates and tell [Jarrod](message:%3CCABTvy21cgVxV2dh3VT0AHHGrk_AF3gRFE5o-RcXc67tBgr%3DH6Q@mail.gmail.com%3E) when local template folders better reflect template names
 
 Fix the WordPress importer

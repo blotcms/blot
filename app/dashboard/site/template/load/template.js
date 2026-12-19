@@ -9,6 +9,16 @@ const getMetadata = (templateID) =>
     () => null
   );
 
+// The URL carries the suffix of the template's stored id. Look that exact id
+// up first: makeID is not stable for names with non-ASCII letters (it slugs
+// the already percent-encoded slug a second time, cutting it at 30 characters
+// in between), so makeID(owner, slug) can name a different template than the
+// one the URL belongs to. makeID stays as the fallback for slugs that are not
+// an id suffix, such as a mixed-case or unencoded slug typed by hand.
+const getTemplate = async (owner, slug) =>
+  (await getMetadata(owner + ":" + slug)) ||
+  (await getMetadata(Template.makeID(owner, slug)));
+
 // /template and /template-folder mount the same router (see
 // app/dashboard/site/index.js) — a template the blog has moved into its
 // local editing folder is only ever reached at /template-folder/:slug, and
@@ -20,8 +30,8 @@ const getMetadata = (templateID) =>
 // one depending on which row in the sidebar happened to link where.
 const loadTemplate = async (blogID, templateSlug, onFolderMount) => {
   const slug = makeSlug(templateSlug);
-  const blogTemplate = await getMetadata(Template.makeID(blogID, slug));
-  const defaultTemplate = await getMetadata(Template.makeID("SITE", slug));
+  const blogTemplate = await getTemplate(blogID, slug);
+  const defaultTemplate = await getTemplate("SITE", slug);
   const hasFolderFork = !!(blogTemplate && blogTemplate.localEditing);
 
   if (onFolderMount) {
