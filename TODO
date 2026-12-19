@@ -623,7 +623,6 @@ Improve Google Drive sync
   - Create simple config option to disable a given client when something like the Google Drive issue happens. Make it clear on the dashboard and docs that it's not working.
   - Add google drive kill switch (when platform goes down, etc.)
 - When you re-connect to Google Drive, you have to re-create a folder and perform a full transfer. It would be great if we could re-use the existing folder... Maybe an option during the connect flow? Would be nice to avoid requiring a full transfer
-- Fix bug with shared drive folders for [Chuck](message:%3CCAOUqEK%2B%3DssUq2d4wNkc3dkVAndJF1bNbdgxuhm%3DdC8P%3DaoWttw@mail.gmail.com%3E)
 - Fix bug with Google Docs when disconnecting a site from Google Drive on Blot then reconnecting the site to Google Drive. We need to work out how to handle this (Google Docs are not real files)
 - Improve html output for google docs
   Issue: <p><img><br><img></p> should be <p><img></p><p><img></p>
@@ -689,10 +688,6 @@ Fix the menu when several pages are added at once
 - Fix bug with menu which occur when multiple pages are added at once Menu needs concurrency or atomic operations (so we can build posts in parallel)
 - move menu into its own model (it's possible to add thousands of entries to it...)
 
-Fix posts with many Twitter embeds
-- Fix bug with many twitter embeds 
-- [and tell Nash](message:%3CCABTvy20mW_vEd50ju3oGgr-hFGgeAOfDVybPSVoxrDpH_oCwzA@mail.gmail.com%3E)
-
 Fix filtering a paginated list of posts
 - Fix bug with filtering paginated list of entries 
 - tell [Roy](message:%3CCAN50fBZYkXOpnQDwiR8zNLOMKozAq1j0YrS0kr2zad9UdtwuKQ@mail.gmail.com%3E) and [Logan](https://twitter.com/LoganGreer)
@@ -703,10 +698,6 @@ Fix template engine bugs
 - Fix bug with template editor and ensure POST error messages are passed to client properly through ajax
   - to trigger, submit a >5mb file on web template editor
 - Fix bug with forking / editing new templates and tell [Jarrod](message:%3CCABTvy21cgVxV2dh3VT0AHHGrk_AF3gRFE5o-RcXc67tBgr%3DH6Q@mail.gmail.com%3E) when local template folders better reflect template names
-
-Fix the WordPress importer
-- Fix bug with wordpress importer 
-- follow up with [Simon](message:%3CA7A4BA89-81F2-44A4-B3EE-AF9B8EACA5DE@simonsmailus.com%3E)
 
 Fix a date metadata bug on one site
 - Fix bug with date metadata on [Vincent](message:%3CCABTvy201o5yoUk1GHViXAtmD2kfB7ruetYxoxJonVGMLO%3D7YVw@mail.gmail.com%3E)'s blog and follow up. I suspect it's to do with the ordering of date tokens.
