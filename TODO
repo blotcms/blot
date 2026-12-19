@@ -856,9 +856,6 @@ Deploy the proxy from GitHub
 
 ---
 
-Add single sign-on
-- Add support for SSO then tell [Prathamesh](message:%3CCABTvy220BbBjYXhSpmvwWGQROL76aJMdiHj0R0g49JQ0vBdsMA@mail.gmail.com%3E)
-
 Show friendlier camera names in photo details
 - Improve the camera make and model names extracted by exiftool using a third-party library, e.g. SONY ILCE-7M3 -> Sony α7 III
 - [ ] Tell [Chuck](message:%3CCABTvy22cU%3DgQkbKAaTnCGHUHFe2DQcKGOeWkCAfZ8qm7H%3DXy9Q@mail.gmail.com%3E)
