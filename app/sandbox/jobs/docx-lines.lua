@@ -20,6 +20,10 @@ local M = {}
 
 local MAX_LINE = 100
 local MAX_STYLES = 2000
+-- Most lines joined into one paragraph, and the largest document.xml looked at
+-- (a bigger one is left as it is), so the step cannot run long
+local MAX_GROUP = 500
+local MAX_XML = 8 * 1024 * 1024
 
 local function attr(tag, name)
   return tag:match("w:" .. name .. '="([^"]*)"')
@@ -41,18 +45,19 @@ local function read_styles(xml)
   for opening, body in xml:gmatch("(<w:style [^>]*>)(.-)</w:style>") do
     count = count + 1
     if count > MAX_STYLES then break end
-    if attr(opening, "type") == "paragraph" then
-      local id = attr(opening, "styleId")
-      if id then
-        local based = body:match("<w:basedOn [^>]*>")
-        styles[id] = {
-          based = based and attr(based, "val"),
-          ppr = body:match("<w:pPr>(.-)</w:pPr>") or "",
-          name = (body:match('<w:name w:val="([^"]*)"') or ""):lower(),
-        }
-        if attr(opening, "default") == "1" or attr(opening, "default") == "true" then
-          default = id
-        end
+    local kind = attr(opening, "type")
+    local id = attr(opening, "styleId")
+    if id and (kind == "paragraph" or kind == "character") then
+      local based = body:match("<w:basedOn [^>]*>")
+      styles[id] = {
+        based = based and attr(based, "val"),
+        ppr = body:match("<w:pPr>(.-)</w:pPr>") or "",
+        rpr = (body:gsub("<w:pPr>.-</w:pPr>", "", 1)):match("<w:rPr>(.-)</w:rPr>") or "",
+        name = (body:match('<w:name w:val="([^"]*)"') or ""):lower(),
+      }
+      if kind == "paragraph"
+        and (attr(opening, "default") == "1" or attr(opening, "default") == "true") then
+        default = id
       end
     end
   end
@@ -96,6 +101,18 @@ local function gap(list, side)
   return 0
 end
 
+-- Whether a style, or one it is based on, makes text bold (nil: it doesn't say)
+local function style_bold(id, styles)
+  local seen = {}
+  while id and styles[id] and not seen[id] do
+    seen[id] = true
+    local b = styles[id].rpr:match("<w:b[ />][^>]*>?")
+    if b then return is_on(b) end
+    id = styles[id].based
+  end
+  return nil
+end
+
 local function text_of(body)
   local parts = {}
   for text in body:gmatch("<w:t>([^<]*)</w:t>") do parts[#parts + 1] = text end
@@ -103,7 +120,21 @@ local function text_of(body)
   return table.concat(parts)
 end
 
+local ENTITIES = { amp = "&", lt = "<", gt = ">", quot = '"', apos = "'" }
+
+-- The characters of the text, with each entity (&amp;, &#8217;) counted as one
+local function decode(text)
+  return (text:gsub("&(#?%w+);", function(name)
+    if ENTITIES[name] then return ENTITIES[name] end
+    local code = name:match("^#x(%x+)$")
+    code = code and tonumber(code, 16) or name:match("^#(%d+)$") and tonumber(name:sub(2))
+    if code and code > 0 and code <= 0x10FFFF then return utf8.char(code) end
+    return nil
+  end))
+end
+
 local function visible_length(text)
+  text = decode(text)
   local trimmed = text:gsub("^%s+", ""):gsub("%s+$", "")
   return utf8.len(trimmed) or #trimmed, trimmed
 end
@@ -148,12 +179,21 @@ local function describe(paragraph, styles, default, defaults)
   if length == 0 or length > MAX_LINE then return nil end
 
   -- bold from end to end is a title, which the converter makes a heading
+  local paragraph_bold = style_bold(style, styles)
   local bold, plain = false, false
   for run in body:gmatch("<w:r[ >].-</w:r>") do
     if run:find("<w:t[ >]") and visible_length(text_of(run)) > 0 then
       local rpr = run:match("<w:rPr>(.-)</w:rPr>") or ""
       local b = rpr:match("<w:b[ />][^>]*>")
-      if b and is_on(b) then bold = true else plain = true end
+      local on
+      if b then
+        on = is_on(b)
+      else
+        local run_style = rpr:match('<w:rStyle w:val="([^"]*)"')
+        on = run_style and style_bold(run_style, styles)
+        if on == nil then on = paragraph_bold end
+      end
+      if on then bold = true else plain = true end
     end
   end
   if bold and not plain then return nil end
@@ -164,6 +204,8 @@ local function describe(paragraph, styles, default, defaults)
     before = gap(list, "before"),
     after = gap(list, "after"),
     contextual = contextual ~= nil and is_on(contextual),
+    ind = ppr:match("<w:ind [^>]*>") or "",
+    jc = ppr:match("<w:jc [^>]*>") or "",
     text = text,
   }
 end
@@ -200,18 +242,31 @@ local function top_level(xml)
   return found
 end
 
-local function joined(left, right)
-  -- the right paragraph's runs, after a line break, at the end of the left
-  local runs = right:gsub("^<w:p[^>]*>", "", 1)
-  runs = runs:gsub("<w:pPr>.-</w:pPr>", "", 1)
-  runs = runs:gsub("</w:p>$", "", 1)
-  local start = left:gsub("</w:p>$", "", 1)
-  return start .. "<w:r><w:br/></w:r>" .. runs .. "</w:p>"
+-- The paragraphs from first to last as one: the first's opening tag and
+-- properties, then every paragraph's runs with a line break between them
+local function joined(xml, paragraphs, first, last)
+  local parts = {}
+  for j = first, last do
+    local text = xml:sub(paragraphs[j][1], paragraphs[j][2])
+    local opening, ppr, runs = text:match("^(<w:p[^>]*>)(<w:pPr>.-</w:pPr>)(.*)</w:p>$")
+    if not opening then
+      opening, runs = text:match("^(<w:p[^>]*>)(.*)</w:p>$")
+      ppr = ""
+    end
+    if j == first then
+      parts[#parts + 1] = opening .. ppr
+    else
+      parts[#parts + 1] = "<w:r><w:br/></w:r>"
+    end
+    parts[#parts + 1] = runs
+  end
+  parts[#parts + 1] = "</w:p>"
+  return table.concat(parts)
 end
 
 -- The document.xml with the lines Word shows together joined
 function M.join(xml, styles_xml)
-  if type(xml) ~= "string" then return xml end
+  if type(xml) ~= "string" or #xml > MAX_XML then return xml end
   local styles, default, defaults = read_styles(styles_xml)
   local paragraphs = top_level(xml)
   if #paragraphs < 2 then return xml end
@@ -224,7 +279,9 @@ function M.join(xml, styles_xml)
     -- the first paragraphs, as long as they read "name: value", are the
     -- document's metadata, which the converter reads one paragraph at a time
     if leading and not position.empty then
-      if d and d.text:match("^[^%s:]+:") then d = nil else leading = false end
+      -- whether or not the line could be joined, as it could be too long
+      local _, plain = visible_length(text_of(text))
+      if plain:match("^[^%s:]+:") then d = nil else leading = false end
     end
     info[i] = d
   end
@@ -242,17 +299,15 @@ function M.join(xml, styles_xml)
         local same = n.style == e.style
         local spaced = math.max(e.after, n.before) > 0
         if same and (e.contextual or n.contextual) then spaced = false end
-        if not same or spaced or between:find("%S") then break end
+        local alike = n.ind == e.ind and n.jc == e.jc
+        if not same or not alike or spaced or last - i + 1 >= MAX_GROUP
+          or between:find("%S") then break end
         last = last + 1
       end
     end
     if last > i then
-      local text = xml:sub(paragraphs[i][1], paragraphs[i][2])
-      for j = i + 1, last do
-        text = joined(text, xml:sub(paragraphs[j][1], paragraphs[j][2]))
-      end
       out[#out + 1] = xml:sub(cursor, paragraphs[i][1] - 1)
-      out[#out + 1] = text
+      out[#out + 1] = joined(xml, paragraphs, i, last)
       cursor = paragraphs[last][2] + 1
     end
     i = last + 1
