@@ -55,8 +55,13 @@ const Sortable = require("../../../js/sortable.js");
 
   const announcer = document.getElementById("menu-announcer");
 
+  // Cleared first so the same message is read out again
   function announce(message) {
-    if (announcer) announcer.textContent = message;
+    if (!announcer) return;
+    announcer.textContent = "";
+    setTimeout(() => {
+      announcer.textContent = message;
+    }, 50);
   }
 
   function rows() {
@@ -84,17 +89,23 @@ const Sortable = require("../../../js/sortable.js");
         );
       });
       const remove = section.querySelector(".removeLink");
-      if (remove) remove.setAttribute("aria-label", "Delete " + label);
+      if (remove) {
+        remove.setAttribute(
+          "aria-label",
+          (remove.classList.contains("page") ? "How to remove " : "Delete ") +
+            label
+        );
+      }
     });
   }
 
   function moveRow(button) {
     const section = button.closest("section");
     const up = button.dataset.move === "up";
-    const sibling = up
-      ? section.previousElementSibling
-      : section.nextElementSibling;
-    const label = rowLabel(section, rows().indexOf(section));
+    const list = rows();
+    const at = list.indexOf(section);
+    const sibling = list[at + (up ? -1 : 1)];
+    const label = rowLabel(section, at);
 
     if (!sibling) {
       announce(label + " is already " + (up ? "first" : "last"));
