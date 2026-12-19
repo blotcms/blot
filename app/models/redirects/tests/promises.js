@@ -55,6 +55,15 @@ describe("redirects (promise form)", function () {
     expect(await Redirects.check(id, "/none?utm=1")).toBeFalsy();
   });
 
+  it("does not send a URL with a query to itself", async function () {
+    const id = this.blog.id;
+
+    await Redirects.set(id, [{ from: "/page", to: "/page?lang=en" }]);
+
+    expect(await Redirects.check(id, "/page")).toEqual("/page?lang=en");
+    expect(await Redirects.check(id, "/page?lang=en")).toBeFalsy();
+  });
+
   it("rejects instead of throwing when an argument is invalid", async function () {
     await expectAsync(Redirects.list(123)).toBeRejected();
   });

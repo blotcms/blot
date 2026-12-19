@@ -71,7 +71,12 @@ async function check(blogID, input) {
 
   if (!withoutQuery) return;
 
-  return carryQuery(withoutQuery, input.slice(queryStart));
+  const to = carryQuery(withoutQuery, input.slice(queryStart));
+
+  // A rule such as /page to /page?lang=en would send /page?lang=en to itself
+  if (to === input) return;
+
+  return to;
 }
 
 module.exports = check;
