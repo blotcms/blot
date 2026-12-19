@@ -13,7 +13,9 @@ describe("summary", function () {
         false
       );
 
-      return summary($, input.title || "");
+      return summary($, input.title || "", {
+        titleFromH1: Boolean(input.titleFromH1),
+      });
     };
   });
 
@@ -100,6 +102,7 @@ describe("summary", function () {
       expect(
         this.summary({
           title: "Title",
+          titleFromH1: true,
           html: "<h2>A subtitle</h2><p>First paragraph.</p>",
         })
       ).toEqual("A subtitle. First paragraph");
@@ -123,11 +126,11 @@ describe("summary", function () {
       ).toEqual("Intro. More");
     });
 
-    it("ignores an h2 that is the title", function () {
+    it("ignores a first h2 when the title did not come from an h1", function () {
       expect(
         this.summary({
           title: "Title",
-          html: "<h2>Title</h2><p>First paragraph.</p>",
+          html: "<h2>Introduction</h2><p>First paragraph.</p>",
         })
       ).toEqual("First paragraph");
     });

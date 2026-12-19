@@ -175,7 +175,9 @@ function Prepare(entry, options = {}) {
           { decodeEntities: false, withDomLvl1: false },
           false
         );
-  entry.summary = Summary($summary, title || "");
+  entry.summary = Summary($summary, title || "", {
+    titleFromH1: Boolean(entry.titleTag),
+  });
   debug(entry.path, "Generated  summary");
 
   debug(entry.path, "Generating internal links");

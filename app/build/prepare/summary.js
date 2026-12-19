@@ -13,7 +13,7 @@ function normalize(str) {
   return he.decode(str).replace(/\s/g, " ").trim();
 }
 
-function summary($, title) {
+function summary($, title, { titleFromH1 = false } = {}) {
   let summary;
 
   // Serializing the document costs as much as parsing it: only when logging
@@ -21,17 +21,18 @@ function summary($, title) {
 
   title = normalize(title);
 
-  // A subtitle is an h2 directly after the title, or the first element when
-  // the title's h1 has already been taken out of the tree (see title.js). It
-  // leads the summary. Any other heading is still dropped below. An h2 that
-  // is the title itself (a post with no h1) is not a subtitle.
+  // A subtitle is an h2 directly after the title's h1. The h1 is normally
+  // already out of the tree (see title.js, titleFromH1), so then the subtitle
+  // is the first element. Without an h1 title the first h2 is just a section
+  // heading, so it stays out. It leads the summary; any other heading is
+  // still dropped below.
   const first = $.root().children().first();
-  const subtitle = first.is("h1") ? first.next() : first;
+  const subtitle = first.is("h1") ? first.next() : titleFromH1 ? first : $();
 
   if (subtitle.is("h2")) {
     let text = normalize(subtitle.text());
 
-    if (text && text.toLowerCase() !== title.toLowerCase()) {
+    if (text) {
       if (puncs.indexOf(text.slice(-1)) === -1) text += ".";
       subtitle.replaceWith($("<p></p>").text(text));
     }
