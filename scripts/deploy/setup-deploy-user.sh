@@ -103,7 +103,9 @@ fi
 
 # The proxy deploy lock, which deploys took as this user and now take as root
 if [ -e /tmp/blot-proxy-deploy.lock ] && [ "$(stat -c %U /tmp/blot-proxy-deploy.lock)" = "${DEPLOY_USER}" ]; then
-  if flock -n /tmp/blot-proxy-deploy.lock true; then
+  # Opened read-only, not created: fs.protected_regular stops root opening
+  # another user's file in /tmp with O_CREAT, which flock <file> uses
+  if flock -n 9 9< /tmp/blot-proxy-deploy.lock; then
     log "Recreating /tmp/blot-proxy-deploy.lock as root"
     rm -f /tmp/blot-proxy-deploy.lock
     install -m 644 -o root -g root /dev/null /tmp/blot-proxy-deploy.lock
