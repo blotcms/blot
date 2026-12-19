@@ -2,12 +2,12 @@ name: app-e2e
 
 # A real round trip through the proxy to a Blot app (site + dashboard sign in /
 # sign out and a saved setting, a seeded blog rendering on its own vhost, the
-# client for pushing to a blog), gating deploy.yml.
+# client for pushing to a blog), gating deploys (blot-deploy waits for it).
 #
 # Its own workflow so it runs on every PR and every push to master: GitHub's
 # path filters are per workflow, and integration.yml filters the rest of the
 # proxy suites. On master it runs the unit image unit-image.yml pushes
-# (:<sha>-arm64), the bytes deploy.yml ships, as docker-compose.unit.yml. A PR
+# (:<sha>-arm64), the bytes a deploy ships, as docker-compose.unit.yml. A PR
 # can't rely on that image (unit-image.yml builds it only when its paths changed), so there it builds
 # its own proxy image and runs the production app image unit-image.yml pushes
 # (:prod-<sha>-arm64), which also stands in for a boot check of the prod target.

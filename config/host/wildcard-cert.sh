@@ -4,7 +4,7 @@
 # /etc/ssl/private/letsencrypt-domain.pem and .key, which
 # proxy/deploy/blue-green.sh needs before it will start a unit in fresh mode.
 # Run it after Redis on the host has synced (it only reads, so a read-only
-# replica is fine), and before the first deploy-units. Safe to re-run.
+# replica is fine), and before the first unit deploy. Safe to re-run.
 #
 # From the maintainer's Mac (or cycle.sh) it sends itself to the host over ssh
 # and runs there with sudo. On the host, as root:

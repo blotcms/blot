@@ -302,9 +302,29 @@ old_image() {
   local blue green
   blue=$(docker_field "$OLD_NOW" blot-blue '{{.Config.Image}}')
   green=$(docker_field "$OLD_NOW" blot-green '{{.Config.Image}}')
-  [ -n "$blue" ] && [ "$blue" = "$green" ] || die "blot-blue ($blue) and blot-green ($green) on $OLD_NOW do not run one image: finish that deploy first"
-  [[ ${blue##*:} =~ ^[0-9a-f]{40}$ ]] || die "cannot tell the commit of $blue on $OLD_NOW"
+  [ -n "$blue" ] && [ "$(image_commit "$blue")" = "$(image_commit "$green")" ] && same_digest "$blue" "$green" || die "blot-blue ($blue) and blot-green ($green) on $OLD_NOW do not run one image: finish that deploy first"
+  [[ $(image_commit "$blue") =~ ^[0-9a-f]{40}$ ]] || die "cannot tell the commit of $blue on $OLD_NOW"
   echo "$blue"
+}
+
+# The commit of a unit image reference: its tag. blot-deploy runs units from
+# <repository>:<sha>@sha256:<digest>, so the digest goes first.
+image_commit() { # image_commit <image>
+  local ref=${1%@*}
+  echo "${ref##*:}"
+}
+
+# same_digest <image> <image>: false only when both name a digest and they differ
+same_digest() {
+  [[ $1 != *@sha256:* || $2 != *@sha256:* || ${1#*@} = "${2#*@}" ]]
+}
+
+# image_digest <host> <image>: the sha256:<hex> digest of a unit image, from
+# its reference or else from the host's copy of it. Empty if neither says.
+image_digest() {
+  case "$2" in *@sha256:*) echo "${2#*@}" && return ;; esac
+  on "$1" "sudo docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' $2" 2> /dev/null |
+    sed -n 's/.*@\(sha256:[0-9a-f]\{64\}\)$/\1/p' | head -n 1 || true
 }
 
 probe() { # probe <ip> <host> <path>: the status of that request, from the new host
@@ -352,7 +372,7 @@ phase_launch() {
     id=$(echo "$found" | awk '{print $1}'); address=$(echo "$found" | awk '{print $2}')
     say "$id is already this cycle's new host: setting it up again"
     check_world "$id"
-    [ -n "${BLOT_DEPLOY_PUBLIC_KEY:-}" ] || [ ! -f "$HOME/.ssh/blot-deploy.pub" ] || BLOT_DEPLOY_PUBLIC_KEY=$(cat "$HOME/.ssh/blot-deploy.pub")
+    [ -n "${BLOT_DEPLOY_PUBLIC_KEY:-}" ] || [ ! -f "$HOME/.ssh/blot-deploy-agent.pub" ] || BLOT_DEPLOY_PUBLIC_KEY=$(cat "$HOME/.ssh/blot-deploy-agent.pub")
     act env SSH_OPTS="$(new_host_ssh)" \
       REDIS_MAXMEMORY="${REDIS_MAXMEMORY:-}" BLOT_SSH_PORT="${BLOT_SSH_PORT:-}" BLOT_DEPLOY_PUBLIC_KEY="${BLOT_DEPLOY_PUBLIC_KEY:-}" \
       "$HERE/bootstrap.sh" "ec2-user@$address"
@@ -448,10 +468,8 @@ for f in secrets.env proxy.env; do
     echo changed
   fi
 done
-# setup-deploy-user.sh ran before these files existed.
-setfacl -m u:deploy:r,u:ec2-user:r /etc/blot/secrets.env /etc/blot/proxy.env
-runuser -u deploy -- test -r /etc/blot/proxy.env
-runuser -u deploy -- test -r /etc/blot/secrets.env
+# Deploys run as root (blot-deploy), so only ec2-user's scripts need to read them.
+setfacl -m u:ec2-user:r /etc/blot/secrets.env /etc/blot/proxy.env
 EOF
 )
 
@@ -463,7 +481,7 @@ copy_env() {
   local out
   out=$(on "$OLD_NOW" "sudo tar -C /etc/blot -cf - secrets.env proxy.env" |
     pipe_to "$NEW" "sudo bash -c $(printf %q "$ENV_SCRIPT") cycle $SOCKET") ||
-    die "could not copy the env files from $OLD_NOW to $NEW, or deploy cannot read them"
+    die "could not copy the env files from $OLD_NOW to $NEW"
   case "$out" in *changed*) ENV_CHANGED=1 ;; esac
   # phase_app removes the marker once the units are verified.
   ! on "$NEW" "test -e /etc/blot/cycle-env-pending" || ENV_CHANGED=1
@@ -537,7 +555,10 @@ phase_app() {
   on "$OLD_NOW" "sudo bash -c 'f=/tmp/blot-proxy-deploy.lock; [ ! -e \$f ] || { exec 9< \$f; flock -n 9; }'" ||
     need "a deploy is running on $OLD_NOW: wait for it, then run app again"
 
-  IMAGE=$(old_image); sha=${IMAGE##*:}
+  IMAGE=$(old_image); sha=$(image_commit "$IMAGE")
+  # The new host pulls this exact image: a tag pushed again since cannot change it
+  digest=$(image_digest "$OLD_NOW" "$IMAGE")
+  [ -n "$digest" ] || die "cannot tell the digest of $IMAGE on $OLD_NOW"
   echo "Image: $IMAGE"
 
   say "Env files, backup settings and the wildcard certificate"
@@ -550,7 +571,8 @@ phase_app() {
   act on "$NEW" "sudo systemctl start docker"
   # A unit only reads the env files when it is created, so edited ones mean
   # replacing it even though it already runs this image.
-  act env BLOT_DEPLOY_TARGET="$NEW" PROXY_DEPLOY_IGNORE_PAUSE=1 PROXY_VERIFY_SKIP_REDIS_WRITE=1 \
+  act env BLOT_DEPLOY_HOST_CYCLE=1 BLOT_DEPLOY_TARGET="$NEW" BLOT_DEPLOY_DIGEST="$digest" \
+    PROXY_DEPLOY_IGNORE_PAUSE=1 PROXY_VERIFY_SKIP_REDIS_WRITE=1 \
     PROXY_DEPLOY_FORCE="${ENV_CHANGED:+1}" "$ROOT/scripts/deploy/units.sh" "$sha"
 
   [ -z "$DRY_RUN" ] || { echo "would check the units and curl the site through $NEW's private IP"; return 0; }
@@ -636,7 +658,8 @@ stop_old_units() {
 # can go stale again before the Elastic IP moves.
 CACHE_EMPTIED=""
 empty_new_cache() {
-  act on "$NEW" "\$HOME/proxy-deploy/reset-cache.sh ${IMAGE##*:}" && CACHE_EMPTIED=1
+  # From the scripts of the release blot-deploy last deployed there
+  act on "$NEW" "sudo /var/lib/blot-deploy/live/proxy/deploy/reset-cache.sh $IMAGE" && CACHE_EMPTIED=1
 }
 
 unfreeze() {
@@ -740,7 +763,8 @@ phase_switch() {
 
   problem=$(units_ok "$NEW") || need "$NEW: $problem"
   IMAGE=$(docker_field "$NEW" blot-blue '{{.Config.Image}}')
-  [ "$IMAGE" = "$(old_image)" ] || need "$NEW runs $IMAGE, not the old host's image: run app"
+  old_host_image=$(old_image)
+  [ "$(image_commit "$IMAGE")" = "$(image_commit "$old_host_image")" ] && same_digest "$IMAGE" "$old_host_image" || need "$NEW runs $IMAGE, not the old host's image: run app"
   on "$NEW" "test -e $PAUSE_FILE" || need "deploys are not paused on $NEW: run app"
   host=$(env_value "$NEW" BLOT_HOST)
   [ -n "$host" ] || need "no BLOT_HOST in $NEW's proxy.env"
@@ -858,9 +882,11 @@ phase_settle() {
     IMAGE=$(docker_field "$NEW" blot-blue '{{.Config.Image}}')
     # Forced: units already on this image would be skipped, and the point is the
     # once-at-boot steps that failed on the replica (onceAtStartup, folders()).
-    say "Rolling deploy of ${IMAGE##*:} on $NEW"
-    act env BLOT_DEPLOY_TARGET="$NEW" PROXY_DEPLOY_IGNORE_PAUSE=1 PROXY_DEPLOY_FORCE=1 \
-      "$ROOT/scripts/deploy/units.sh" "${IMAGE##*:}"
+    say "Rolling deploy of $(image_commit "$IMAGE") on $NEW"
+    digest=$(image_digest "$NEW" "$IMAGE")
+    act env BLOT_DEPLOY_HOST_CYCLE=1 BLOT_DEPLOY_TARGET="$NEW" BLOT_DEPLOY_DIGEST="$digest" \
+      PROXY_DEPLOY_IGNORE_PAUSE=1 PROXY_DEPLOY_FORCE=1 \
+      "$ROOT/scripts/deploy/units.sh" "$(image_commit "$IMAGE")"
   else
     echo "Deploys are not paused on $NEW: the rolling deploy has happened"
   fi
@@ -1094,7 +1120,7 @@ phase_restore() {
   step "The units, commit $COMMIT"
   act on "$NEW" "sudo systemctl start docker"
   # Redis is a master here, so this is an ordinary deploy, writes included.
-  act env BLOT_DEPLOY_TARGET="$NEW" PROXY_DEPLOY_FORCE="${ENV_CHANGED:+1}" "$ROOT/scripts/deploy/units.sh" "$COMMIT"
+  act env BLOT_DEPLOY_HOST_CYCLE=1 BLOT_DEPLOY_TARGET="$NEW" PROXY_DEPLOY_FORCE="${ENV_CHANGED:+1}" "$ROOT/scripts/deploy/units.sh" "$COMMIT"
   if [ -n "$DRY_RUN" ]; then
     echo "would check the units and curl the site through $NEW's private IP"
   else

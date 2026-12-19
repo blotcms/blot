@@ -30,6 +30,7 @@ BANS=$TMP/tree/data/bans.txt
 CYCLE=$TMP/tree/config/host/cycle.sh
 OLD_SHA=1111111111111111111111111111111111111111
 IMAGE=ghcr.io/blotcms/blot:$OLD_SHA
+DIGEST=sha256:$(printf 'd%.0s' {1..64}) # what the ssh stub says the image's digest is
 
 # ---- stubs ---------------------------------------------------------------
 
@@ -92,6 +93,7 @@ case "$cmd" in
   *"docker inspect"*"State.Health"*) [ -e "$W/units.$m" ] && echo healthy ;;
   *"docker inspect"*"Config.Env"*) [ -e "$W/units.$m" ] && cat "$W/env.$m" ;;
   *"docker inspect"*"Config.Image"*) cat "$W/image.$m" ;;
+  *"docker image inspect"*"RepoDigests"*) [ -n "${STUB_NO_DIGEST:-}" ] || echo "ghcr.io/blotcms/blot@sha256:$(printf 'd%.0s' {1..64})" ;;
   *"docker inspect"*) echo running ;;
   *"docker stop"*) rm -f "$W/units.$m" ;;
   *"read-only.js on"*) touch "$W/frozen" ;;
@@ -191,7 +193,7 @@ echo master > "$W/role.new"; echo slave > "$W/role.old"; echo 10.0.0.2 > "$W/mas
 EOF
 cat > "$TMP/tree/scripts/deploy/units.sh" << 'EOF'
 #!/bin/bash
-echo "units.sh $* target=$BLOT_DEPLOY_TARGET ignore_pause=${PROXY_DEPLOY_IGNORE_PAUSE:-} force=${PROXY_DEPLOY_FORCE:-} skip_write=${PROXY_VERIFY_SKIP_REDIS_WRITE:-}" >> "$W/calls"
+echo "units.sh $* target=$BLOT_DEPLOY_TARGET cycle=${BLOT_DEPLOY_HOST_CYCLE:-} digest=${BLOT_DEPLOY_DIGEST:-} ignore_pause=${PROXY_DEPLOY_IGNORE_PAUSE:-} force=${PROXY_DEPLOY_FORCE:-} skip_write=${PROXY_VERIFY_SKIP_REDIS_WRITE:-}" >> "$W/calls"
 [ -z "${STUB_UNITS_FAIL:-}" ] || exit 1
 touch "$W/units.new"
 grep -q '^BLOT_REDIS_SOCKET=/run/blot/redis/redis.sock$' "$W/etc.new/secrets.env" && echo '["BLOT_REDIS_SOCKET=/run/blot/redis/redis.sock"]' > "$W/env.new"
@@ -429,6 +431,10 @@ rm "$W/nomount.new"
 run --drill --dry-run app old new
 status_is "app dry run works" 0
 no_changes "app dry run"
+STUB_NO_DIGEST=1 run --drill app old new
+refused "app needs the old image's digest"
+has "and says so" "$OUT" "cannot tell the digest"
+lacks "and deploys nothing without it" "$CALLS" "units.sh"
 chmod 640 "$W/etc.old/secrets.env" "$W/etc.old/proxy.env"
 run --drill --verify-host blog.blot.test app old new
 status_is "app works" 0
@@ -437,7 +443,7 @@ has "deploys pause on the new host" "$CALLS" "ssh new [new]: sudo mkdir -p /etc/
 before "pause before anything starts" "deploy-paused" "units.sh"
 before "the certificate before the units" "wildcard-cert.sh new" "units.sh"
 before "docker starts before the units" "systemctl start docker" "units.sh"
-has "the old host's image, skipping the write check, past the pause" "$CALLS" "units.sh $OLD_SHA target=new ignore_pause=1 force=1 skip_write=1"
+has "the old host's image, skipping the write check, past the pause" "$CALLS" "units.sh $OLD_SHA target=new cycle=1 digest=$DIGEST ignore_pause=1 force=1 skip_write=1"
 has "the socket goes in the new secrets.env" "$(cat "$W/etc.new/secrets.env")" "BLOT_REDIS_SOCKET=/run/blot/redis/redis.sock"
 has "and the new proxy.env" "$(cat "$W/etc.new/proxy.env")" "PROXY_REDIS_HOST=unix:/run/blot/redis/redis.sock"
 lacks "replacing the old value" "$(cat "$W/etc.new/proxy.env")" "PROXY_REDIS_HOST=10.0.0.200"
@@ -585,8 +591,9 @@ has "the freeze goes on through the old host's units" "$CALLS" "ssh direct [old]
 before "bans leave the old host first" "bans.sh export direct" "read-only.js on"
 before "freeze, then promote" "read-only.js on --ttl 900" "promote.sh --yes direct new"
 before "the locks, then promote" "ssh direct [old]: sudo docker exec blot-blue node scripts/read-only.js status" "promote.sh --yes direct new"
-before "freeze, then the cache" "read-only.js on --ttl 900" "reset-cache.sh $OLD_SHA"
-before "the cache, then promote" "reset-cache.sh $OLD_SHA" "promote.sh --yes direct new"
+has "the cache is emptied with the full image reference, which a pull by digest leaves" "$CALLS" "reset-cache.sh $IMAGE"
+before "freeze, then the cache" "read-only.js on --ttl 900" "reset-cache.sh $IMAGE"
+before "the cache, then promote" "reset-cache.sh $IMAGE" "promote.sh --yes direct new"
 [ "$(printf '%s\n' "$CALLS" | grep -c "reset-cache.sh")" = 1 ] && ok "the cache is emptied once, not again after the promotion" ||
   fail "the cache is emptied $(printf '%s\n' "$CALLS" | grep -c "reset-cache.sh") times"
 before "promote, then the Elastic IP" "promote.sh --yes direct new" "associate-address"
@@ -728,7 +735,7 @@ rm -f "$W/override_cfg"
 run --drill --eip eipalloc-0a settle old new
 status_is "settle works" 0
 has "settle follows the Elastic IP without the alias being edited" "$(cat "$W/override_cfg")" "HostName 203.0.113.9"
-has "a forced rolling deploy of the same image" "$CALLS" "units.sh $OLD_SHA target=new ignore_pause=1 force=1 skip_write="
+has "a forced rolling deploy of the same image" "$CALLS" "units.sh $OLD_SHA target=new cycle=1 digest=$DIGEST ignore_pause=1 force=1 skip_write="
 has "the dashboard is checked" "$CALLS" "https://blot.test/sites/log-in"
 before "deploy, then deploys resume" "units.sh" "rm -f /etc/blot/deploy-paused"
 lacks "no volumes to retag" "$CALLS" "create-tags"
@@ -887,7 +894,7 @@ touch "$W/etc.new/cycle-env-pending"
 cp "$TMP/in/secrets.env" "$TMP/in/proxy.env" "$W/etc.new/"
 run --drill "${INPUTS[@]}" --yes restore new
 status_is "restore with the marker present works" 0
-has "the units are redeployed by force" "$CALLS" "units.sh $COMMIT_SHA"
+has "the units are redeployed by force" "$CALLS" "units.sh $COMMIT_SHA target=new cycle=1 digest= "
 [ ! -e "$W/etc.new/cycle-env-pending" ] && ok "and the marker is cleared afterwards" || fail "the marker is still there"
 
 echo "# restore: production"

@@ -379,6 +379,8 @@ check "and it stays off by default" '[ $RC = 0 ] && ! called "skip-redis-write"'
 
 reset units; bash "$DEPLOY/reset-cache.sh" "$UNIT_IMG" >"$T/out" 2>&1; RC=$?
 check "reset-cache.sh empties the cache with the units running" '[ $RC = 0 ] && called "docker run --rm --user 0 --entrypoint sh" && ! called "docker stop"'
+reset units; bash "$DEPLOY/reset-cache.sh" "$UNIT_IMG@sha256:$(printf 'a%.0s' {1..64})" >"$T/out" 2>&1; RC=$?
+check "reset-cache.sh takes an image by digest, as cycle.sh passes it" '[ $RC = 0 ] && called "docker run --rm --user 0 --entrypoint sh .*@sha256:"'
 
 reset units; set_image blot-blue $UNIT_IMG; set_image blot-green $UNIT_IMG; FAKE_UNHEALTHY=blot-green bluegreen
 check "an unhealthy unit is replaced even on the right image (here the replacement is unhealthy too: rolled back); the healthy one is not touched" \
