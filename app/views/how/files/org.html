@@ -38,6 +38,15 @@ Tags: test, org-mode, blot
 
 <pre class="text with-chrome" title="Post.org">[[https://blot.im/][Blot]]</pre>
 
+<p>To link to another post, link to its Org file. With no description, the link shows that post’s title. Add a heading or a custom ID to link to that part of the post:</p>
+
+<pre class="text with-chrome" title="Post.org">[[file:Another post.org][Another post]]
+[[file:Another post.org]]
+[[file:Another post.org::*A heading]]
+[[file:Another post.org::#custom-id]]</pre>
+
+<p>A link to a heading in the same post works too: <code>[[*A heading][Read on]]</code>.</p>
+
 <h2>Images</h2>
 
 <p>Use the following syntax to add images:</p>
