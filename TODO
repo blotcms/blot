@@ -714,9 +714,6 @@ Fix the WordPress importer
 Fix a date metadata bug on one site
 - Fix bug with date metadata on [Vincent](message:%3CCABTvy201o5yoUk1GHViXAtmD2kfB7ruetYxoxJonVGMLO%3D7YVw@mail.gmail.com%3E)'s blog and follow up. I suspect it's to do with the ordering of date tokens.
 
-Fix escaping problems in posts with TeX
-- Fix bug with potentially TeX-related escaping issues and tell [Anthony](message:%3CCABTvy22bAuFh6d8wNoMTrAT5Xy94b6XtRMPQ_AZy9T-tjF6jOg@mail.gmail.com%3E) and Roy
-
 Fix variables passed to dateFormat
 - Fix issue with variable passed to dateFormat function and tell [Leo](message:%3CCABTvy21xJMXKTHaC4Xq_4Nkh7M%3DTvEA0Pht5TS3t5%2BfxMyeLAg@mail.gmail.com%3E)
 
