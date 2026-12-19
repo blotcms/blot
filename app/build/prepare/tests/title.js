@@ -5,8 +5,19 @@ describe("title parser", function () {
   beforeEach(function () {
     this.title = function (html, path) {
       const $ = cheerio.load(html, { decodeEntities: false }, false);
-      return Title($, path || "/Hello.txt");
+      // The subtitle is a node for summary.js; its own spec is below
+      const { subtitle, ...result } = Title($, path || "/Hello.txt");
+      return result;
     };
+  });
+
+  it("returns the h2 directly after the title's h1 as its subtitle", function () {
+    const $ = cheerio.load(
+      "<h1>Hello</h1><h2>World</h2><p>Foo</p>",
+      { decodeEntities: false },
+      false
+    );
+    expect($(Title($, "/Hello.txt").subtitle).text()).toEqual("World");
   });
 
   it("parses a title", function () {

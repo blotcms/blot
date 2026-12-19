@@ -1410,7 +1410,6 @@ Improve wikilinks
 ---
 
 Improve how Blot reads post metadata
-- Adjust summary generator such that a subtitle is used for summary text (i.e. an h2 directly following an h1) We still want to prevent the scenario in which a later h2 becomes the summary, though. Notify [Jessica and rebuild Jessica's site](message:%3CCABTvy229V7gwR6k5s0%2BSurQqKNe0baFon3mirye0kZjbDispEA@mail.gmail.com%3E)
 - Add support for entry property with escaped double quotes, tell [Jay](message:%3Cb98ab0c3-942b-4b35-b1e7-9ca040017f85@Spark%3E)
 
 Improve the questions section further

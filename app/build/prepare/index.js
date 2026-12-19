@@ -175,7 +175,11 @@ function Prepare(entry, options = {}) {
           { decodeEntities: false, withDomLvl1: false },
           false
         );
-  entry.summary = Summary($summary, title || "");
+  // The subtitle element belongs to $, so pass it only when the summary
+  // reads the same tree (a teaser break makes it parse the HTML again)
+  entry.summary = Summary($summary, title || "", {
+    subtitle: $summary === $ ? parsedTitle.subtitle : null,
+  });
   debug(entry.path, "Generated  summary");
 
   debug(entry.path, "Generating internal links");

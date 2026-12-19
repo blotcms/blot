@@ -1,6 +1,7 @@
 describe("summary", function () {
   const cheerio = require("cheerio");
   const summary = require("../summary");
+  const Title = require("../title");
 
   beforeEach(function () {
     this.summary = function (input) {
@@ -12,6 +13,12 @@ describe("summary", function () {
         },
         false
       );
+
+      // As in prepare/index.js: the title is taken out first
+      if (input.extractTitle) {
+        const parsed = Title($, "/post.txt");
+        return summary($, parsed.title, { subtitle: parsed.subtitle });
+      }
 
       return summary($, input.title || "");
     };
@@ -84,5 +91,94 @@ describe("summary", function () {
         html: "<p>Hello & &amp; foo</p><p>there</p>",
       })
     ).toEqual("Hello & & foo there");
+  });
+
+  describe("subtitles", function () {
+    it("uses an h2 directly after the h1, then the paragraph", function () {
+      expect(
+        this.summary({
+          title: "Title",
+          html: "<h1>Title</h1><h2>A subtitle</h2><p>First paragraph.</p>",
+        })
+      ).toEqual("A subtitle. First paragraph");
+    });
+
+    it("uses the h2 after the title's h1 once title.js removes it", function () {
+      expect(
+        this.summary({
+          extractTitle: true,
+          html: "<h1>Title</h1><h2>A subtitle</h2><p>First paragraph.</p>",
+        })
+      ).toEqual("A subtitle. First paragraph");
+    });
+
+    it("finds the subtitle when the title is not the first element", function () {
+      expect(
+        this.summary({
+          extractTitle: true,
+          html: "<p>Intro.</p><h1>Title</h1><h2>A subtitle</h2><p>Body.</p>",
+        })
+      ).toEqual("Intro. A subtitle. Body");
+    });
+
+    it("ignores an h2 before the title's h1", function () {
+      expect(
+        this.summary({
+          extractTitle: true,
+          html: "<h2>Section</h2><h1>Title</h1><p>Body.</p>",
+        })
+      ).toEqual("Body");
+    });
+
+    it("leaves math out of the subtitle", function () {
+      expect(
+        this.summary({
+          title: "Title",
+          html: '<h1>Title</h1><h2>On <span class="katex"><span class="katex-mathml">x^2</span>x2</span> squares</h2><p>Body.</p>',
+        })
+      ).toEqual("On squares. Body");
+    });
+
+    it("adds no full stop after a closing bracket or quote", function () {
+      expect(
+        this.summary({
+          title: "Title",
+          html: "<h1>Title</h1><h2>A subtitle (draft)</h2><p>Body.</p>",
+        })
+      ).toEqual("A subtitle (draft) Body");
+    });
+
+    it("keeps the subtitle's own punctuation", function () {
+      expect(
+        this.summary({
+          title: "Title",
+          html: "<h1>Title</h1><h2>Why?</h2><p>Because.</p>",
+        })
+      ).toEqual("Why? Because");
+    });
+
+    it("never uses an h2 that is not directly after the h1", function () {
+      expect(
+        this.summary({
+          title: "Title",
+          html: "<h1>Title</h1><p>Intro.</p><h2>Later</h2><p>More.</p>",
+        })
+      ).toEqual("Intro. More");
+    });
+
+    it("ignores a first h2 when the title did not come from an h1", function () {
+      expect(
+        this.summary({
+          title: "Title",
+          html: "<h2>Introduction</h2><p>First paragraph.</p>",
+        })
+      ).toEqual("First paragraph");
+    });
+
+    it("is unchanged without headings", function () {
+      expect(
+        this.summary({ title: "Title", html: "<p>First paragraph.</p>" })
+      ).toEqual("First paragraph");
+    });
   });
 });

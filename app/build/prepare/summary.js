@@ -13,11 +13,41 @@ function normalize(str) {
   return he.decode(str).replace(/\s/g, " ").trim();
 }
 
-function summary($, title) {
+// Never part of a summary, even inside a subtitle
+const EXCLUDED = "pre, .katex, script, object, iframe, style, img + .caption";
+
+function summary($, title, { subtitle = null } = {}) {
   let summary;
 
   // Serializing the document costs as much as parsing it: only when logging
   if (debug.enabled) debug($.html());
+
+  title = normalize(title);
+
+  // A subtitle is an h2 directly after the title's h1. title.js finds it
+  // before it takes the h1 out of the tree; when the h1 is still here (the
+  // HTML was parsed again), look for it at the top. It leads the summary;
+  // any other heading is still dropped below.
+  let $subtitle = $();
+
+  if (subtitle) {
+    $subtitle = $(subtitle);
+  } else {
+    const first = $.root().children().first();
+    if (first.is("h1")) $subtitle = first.next();
+  }
+
+  if ($subtitle.is("h2")) {
+    const $text = $subtitle.clone();
+    $text.find(EXCLUDED).remove();
+    let text = normalize($text.text()).replace(/ {2,}/g, " ");
+
+    if (text) {
+      // Only a subtitle ending in a letter or digit gets a full stop
+      if (/[\p{L}\p{N}]$/u.test(text)) text += ".";
+      $subtitle.replaceWith($("<p></p>").text(text));
+    }
+  }
 
   // We ignore the text content of
   // these tags for the summary
@@ -30,9 +60,7 @@ function summary($, title) {
   // ```
   // will be exluded
   // ```
-  $(
-    "pre, .katex, script, object, iframe, style, h1, h2, h3, h4, h5, h6, img + .caption"
-  ).remove();
+  $(EXCLUDED + ", h1, h2, h3, h4, h5, h6").remove();
 
   // add a space before the end of
   // each node so newlines look ok
@@ -40,7 +68,6 @@ function summary($, title) {
     $(this).append(" ");
   });
 
-  title = normalize(title);
   summary = normalize($(":root").text());
 
   if (summary.length > MAX_LENGTH) {
