@@ -21,4 +21,22 @@ describe("proxy authentication body limits", function () {
     expect(auth).toMatch(/reverse-proxy\.conf/);
     expect(auth).toMatch(/client_max_body_size 4k;/);
   });
+
+  it("refuses the credential-stuffing bot before node", function () {
+    const auth = contents.match(
+      /location ~\* \^\/sites\/\(log-in\|sign-up\|account\/password\)\(\/\|\$\) \{[\s\S]*?\n\}/
+    )[0];
+    const http = fs.readFileSync(
+      path.join(__dirname, "../config/http.conf"),
+      "utf8"
+    );
+
+    expect(auth).toMatch(/if \(\$auth_form_bot\) \{\s*return 403;\s*\}/);
+    expect(http).toMatch(
+      /map "\$request_method:\$http_user_agent" \$auth_form_bot/
+    );
+    expect(http).toMatch(
+      /"~\^POST:Mozilla[^"]*Chrome\/131\\\.0 Safari[^"]*\$" 1;/
+    );
+  });
 });
