@@ -3,17 +3,17 @@
 >
         <div class="source-code-header__links">
 				{{^view.isPackageJSON}}
-                <a class="smallLink {{selected.edit}}" href="{{{base}}}/source-code/{{view.name}}/edit">Edit</a>
+                <a class="smallLink {{selected.edit}}" href="{{{base}}}/source-code/{{view.nameEncoded}}/edit">Edit</a>
                 {{#view.previewUrl}}
-                <a class="smallLink {{selected.preview}}" href="{{{base}}}/source-code/{{view.name}}/preview">Preview</a>
-                <a class="smallLink {{selected.output}}" href="{{{base}}}/source-code/{{view.name}}/output">Output</a>
-                <a class="smallLink {{selected.json}}" href="{{{base}}}/source-code/{{view.name}}/json">JSON</a>
+                <a class="smallLink {{selected.preview}}" href="{{{base}}}/source-code/{{view.nameEncoded}}/preview">Preview</a>
+                <a class="smallLink {{selected.output}}" href="{{{base}}}/source-code/{{view.nameEncoded}}/output">Output</a>
+                <a class="smallLink {{selected.json}}" href="{{{base}}}/source-code/{{view.nameEncoded}}/json">JSON</a>
                 {{/view.previewUrl}}
                 {{^view.isReadme}}
-                <a class="smallLink {{selected.config}}" href="{{{base}}}/source-code/{{view.name}}/configure">Config</a>
+                <a class="smallLink {{selected.config}}" href="{{{base}}}/source-code/{{view.nameEncoded}}/configure">Config</a>
                 {{/view.isReadme}}
-                <a class="smallLink {{selected.rename}}" href="{{{base}}}/source-code/{{view.name}}/rename">Rename</a>
-                <a class="smallLink {{selected.fileDelete}}" href="{{{base}}}/source-code/{{view.name}}/delete">Delete</a>
+                <a class="smallLink {{selected.rename}}" href="{{{base}}}/source-code/{{view.nameEncoded}}/rename">Rename</a>
+                <a class="smallLink {{selected.fileDelete}}" href="{{{base}}}/source-code/{{view.nameEncoded}}/delete">Delete</a>
                 {{/view.isPackageJSON}}
         </div>
 
