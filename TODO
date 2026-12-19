@@ -725,7 +725,6 @@ Finish the drag-and-drop template upload
 
 Add new templates
 - Release [Fede](https://wordpress.org/themes/kanso/)'s theme as profile template
-- Transfer theme for [John](message:%3CCABTvy21K1pVJi1ivE%2BmcQx_SUk3C-a2rb2THtfMTPmzkq4U5Gg@mail.gmail.com%3E)
 
 Move templates from entries.html to index.html
 - Switch templates from entries.html to index.html with explicit url: ['/', '/page/:page'].
