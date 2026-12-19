@@ -717,9 +717,6 @@ Fix a date metadata bug on one site
 Fix variables passed to dateFormat
 - Fix issue with variable passed to dateFormat function and tell [Leo](message:%3CCABTvy21xJMXKTHaC4Xq_4Nkh7M%3DTvEA0Pht5TS3t5%2BfxMyeLAg@mail.gmail.com%3E)
 
-Fix how queries are handled
-- Fix bug with handling of queries and tell [this person](message:%3CCAN50fBZPb%2BhA%3DKdWpcmNw1aH-YOBH9q%2BC%2BpbWB5xRc2zsgYj%3Dw@mail.gmail.com%3E).
-
 Fix tags that contain slashes
 - Fix bug with tags that contain slashes
 - tell [Jack](message:%3CCAMVSz7qprxwgmtEJHNFt7du_oSnUWR_0HLXNEC8hD6VMu7c2RA@mail.gmail.com%3E)
