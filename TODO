@@ -727,6 +727,9 @@ Stop extra paragraph tags appearing in posts
 Fix blank lines in blockquotes
 - Fix bug with blockquotes and tell [Kerim](message:%3CCABTvy230gUqXXykCmE_wqSDHiu-n9an0bQP%3DkWw3c1%2BBz%2B14eA@mail.gmail.com%3E). Multiple ">" symbols on the blank paragraphs between other quoted text are not formatting properly.
 
+Show a folder template's own name when it has non-Latin letters
+- 19 Dec 2026: found checking #3534 on gittest. A template synced from a folder named 空想测试 opens and edits fine, but the template list, its page title and breadcrumb show the id suffix ("percente7-percenta9-…") as its name. Templates made in the dashboard keep their name. Look at how the folder template's name is set when it is read from the folder (app/sync templates code, Template.create/update from a folder).
+
 Fix nested Markdown
 - Fix bug with nested Markdown and tell [Martin](message:%3C669E5E85-97CF-4C96-BAF5-88C7481A5309@tinpark.com%3E)
 
