@@ -51,11 +51,15 @@ async function declareWidths($, options) {
 
     if (!(path in widths)) {
       try {
-        widths[path] = await cache.lookup(path, async function (file) {
+        // The transformer caches objects only, so the width is wrapped
+        const result = await cache.lookup(path, async function (file) {
           const { meta } = await sandbox.run("metadata", {}, { path: file });
           // A sideways photo (EXIF orientation 5 to 8) is shown turned
-          return meta.orientation >= 5 ? meta.height : meta.width;
+          return {
+            width: meta.orientation >= 5 ? meta.height : meta.width,
+          };
         });
+        widths[path] = result && result.width;
       } catch (e) {
         // Missing, not an image or unreadable: left as it was
         widths[path] = null;
