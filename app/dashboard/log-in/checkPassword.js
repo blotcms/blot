@@ -4,6 +4,15 @@ const authenticate = require("./authenticate");
 const pendingTotp = require("./pendingTotp");
 const { passwordIsTooLong } = require("../../models/user/auth-limits");
 const safeThen = require("./safeThen");
+const passwordLimit = require("./passwordLimit");
+
+// One line per wrong password and per refused attempt, so an account under
+// attack can be found in the app log: the access log has no email address.
+function log(event, req, user) {
+  console.log(
+    `[log-in] ${event} uid=${user.uid} email=${user.email} ip=${req.ip}`
+  );
+}
 
 module.exports = async function checkPassword(req, res, next) {
   try {
@@ -23,9 +32,18 @@ module.exports = async function checkPassword(req, res, next) {
       return next(new LogInError("PASSWORDTOOLONG"));
     }
 
+    if (await passwordLimit.isLimited(user.uid)) {
+      log("too many wrong passwords", req, user);
+      return next(new LogInError("TOOMANYPASSWORDS"));
+    }
+
     const match = await User.checkPassword(user.uid, password);
 
-    if (!match) return next(new LogInError("BADPASSWORD"));
+    if (!match) {
+      await passwordLimit.recordFailure(user.uid);
+      log("wrong password", req, user);
+      return next(new LogInError("BADPASSWORD"));
+    }
 
     // The right password is only the first step for an account with
     // two-factor authentication on
