@@ -35,6 +35,8 @@ end
 -- The callouts filter defines a global BlockQuote function
 dofile(HERE .. "/callouts.lua")
 local CALLOUTS = { BlockQuote = BlockQuote }
+-- Joins the lines of a docx Word shows together (./docx-lines.lua)
+local DOCX_LINES = dofile(HERE .. "/docx-lines.lua")
 local TITLE_TEMPLATE = pandoc.template.compile(read_file("title-only.html"))
 
 -- The CLI reads pandoc's default data file of abbreviations (which the
@@ -196,6 +198,7 @@ local function convert(options, input)
   if from == "docx" or from == "odt" then
     local slim, replaced = with_markers(input.document)
     if slim then input.document = nil end
+    if slim and from == "docx" then slim = DOCX_LINES.tighten(slim) end
     collect()
     local doc = read(slim or input.document, from)
     input.document, slim = nil, nil
