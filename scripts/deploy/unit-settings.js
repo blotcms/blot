@@ -3,8 +3,8 @@
 //
 //   node scripts/deploy/unit-settings.js > unit-settings.env
 //
-// ./units.sh runs this and copies the result to the host next to the deploy
-// scripts, where common.sh reads it. Every value is a plain word (no spaces or
+// blot-deploy (config/host/scripts/blot-deploy.sh) runs this on the host and
+// writes the result next to the deploy scripts, where common.sh reads it. Every value is a plain word (no spaces or
 // quotes), so the file can be sourced by a shell.
 const constants = require("./constants");
 

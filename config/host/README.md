@@ -7,8 +7,10 @@ nsjail sandbox inside). The units reach Redis over a Unix socket,
 `/run/blot/redis/redis.sock` (`BLOT_REDIS_SOCKET`, and
 `PROXY_REDIS_HOST=unix:/run/blot/redis/redis.sock` for the proxy). The
 production Elastic IP is on this host, and there is no separate Redis host or
-floating IP. The proxy itself is not installed from here: deploy it with `npm run deploy-units` or the Deploy workflow (see
-[`proxy/deploy/README.md`](../../proxy/deploy/README.md)).
+floating IP. The units are not installed from here: deploy them on the host with
+`blot-deploy` (`ssh blot`, then `deploy`), which `deploy.sh` installs from
+[`scripts/blot-deploy.sh`](scripts/blot-deploy.sh) (see
+[`scripts/deploy/README.md`](../../scripts/deploy/README.md)).
 
 ```
 npm run deploy-host
@@ -34,6 +36,9 @@ On a new host run `deploy.sh` directly (see [Moving to a new host](#moving-to-a-
 | `scripts/fail2ban.service.d/10-instance-store.conf` | `/etc/systemd/system/fail2ban.service.d/10-instance-store.conf` |
 | `scripts/fstrim.service.d/10-instance-store.conf` | `/etc/systemd/system/fstrim.service.d/10-instance-store.conf` (the stock weekly `fstrim.timer`, enabled by Amazon Linux's preset, trims only filesystems in `/etc/fstab`; this adds `/var/instance-ssd`. Its runs are in `journalctl -u fstrim`) |
 | (written by `deploy.sh`) | `X11Forwarding no` in `/etc/ssh/sshd_config`, and on Amazon Linux 2023 in `/etc/ssh/sshd_config.d/12-blot-x11.conf` |
+| (written by `deploy.sh`) | `ExposeAuthInfo yes` in `/etc/ssh/sshd_config.d/13-blot-expose-auth.conf`, so blot-deploy can log which key asked for a deploy |
+| `scripts/blot-deploy.sh` | `/usr/local/bin/blot-deploy`, with `git-core` and `nodejs22` from dnf if missing (see `scripts/deploy/README.md`) |
+| `../../scripts/deploy/setup-deploy-user.sh` | `/home/ec2-user/scripts/`, then run without a key: the `deploy` user's keys restricted to `blot-deploy --agent`, `/etc/sudoers.d/blot-deploy`, and no docker group |
 | `logrotate/*` | `/etc/logrotate.d/` |
 | `tmpfiles.d/blot.conf` | `/etc/tmpfiles.d/blot.conf` (creates `/run/blot` and `/run/blot-log`) |
 | `rsyslog/blot-app-log.conf` | `/etc/rsyslog.d/blot-app-log.conf` (checked with `rsyslogd -N1`; rsyslog restarts only if it changed): the units' output, from Docker's syslog log driver, to `/var/instance-ssd/logs/app.log`, which `logrotate/app-log` keeps for 14 days. Read it with `scripts/prod/read.sh app-log` |
@@ -164,22 +169,15 @@ sources the production host's `PUBLIC_IP` over the one you set. Run it with
 and port can be set as `BLOT_HOST_KEY_NAME`, `BLOT_HOST_SSH_KEY` and
 `BLOT_SSH_PORT`.
 
-The `deploy` user's ssh public key is not in the repo. `launch.sh` finds it,
-first match wins, in `--deploy-public-key FILE`, `BLOT_DEPLOY_PUBLIC_KEY` (the
-key itself), `~/.ssh/blot-deploy.pub`, and the `BLOT_DEPLOY_PUBLIC_KEY`
-variable of the GitHub `deploy` environment (read with `gh`). It prints which
-one it used, never the key, and stops if the key is not one `ssh-` or `ecdsa-`
-line. With none found a real launch stops, since the Deploy workflow could not
-reach the host; `--drill` and `--dry-run` go on without. If
-`~/.ssh/blot-deploy.pub` is lost:
-
-```
-gh variable get BLOT_DEPLOY_PUBLIC_KEY --env deploy --repo blotcms/blot > ~/.ssh/blot-deploy.pub
-```
-
-If both are lost, derive it from the private key (`ssh-keygen -y -f <key>`) or
-copy it from the live host's `/home/deploy/.ssh/authorized_keys`, then store it
-in both places again (see `scripts/deploy/README.md`).
+The `deploy` user's ssh public key, agents' restricted deploy key, is not in
+the repo. `launch.sh` finds it, first match wins, in `--deploy-public-key FILE`,
+`BLOT_DEPLOY_PUBLIC_KEY` (the key itself) and `~/.ssh/blot-deploy-agent.pub`. It
+prints which one it used, never the key, and stops if the key is not one `ssh-`
+or `ecdsa-` line. With none found it goes on without: the maintainer can still
+deploy, and agents can once `scripts/deploy/setup-deploy-user.sh` runs on the
+host with the key. If `~/.ssh/blot-deploy-agent.pub` is lost, derive it from the
+private key (`ssh-keygen -y -f ~/.ssh/blot-deploy-agent`) or copy it from the
+live host's `/home/deploy/.ssh/authorized_keys`.
 
 To run only the OS setup on an existing host:
 
@@ -253,7 +251,7 @@ runs `deploy.sh` on top of it. Still by hand:
 - **Wildcard certificate** files in `/etc/ssl/private/` (`letsencrypt-domain.pem`
   and `.key`), written from Redis; `blue-green.sh` won't start a proxy
   container without them.
-- Then `deploy.sh` and the Deploy workflow. docker is enabled but
+- Then `deploy.sh`, which installs `blot-deploy`, and a deploy. docker is enabled but
   stays stopped until the instance store is mounted.
 
 Nothing in `proxy/` or the units needs copying: custom-domain
@@ -323,10 +321,12 @@ looking at the hosts, so after a failure fix the cause and run it again. Check
   `aws ec2 get-console-output --instance-id <id> --latest` (the `ED25519` line).
   After `switch`, the Elastic IP's entry in your `known_hosts` is still the old
   host's key: replace it with the new host's.
-- **From a worktree.** `app` and `settle` deploy through `scripts/deploy/units.sh`,
-  which refuses unless the checkout is on `master`. A worktree detached at
-  `origin/master` needs `SKIP_BRANCH_CHECK=true`; the image is the old host's,
-  not the checkout's, either way.
+- **Deploys.** `app`, `settle` and `restore` deploy through
+  `scripts/deploy/units.sh`, which runs `blot-deploy deploy <sha> --host-cycle`
+  on the new host (from its own clone of the repository, so any checkout
+  works): no CI wait, no demo folders, no deployed email. The commit must be on
+  `master`. `switch` empties the new host's cache with the live release's
+  `reset-cache.sh`, in `/var/lib/blot-deploy/live/proxy/deploy`.
 - **Two hosts.** Only a host that still has a separate Redis host (the first
   cycle, from before 2 November 2026) needs `--old-redis`, also for later
   phases that promote. Without it `<old>` is taken to run Redis too, which is
@@ -450,8 +450,7 @@ before you next use it.
 ### The wildcard certificate
 
 `blue-green.sh` will not start a unit in fresh mode until
-`/etc/ssl/private/letsencrypt-domain.pem` and `.key` exist and the `deploy` user
-can read them. `wildcard-cert.sh` writes both from the wildcard certificate in
+`/etc/ssl/private/letsencrypt-domain.pem` and `.key` exist. `wildcard-cert.sh` writes both from the wildcard certificate in
 the host's own Redis (`blot:openresty:ssl:pem` and `:key`):
 
 ```
@@ -465,7 +464,7 @@ It copies itself to the host and runs there with sudo (`SSH_OPTS` works as in
 is empty, the certificate has expired or the key is not the certificate's key.
 Each file is written to a temp file in the same directory, then moved into
 place as `root:deploy` mode `0640`, so the key is never world-readable. It never
-prints the key. Run it before the first `deploy-units`.
+prints the key. Run it before the first deploy.
 
 ## Recovery
 
@@ -493,8 +492,7 @@ all of it from your machine:
 - `--aws-credentials`: a credentials file with a `[default]` profile that can
   read the Redis backups and write new ones. It becomes `~ec2-user/.aws` on the
   new host (a new host has no instance profile).
-- `--commit`: the commit of the image to run. Run the script from a checkout of
-  `master`, as `deploy-units` requires.
+- `--commit`: the commit of the image to run, which must be on `master`.
 - `--eip`, and `--type`, `--root-gb` and `--cycle` as in `launch`.
 - The host key pair and key (`BLOT_HOST_KEY_NAME`, `BLOT_HOST_SSH_KEY`,
   `BLOT_SSH_PORT`), the deploy public key, `REDIS_MAXMEMORY` and `AWS_PROFILE`
@@ -595,4 +593,4 @@ systemd unit and its `openresty.service.d` drop-in, `/usr/local/openresty` and
 `/etc/resty-auto-ssl`), so there is no host rollback. The auto-ssl state now
 lives in the `blot-proxy-auto-ssl` Docker volume, and customer certificates in
 Redis (`ssl:<domain>:latest`). To roll the proxy back, redeploy an older image:
-`npm run deploy-units -- <older commit>`.
+`deploy <older commit>` on the host.

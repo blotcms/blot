@@ -19,12 +19,12 @@
 #   --ssh-port N           the port sshd listens on (or BLOT_SSH_PORT). Set in user data, so
 #                          the first connection already uses it: the security group may not
 #                          allow 22. Passed on to bootstrap.sh
-#   --deploy-public-key FILE  the deploy user's ssh public key, passed on to bootstrap.sh.
-#                          Found in this order: the flag, BLOT_DEPLOY_PUBLIC_KEY (the key
-#                          itself), ~/.ssh/blot-deploy.pub, then the BLOT_DEPLOY_PUBLIC_KEY
-#                          variable of the GitHub deploy environment (gh). Only the source
-#                          is printed. None found is an error, except with --drill or
-#                          --dry-run (which never asks gh)
+#   --deploy-public-key FILE  the deploy user's ssh public key (agents' restricted
+#                          deploy key), passed on to bootstrap.sh. Found in this order:
+#                          the flag, BLOT_DEPLOY_PUBLIC_KEY (the key itself), then
+#                          ~/.ssh/blot-deploy-agent.pub. Only the source is printed.
+#                          None found only means agents cannot deploy to the host until
+#                          setup-deploy-user.sh is run there with the key
 #   --root-gb N            root volume size in GB, gp3 (default 30: the OS, Docker
 #                          with two images during a deploy, and Redis's dump in
 #                          /var/lib/redis6 twice over, as a save writes a new
@@ -109,24 +109,17 @@ fi
 [ -z "$SSH_PORT" ] || [[ $SSH_PORT =~ ^[0-9]+$ ]] || die "--ssh-port takes a port number"
 [[ $ROOT_GB =~ ^[0-9]+$ ]] || die "--root-gb takes a number"
 
-# The deploy key must outlive the host, so it lives outside the repo: find it
-# before launching anything. gh failing is not fatal, only finding nothing is.
-if [ -z "$DEPLOY_KEY" ] && [ -f "$HOME/.ssh/blot-deploy.pub" ]; then
-  DEPLOY_KEY=$(cat "$HOME/.ssh/blot-deploy.pub") || DEPLOY_KEY=""
-  DEPLOY_KEY_SOURCE="~/.ssh/blot-deploy.pub"
-fi
-if [ -z "$DEPLOY_KEY" ] && [ -z "$DRY_RUN" ] && command -v gh > /dev/null; then
-  DEPLOY_KEY=$(gh variable get BLOT_DEPLOY_PUBLIC_KEY --env deploy --repo blotcms/blot 2> /dev/null) || DEPLOY_KEY=""
-  DEPLOY_KEY_SOURCE="the GitHub deploy environment (gh)"
+# The deploy key must outlive the host, so it lives outside the repo.
+if [ -z "$DEPLOY_KEY" ] && [ -f "$HOME/.ssh/blot-deploy-agent.pub" ]; then
+  DEPLOY_KEY=$(cat "$HOME/.ssh/blot-deploy-agent.pub") || DEPLOY_KEY=""
+  DEPLOY_KEY_SOURCE="~/.ssh/blot-deploy-agent.pub"
 fi
 if [ -n "$DEPLOY_KEY" ]; then
   [[ $DEPLOY_KEY != *$'\n'* && ($DEPLOY_KEY == ssh-* || $DEPLOY_KEY == ecdsa-*) ]] ||
     die "the deploy public key from $DEPLOY_KEY_SOURCE is not one line starting ssh- or ecdsa-"
   echo "Deploy public key: $DEPLOY_KEY_SOURCE"
-elif [ -n "$DRILL" ] || [ -n "$DRY_RUN" ]; then
-  echo "No deploy public key found: continuing without one"
 else
-  die "no deploy public key: pass --deploy-public-key, set BLOT_DEPLOY_PUBLIC_KEY, create ~/.ssh/blot-deploy.pub, or set the BLOT_DEPLOY_PUBLIC_KEY variable in the GitHub deploy environment (see config/host/README.md)"
+  echo "No deploy public key found: continuing without one. Agents cannot deploy to this host until scripts/deploy/setup-deploy-user.sh runs there with ~/.ssh/blot-deploy-agent.pub (see config/host/README.md)"
 fi
 
 AMI=$(aws_cli ssm get-parameter --name "$AMI_PARAMETER" --query Parameter.Value --output text)

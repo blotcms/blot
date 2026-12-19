@@ -7,23 +7,26 @@
 //
 //   node scripts/deploy/demo-folders.js [<commit>]
 //
-// Run by .github/workflows/deploy.yml, or from the maintainer's Mac, over the
-// same ssh target as units.sh (BLOT_DEPLOY_TARGET, default blot). <commit>
-// defaults to HEAD. Safe to re-run.
+// Run on the host by blot-deploy (config/host/scripts/blot-deploy.sh) before
+// each deploy, with BLOT_DEMO_FOLDERS_LOCAL=1: it runs its commands there, and
+// reads the commit from the host's clone of the repository
+// (BLOT_DEMO_FOLDERS_GIT_DIR). Without it, from the maintainer's Mac, it runs
+// them over ssh (BLOT_DEPLOY_TARGET, default blot) and reads this checkout.
+// <commit> defaults to HEAD. Safe to re-run.
 //
 // 1. The demo-folders commit that <commit> pins is fetched, without blobs,
-//    into a partial clone in the OS tmp directory. Each folder's git tree
-//    hash there and its config.js settings at <commit> are compared with the
-//    marker,
-//    ~/demo-folders.json on the host (in the deploy user's home on the root
-//    volume: the app's tmp directory is on the instance store, which a
-//    stop/start wipes, and prune-tmp empties it daily). A lost marker only
-//    means every folder is synced once, which writes nothing that matches.
+//    into a partial clone (BLOT_DEMO_FOLDERS_CLONE, or one in the OS tmp
+//    directory). Each folder's git tree hash there and its config.js settings
+//    at <commit> are compared with the marker, BLOT_DEMO_FOLDERS_MARKER on the
+//    host (blot-deploy keeps it in /var/lib/blot-deploy; by default
+//    ~/demo-folders.json, on the root volume: the app's tmp directory is on
+//    the instance store, which a stop/start wipes, and prune-tmp empties it
+//    daily). A lost marker only means every folder is synced once, which
+//    writes nothing that matches.
 // 2. The changed folders (checked out in the clone, which fetches their
-//    blobs) go over ssh as a tar from git archive, and config.js after them,
-//    into
-//    <tmp>/demo-folders/<commit>/ inside the unit: the app's tmp directory
-//    is bind-mounted into every unit at the same path.
+//    blobs) go to the unit as a tar from git archive, and config.js after
+//    them, into <tmp>/demo-folders/<commit>/ inside the unit: the app's tmp
+//    directory is bind-mounted into every unit at the same path.
 // 3. For each, one at a time, the unit runs app/templates/demo/index.js
 //    (app/templates/folders/index.js in an image from before the move)
 //    --from <dir> --only <name> --zip, which writes the changed files, runs
@@ -31,7 +34,7 @@
 //    folder that succeeds, so a re-run after a failure redoes only the rest.
 // 4. The directory is removed (prune-tmp clears one a killed run leaves).
 //
-// Node built-ins only: the deploy workflow runs no npm install.
+// Node built-ins only: the host runs it with its own node and no npm install.
 const { spawn, execFileSync } = require("child_process");
 const { join } = require("path");
 const crypto = require("crypto");
@@ -50,17 +53,28 @@ const DEMO_REPO =
   "https://github.com/blotcms/demo-folders.git";
 // A partial clone of it, reused between runs: trees only, plus the blobs of
 // folders that were sent
-const DEMO_CLONE = join(os.tmpdir(), "blot-demo-folders");
+const DEMO_CLONE =
+  process.env.BLOT_DEMO_FOLDERS_CLONE || join(os.tmpdir(), "blot-demo-folders");
 // The unit the sync runs in: BLOT_DEMO_FOLDERS_UNIT, or whichever of the two
 // is running, blue first (pickUnit)
 const UNITS = process.env.BLOT_DEMO_FOLDERS_UNIT
   ? [process.env.BLOT_DEMO_FOLDERS_UNIT]
   : ["blot-blue", "blot-green"];
 let UNIT;
-const MARKER = "$HOME/demo-folders.json";
+const MARKER =
+  process.env.BLOT_DEMO_FOLDERS_MARKER || "$HOME/demo-folders.json";
+if (!/^[A-Za-z0-9._/$-]+$/.test(MARKER)) {
+  console.error(`Invalid BLOT_DEMO_FOLDERS_MARKER '${MARKER}'`);
+  process.exit(1);
+}
+
+// On the host itself (blot-deploy), or over ssh
+const LOCAL = process.env.BLOT_DEMO_FOLDERS_LOCAL === "1";
+// The repository to read <commit> from: the host's clone, or this checkout
+const GIT_DIR = process.env.BLOT_DEMO_FOLDERS_GIT_DIR;
 
 const TARGET = process.env.BLOT_DEPLOY_TARGET || "blot";
-if (!/^[A-Za-z0-9._@-]+$/.test(TARGET) || TARGET.startsWith("-")) {
+if (!LOCAL && (!/^[A-Za-z0-9._@-]+$/.test(TARGET) || TARGET.startsWith("-"))) {
   console.error(
     `Invalid BLOT_DEPLOY_TARGET '${TARGET}': use an ssh alias or user@host`
   );
@@ -68,18 +82,22 @@ if (!/^[A-Za-z0-9._@-]+$/.test(TARGET) || TARGET.startsWith("-")) {
 }
 
 function git(...args) {
-  return execFileSync("git", ["-C", ROOT, ...args], {
+  const where = GIT_DIR ? ["--git-dir", GIT_DIR] : ["-C", ROOT];
+  return execFileSync("git", [...where, ...args], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   }).trim();
 }
 
-// Runs command on the host. input is written to its stdin: a string, or a
-// readable stream. Resolves to its stdout, rejects if it exits non-zero.
+// Runs command on the host: here with BLOT_DEMO_FOLDERS_LOCAL, else over ssh.
+// input is written to its stdin: a string, or a readable stream. Resolves to its stdout, rejects if it exits non-zero.
 // stderr and, with inherit, stdout are shown as they arrive.
 function ssh(command, { input, inherit } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn("ssh", [TARGET, command], {
+    const [file, args] = LOCAL
+      ? ["sh", ["-c", command]]
+      : ["ssh", [TARGET, command]];
+    const child = spawn(file, args, {
       stdio: ["pipe", inherit ? "inherit" : "pipe", "inherit"],
     });
     let stdout = "";
@@ -89,7 +107,7 @@ function ssh(command, { input, inherit } = {}) {
     child.on("close", (code) =>
       code === 0
         ? resolve(stdout)
-        : reject(new Error(`ssh exited ${code}: ${command}`))
+        : reject(new Error(`${file} exited ${code}: ${command}`))
     );
 
     if (input && typeof input.pipe === "function") input.pipe(child.stdin);

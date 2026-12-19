@@ -302,9 +302,16 @@ old_image() {
   local blue green
   blue=$(docker_field "$OLD_NOW" blot-blue '{{.Config.Image}}')
   green=$(docker_field "$OLD_NOW" blot-green '{{.Config.Image}}')
-  [ -n "$blue" ] && [ "$blue" = "$green" ] || die "blot-blue ($blue) and blot-green ($green) on $OLD_NOW do not run one image: finish that deploy first"
-  [[ ${blue##*:} =~ ^[0-9a-f]{40}$ ]] || die "cannot tell the commit of $blue on $OLD_NOW"
+  [ -n "$blue" ] && [ "$(image_commit "$blue")" = "$(image_commit "$green")" ] || die "blot-blue ($blue) and blot-green ($green) on $OLD_NOW do not run one image: finish that deploy first"
+  [[ $(image_commit "$blue") =~ ^[0-9a-f]{40}$ ]] || die "cannot tell the commit of $blue on $OLD_NOW"
   echo "$blue"
+}
+
+# The commit of a unit image reference: its tag. blot-deploy runs units from
+# <repository>:<sha>@sha256:<digest>, so the digest goes first.
+image_commit() { # image_commit <image>
+  local ref=${1%@*}
+  echo "${ref##*:}"
 }
 
 probe() { # probe <ip> <host> <path>: the status of that request, from the new host
@@ -448,10 +455,8 @@ for f in secrets.env proxy.env; do
     echo changed
   fi
 done
-# setup-deploy-user.sh ran before these files existed.
-setfacl -m u:deploy:r,u:ec2-user:r /etc/blot/secrets.env /etc/blot/proxy.env
-runuser -u deploy -- test -r /etc/blot/proxy.env
-runuser -u deploy -- test -r /etc/blot/secrets.env
+# Deploys run as root (blot-deploy), so only ec2-user's scripts need to read them.
+setfacl -m u:ec2-user:r /etc/blot/secrets.env /etc/blot/proxy.env
 EOF
 )
 
@@ -463,7 +468,7 @@ copy_env() {
   local out
   out=$(on "$OLD_NOW" "sudo tar -C /etc/blot -cf - secrets.env proxy.env" |
     pipe_to "$NEW" "sudo bash -c $(printf %q "$ENV_SCRIPT") cycle $SOCKET") ||
-    die "could not copy the env files from $OLD_NOW to $NEW, or deploy cannot read them"
+    die "could not copy the env files from $OLD_NOW to $NEW"
   case "$out" in *changed*) ENV_CHANGED=1 ;; esac
   # phase_app removes the marker once the units are verified.
   ! on "$NEW" "test -e /etc/blot/cycle-env-pending" || ENV_CHANGED=1
@@ -537,7 +542,7 @@ phase_app() {
   on "$OLD_NOW" "sudo bash -c 'f=/tmp/blot-proxy-deploy.lock; [ ! -e \$f ] || { exec 9< \$f; flock -n 9; }'" ||
     need "a deploy is running on $OLD_NOW: wait for it, then run app again"
 
-  IMAGE=$(old_image); sha=${IMAGE##*:}
+  IMAGE=$(old_image); sha=$(image_commit "$IMAGE")
   echo "Image: $IMAGE"
 
   say "Env files, backup settings and the wildcard certificate"
@@ -636,7 +641,8 @@ stop_old_units() {
 # can go stale again before the Elastic IP moves.
 CACHE_EMPTIED=""
 empty_new_cache() {
-  act on "$NEW" "\$HOME/proxy-deploy/reset-cache.sh ${IMAGE##*:}" && CACHE_EMPTIED=1
+  # From the scripts of the release blot-deploy last deployed there
+  act on "$NEW" "sudo /var/lib/blot-deploy/live/proxy/deploy/reset-cache.sh $(image_commit "$IMAGE")" && CACHE_EMPTIED=1
 }
 
 unfreeze() {
@@ -740,7 +746,7 @@ phase_switch() {
 
   problem=$(units_ok "$NEW") || need "$NEW: $problem"
   IMAGE=$(docker_field "$NEW" blot-blue '{{.Config.Image}}')
-  [ "$IMAGE" = "$(old_image)" ] || need "$NEW runs $IMAGE, not the old host's image: run app"
+  [ "$(image_commit "$IMAGE")" = "$(image_commit "$(old_image)")" ] || need "$NEW runs $IMAGE, not the old host's image: run app"
   on "$NEW" "test -e $PAUSE_FILE" || need "deploys are not paused on $NEW: run app"
   host=$(env_value "$NEW" BLOT_HOST)
   [ -n "$host" ] || need "no BLOT_HOST in $NEW's proxy.env"
@@ -858,9 +864,9 @@ phase_settle() {
     IMAGE=$(docker_field "$NEW" blot-blue '{{.Config.Image}}')
     # Forced: units already on this image would be skipped, and the point is the
     # once-at-boot steps that failed on the replica (onceAtStartup, folders()).
-    say "Rolling deploy of ${IMAGE##*:} on $NEW"
+    say "Rolling deploy of $(image_commit "$IMAGE") on $NEW"
     act env BLOT_DEPLOY_TARGET="$NEW" PROXY_DEPLOY_IGNORE_PAUSE=1 PROXY_DEPLOY_FORCE=1 \
-      "$ROOT/scripts/deploy/units.sh" "${IMAGE##*:}"
+      "$ROOT/scripts/deploy/units.sh" "$(image_commit "$IMAGE")"
   else
     echo "Deploys are not paused on $NEW: the rolling deploy has happened"
   fi

@@ -1,18 +1,126 @@
 # Blot Deployment Guide
 
-This guide explains how to set up and use automated deployments from GitHub Actions to your EC2 instance using an SSH deploy user.
+The app runs as two units, `blot-blue` and `blot-green` (OpenResty and Node in
+one container each), deployed one at a time by
+[`proxy/deploy/blue-green.sh`](../../proxy/deploy/README.md). Deploys start on
+the host, with `blot-deploy`
+([`config/host/scripts/blot-deploy.sh`](../../config/host/scripts/blot-deploy.sh),
+installed as `/usr/local/bin/blot-deploy` by `npm run deploy-host`). No deploy
+credential is kept in GitHub or in cloud agents: the keys that can deploy are on
+the maintainer's Mac and phone.
 
-## Overview
+## The maintainer
 
-The deployment system uses an SSH user (`deploy`) that can execute commands on the server. Security is provided by protecting the SSH key rather than restricting commands.
+```bash
+ssh blot
+deploy                 # master's head
+deploy <sha>           # another commit on master
+deploy status          # follow the running deploy, or see how the last one ended
+deploy log             # the last deploys
+deploy rollback        # the release that was live before this one
+```
 
-### Key Features
+`deploy` is a function in ec2-user's `.bashrc` for `sudo blot-deploy`. It
+fetches master into the host's own clone of the repository
+(`/var/lib/blot-deploy/repo.git`, public, over https, no credentials) and shows,
+from that clone and never from GitHub's API:
 
-- **Full command access**: User can execute any command (security via key protection)
-- **Audit logging**: All commands are logged
-- **Docker access**: User can manage Docker containers
-- **Automated health checks**: Automatic rollback on failure
-- **Deploy-time verification**: each unit must pass `verify-container` before the other is touched
+- the live commit (the units' `BLOT_RELEASE_ID`) and the target;
+- the commits between them;
+- **FLAGGED** paths: anything they change under `.github/`, `config/docker/`,
+  `scripts/deploy/`, `proxy/deploy/` or `config/host/`, and `package.json` or
+  `package-lock.json`;
+- whether CI has passed.
+
+Then it asks `Deploy <sha>? [y/N]`. Once you say yes, the deploy runs detached
+from the ssh session (`systemd-run`, unit `blot-deploy-<time>-<sha>`), so a phone
+losing signal doesn't stop it, and `deploy` follows its output. It:
+
+1. waits for CI on the commit through GitHub's public API, as the old Deploy
+   workflow did: `node`, `app-e2e` and `unit-image` must pass; `integration` and
+   `proxy-deploy-e2e` must pass if they ran. Up to 40 minutes for master's head,
+   2 for any other commit. Polled every 75 seconds, inside the API's 60 requests
+   an hour for an address without a token; with a read-only token in
+   `/etc/blot/github-read-token` (root only, optional) every 20. CI's answer
+   only decides when to go. `deploy --skip-checks` doesn't wait (emergencies
+   only);
+2. waits for `ghcr.io/blotcms/blot:<sha>`, pulls it and deploys it by digest
+   (`ghcr.io/blotcms/blot:<sha>@sha256:...`), so the tag cannot move between the
+   check and the deploy. The digest is logged;
+3. extracts `proxy/deploy` and `scripts/deploy` at the commit from the clone,
+   and writes `unit-settings.env` with that commit's `unit-settings.js`, run by
+   the host's node (Node built-ins only);
+4. syncs the demo folders that changed (`demo-folders.js`, run on the host; it
+   never fails the deploy);
+5. runs `blue-green.sh`;
+6. sends the deployed email from a unit, saying who deployed, with which key
+   and from where.
+
+One deploy runs at a time (a lock in `/run/blot-deploy.lock`); another `deploy`
+says which one is running and exits. Each deploy's output is in
+`/var/log/blot-deploy/<run>.log`, and one line per deploy in
+`/var/log/blot-deploy.log`: the time, the mode (maintainer, agent or cycle), the
+key's fingerprint (sshd's `ExposeAuthInfo`), the address it came from, the
+commit, the digest and the result. `journalctl -u blot-deploy-<run>` has the
+unit's start and exit.
+
+`rollback` deploys the newest commit in that log that deployed successfully and
+isn't the live one, with the same checks except CI.
+
+## Agents
+
+Local agents on the Mac deploy with their own key, which can do nothing else:
+
+```
+Host blot-deploy
+  HostName <the host, as for blot>
+  Port <its ssh port>
+  User deploy
+  IdentityFile ~/.ssh/blot-deploy-agent
+  IdentitiesOnly yes
+```
+
+```bash
+ssh blot-deploy deploy <sha>
+ssh blot-deploy status
+ssh blot-deploy log
+```
+
+The `deploy` user's only key line is
+`restrict,command="sudo -n /usr/local/bin/blot-deploy --agent" <key>`, and one
+sudoers rule lets it run exactly that. It has no shell, no forwarding and isn't
+in the docker group. blot-deploy reads the request from `SSH_ORIGINAL_COMMAND`
+and accepts only `deploy`, `deploy <sha>` (7 to 40 hex characters), `status` and
+`log`; nothing in it reaches a shell. It asks nothing, and refuses, with "needs
+the maintainer: run deploy on the host", when the commits since the live release
+touch a FLAGGED path, when the commit is older than the live one, when it cannot
+tell what is live, and for `--skip-checks` and `rollback`.
+
+### Setting up the agent key
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/blot-deploy-agent -C blot-deploy-agent
+ssh blot "sudo bash ~/scripts/setup-deploy-user.sh '$(cat ~/.ssh/blot-deploy-agent.pub)'"
+```
+
+`npm run deploy-host` copies [`setup-deploy-user.sh`](setup-deploy-user.sh) to
+`~/scripts` and runs it without a key on every run, which keeps the keys there,
+restricted. Given a key it replaces them all with that one. `config/host/launch.sh`
+reads `~/.ssh/blot-deploy-agent.pub` to set up the next host, so keep it.
+
+## A host cycle
+
+`config/host/cycle.sh` deploys to a host that isn't live yet through
+`scripts/deploy/units.sh` with `BLOT_DEPLOY_TARGET` (an ssh name that reaches it
+as ec2-user), which runs
+`sudo blot-deploy deploy <sha> --host-cycle [--ignore-pause] [--force] [--skip-redis-write]`
+there: no CI wait (the image already runs on the old host), no demo folders and
+no email, in the foreground, without asking. `npm run deploy-units [-- <sha>]`
+without `BLOT_DEPLOY_TARGET` is `ssh -t blot sudo blot-deploy deploy [<sha>]`.
+
+`scripts/deploy/util/sshCommand.js` (used by `scripts/probe/run.js`) reads the
+same variable. The target may contain only letters, digits and `._@-`, and may
+not start with `-`.
 
 ### Redis
 
@@ -22,240 +130,6 @@ Redis does not run in these containers. It runs on the same host as the units
 with the scripts in `config/redis/` (see
 [config/redis/README.md](../../config/redis/README.md)). Deploys do not touch
 it. Do not deploy or restart the proxy around a Redis promotion.
-
-## Quick Start
-
-### 1. Generate SSH Key
-
-```bash
-ssh-keygen -t ed25519 -f deploy-key -N "" -C "github-actions-deploy"
-```
-
-This creates:
-- `deploy-key` (private key - add to GitHub Secrets)
-- `deploy-key.pub` (public key - add to EC2 instance)
-
-### 2. Run Setup on EC2
-
-```bash
-# Copy script to server
-scp scripts/deploy/setup-deploy-user.sh ec2-user@YOUR_EC2_HOST:/tmp/
-
-# SSH and run setup
-ssh ec2-user@YOUR_EC2_HOST
-sudo bash /tmp/setup-deploy-user.sh "$(cat deploy-key.pub)"
-```
-
-### 3. Keep the public key outside the host
-
-The host can be lost, and `config/host/launch.sh` needs the public key to set up
-the next one. It is not committed. Keep it at `~/.ssh/blot-deploy.pub` and in
-the GitHub `deploy` environment as a variable (not a secret: secrets can't be
-read back):
-
-```bash
-cp deploy-key.pub ~/.ssh/blot-deploy.pub
-gh variable set BLOT_DEPLOY_PUBLIC_KEY --env deploy --repo blotcms/blot < ~/.ssh/blot-deploy.pub
-```
-
-Rotating `BLOT_DEPLOY_SSH_KEY` means updating both.
-
-### 4. Add GitHub Secrets
-
-1. **DEPLOY_SSH_KEY**: Content of `deploy-key` (private key)
-2. **EC2_HOST**: Your EC2 hostname/IP
-
-### 5. Test
-
-```bash
-ssh -i deploy-key deploy@YOUR_EC2_HOST "docker ps"
-```
-
-### 6. Deploy via GitHub Actions
-
-Go to Actions → Deploy to EC2 → Run workflow
-
-**Note:** The deploy user has full command access. Ensure the SSH key is properly secured in GitHub Secrets.
-
----
-
-## Deploy User Setup
-
-### Security Features
-
-- **Key-based security**: Access is controlled by protecting the SSH private key
-- **Audit logging**: All commands are logged
-- **Docker access**: User can manage Docker containers
-- **No command restrictions**: User can execute any command (security relies on key protection)
-
-### Detailed Setup Instructions
-
-#### 1. Generate SSH Key Pair
-
-On your local machine or in GitHub Actions secrets, generate a new SSH key pair:
-
-```bash
-ssh-keygen -t ed25519 -f deploy-key -N "" -C "github-actions-deploy"
-```
-
-#### 2. Run Setup Script on EC2 Instance
-
-Copy the setup script to your EC2 instance and run it:
-
-```bash
-# On your local machine
-scp scripts/deploy/setup-deploy-user.sh ec2-user@YOUR_EC2_HOST:/tmp/
-
-# SSH into EC2 instance
-ssh ec2-user@YOUR_EC2_HOST
-
-# Run the setup script with your public key
-sudo bash /tmp/setup-deploy-user.sh "$(cat deploy-key.pub)"
-```
-
-Or if you prefer to add the key manually later:
-
-```bash
-sudo bash /tmp/setup-deploy-user.sh
-# Then manually edit /home/deploy/.ssh/authorized_keys
-```
-
-#### 3. Verify Setup
-
-Test the connection from your local machine:
-
-```bash
-ssh -i deploy-key deploy@YOUR_EC2_HOST "docker ps"
-```
-
-You should see Docker containers listed. The deploy user can execute any command.
-
-#### 4. Store the public key outside the host
-
-So `config/host/launch.sh` can set up a replacement host, keep `deploy-key.pub`
-at `~/.ssh/blot-deploy.pub` and in the GitHub `deploy` environment as a variable
-(not a secret, which can't be read back):
-
-```bash
-cp deploy-key.pub ~/.ssh/blot-deploy.pub
-gh variable set BLOT_DEPLOY_PUBLIC_KEY --env deploy --repo blotcms/blot < ~/.ssh/blot-deploy.pub
-```
-
-Rotating `BLOT_DEPLOY_SSH_KEY` must update both.
-
-#### 5. Configure GitHub Secrets
-
-Add the following secrets to your GitHub repository:
-
-1. **DEPLOY_SSH_KEY**: The private key content (`deploy-key` file)
-   ```bash
-   # Get the content
-   cat deploy-key
-   # Copy and paste into GitHub Secrets
-   ```
-
-2. **EC2_HOST**: Your EC2 instance hostname or IP address
-   ```
-   Example: ec2-12-34-56-78.compute-1.amazonaws.com
-   Or: 12.34.56.78
-   ```
-
-### Command Access
-
-The deploy user can execute any command on the server. There are no command restrictions. Security is provided by:
-
-- Protecting the SSH private key in GitHub Secrets
-- Limiting who has access to the GitHub repository
-- Using a dedicated deployment key (not your personal SSH key)
-- Regular key rotation
-
-### Monitoring and Logs
-
-#### Command Log
-
-All commands executed by the deploy user are logged to:
-```
-/var/log/deploy-commands.log
-```
-
-View recent commands:
-```bash
-sudo tail -f /var/log/deploy-commands.log
-```
-
-#### SSH Access Log
-
-SSH access attempts are logged to:
-```
-/var/log/deploy-ssh.log
-```
-
-#### Log Rotation
-
-Logs are automatically rotated daily and kept for 30 days.
-
-### Command Execution
-
-The deploy user can execute any command without restrictions. The wrapper script is no longer used. All commands are logged to `/var/log/deploy-commands.log` for audit purposes.
-
-### Removing the Deploy User
-
-If you need to remove the deploy user:
-
-```bash
-sudo userdel -r deploy
-sudo rm /etc/rsyslog.d/30-deploy-user.conf
-sudo rm /etc/logrotate.d/deploy-user
-sudo systemctl restart rsyslog
-# Also remove the Match block from /etc/ssh/sshd_config
-sudo systemctl restart sshd
-```
-
-## GitHub Actions Deployment
-
-### Prerequisites
-
-Before using the GitHub Actions deployment workflow, ensure you have:
-
-1. **GitHub Secrets configured:**
-   - `BLOT_DEPLOY_SSH_KEY`: The private SSH key for the `deploy` user on your EC2 instance
-   - `BLOT_DEPLOY_SSH_HOST`: The hostname or IP address of your EC2 instance
-
-2. **SSH Access:** The SSH key must allow the `deploy` user to:
-   - Connect to the EC2 instance
-   - Execute commands on the server (no restrictions)
-   - Run Docker commands
-   - Access `/var/www/blot/data` and `/etc/blot/secrets.env`
-
-3. **Docker Images:** The commit you're deploying must have a corresponding Docker image built and pushed to the registry (via the `unit-image.yml` workflow)
-
-### How to Deploy
-
-The app runs as two units, `blot-blue` and `blot-green`, deployed with `npm run deploy-units` or the Deploy workflow (see [proxy/deploy/README.md](../../proxy/deploy/README.md)).
-
-By default these scripts reach the host over the `blot` alias in `~/.ssh/config`. To deploy to another host, set `BLOT_DEPLOY_TARGET` to an ssh alias or `user@host` (a non-standard port or key goes in an alias):
-
-```bash
-BLOT_DEPLOY_TARGET=ec2-user@10.0.0.7 npm run deploy-units
-```
-
-`scripts/deploy/util/sshCommand.js` (used by `scripts/probe/run.js`) reads the same variable. The target may contain only letters, digits and `._@-`, and may not start with `-`. The Deploy workflow leaves it unset.
-
-#### Via GitHub UI
-
-1. Go to the **Actions** tab in your GitHub repository
-2. Select **Deploy to EC2** from the workflow list
-3. Click **Run workflow** to deploy the current commit
-
-#### Via GitHub CLI
-
-```bash
-gh workflow run deploy.yml
-```
-
-**Note:** The workflow always deploys the commit that triggered it. To deploy a specific commit, navigate to that commit in GitHub first, then trigger the workflow from the Actions tab.
-
----
 
 ## Deploy-time container verification
 

@@ -41,6 +41,12 @@ Stop someone with many IP addresses holding back a person's reset emails
 - 18 Dec 2026, from the review of #3524 (#3517). The reset form sends at most five links an hour per email (`app/dashboard/log-in/rateLimitReset.js`). One IP address over its own limit no longer counts against the email, but someone spreading requests over many addresses can use up the five and keep a person from getting a reset link for as long as they keep it up. Accepted as a nuisance, not a takeover.
 - Mitigation idea: still send when the request comes from an IP address that hasn't asked for that email before (or recently), so the person's own address gets through a flood from others.
 
+Check the unit image was built by CI before deploying it
+- 19 Dec 2026, from moving deploys onto the host (blot-deploy, `config/host/scripts/blot-deploy.sh`). blot-deploy deploys `ghcr.io/blotcms/blot:<sha>` by the digest it pulled, so the tag can't move between the check and the deploy, but it trusts whatever GHCR serves for that tag. Verify a build provenance attestation first (`actions/attest-build-provenance` in `unit-image.yml`, checked on the host with `gh attestation verify` or `cosign verify-attestation` against the repository and workflow), and refuse an image without one.
+
+Stop the deploy user reading the wildcard certificate's key
+- 19 Dec 2026, from moving deploys onto the host. Deploys now run as root, so the `deploy` user (agents' restricted key) needs no files. `wildcard-cert.sh` still writes `/etc/ssl/private/letsencrypt-domain.*` as `root:deploy` 0640 and warns when `deploy` can't read them. The key's forced command means it can't read them today; make them `root:root` (ec2-user keeps its ACL) and drop the check, with its spec in `config/host/tests/wildcard-cert.sh`.
+
 Follow sensible SOC 2 practices
 - We should follow sane soc 2 practices
 
@@ -65,8 +71,6 @@ Finish the host cycle follow-ups
 - The final data-volume snapshot (tagged `purpose=final-before-removal`) is the last cost left from the volume: move it to the archive tier around 20 Nov, or delete it once S3 plus B2 have run for a while. The maintainer decides.
 - `launch.sh` connects with `StrictHostKeyChecking=no` and keeps no key: have it read the ED25519 fingerprint from `get-console-output`, check it, and write a known_hosts line for `<new>` (the README says how to do it by hand).
 - Time each step of `switch` inside the freeze. Writes were frozen 110 s live against 41 s in the drill, with no failed requests; probably ssh round trips through `ProxyJump` from the maintainer's Mac, unmeasured. Then decide whether to run the in-freeze steps from the new host instead.
-- `cycle.sh` deploys the old host's image, so it could set `SKIP_BRANCH_CHECK=true` for `units.sh` itself instead of failing from a worktree.
-- The Deploy workflow's `commit` input fails on a short hash ("could not resolve commit") although its description says short codes work: fetch enough history, or say full hash only.
 
 Keep iCloud sync running when the Mac's host has an outage
 - 1 Dec 2026: the macserver's Mac lost all network connectivity at its provider for about an hour (02:20-03:24 UTC). The Mac was up, but nothing got in or out. A support ticket asks the provider what happened, whether there is an SLA, and about a status page. #3059 adds diagnostics from both sides for next time.

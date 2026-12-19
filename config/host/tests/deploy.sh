@@ -81,6 +81,10 @@ in_ct 'touch /etc/systemd/system/blot-instance-store.service'
 in_ct 'touch /etc/systemd/system/blot-sandbox-cgroup.service /usr/local/sbin/blot-sandbox-cgroup.sh'
 check "deploy.sh runs to the end" deploy "$TMP/run1"
 check "deploy.sh says so" grep -q '^Host setup complete' "$TMP/run1"
+check "blot-deploy is installed, with git and node" in_ct '[ "$(stat -c "%a %U" /usr/local/bin/blot-deploy)" = "755 root" ] && command -v git > /dev/null && command -v node > /dev/null'
+check "the deploy user may run blot-deploy --agent and is out of the docker group" in_ct '
+  grep -qx "deploy ALL=(root) NOPASSWD: /usr/local/bin/blot-deploy --agent" /etc/sudoers.d/blot-deploy && ! id -nG deploy | grep -qw docker'
+check "sshd exposes the login key to sessions" in_ct 'sshd -T | grep -qx "exposeauthinfo yes"'
 check "the instance store unit is enabled" in_ct 'grep -qx "enable mount-instance-store.service" /tmp/systemctl.log'
 check "the instance store unit is started when not mounted" in_ct '[ "$(grep -cx "start mount-instance-store.service" /tmp/systemctl.log)" = 1 ]'
 check "the Redis backup unit is started after the instance store, when /backups is not mounted" in_ct '
