@@ -20,11 +20,29 @@ form.dashboard-form,
     flex-wrap: wrap;
   }
 
+  /* Inputs take the full width, the handle and buttons share the line below */
   form.dashboard-form #menu input.lab,
   form.dashboard-form #menu input.val {
-    flex: 1 1 8em;
+    flex: 1 1 100%;
     min-width: 0;
     width: auto;
+    margin: 0;
+    order: 0;
+  }
+
+  form.dashboard-form #menu .handle {
+    order: 1;
+    margin-right: auto;
+  }
+
+  form.dashboard-form #menu .moveLink,
+  form.dashboard-form #menu .removeLink {
+    order: 2;
+  }
+
+  #menu .menuRow {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
   }
 }
 
