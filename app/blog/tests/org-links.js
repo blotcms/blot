@@ -38,7 +38,7 @@ describe("org links", function () {
         "",
         "[[file:Another test.org::*Some Heading][Heading]]",
         "",
-        "[[file:Another test.org::#custom-id][Custom ID]]",
+        "[[file:Another test.org::#custom-id][Custom anchor]]",
         "",
         "[[file:Another test.org::Text][Search]]",
       ].join("\n"),
@@ -55,7 +55,7 @@ describe("org links", function () {
     expect(body).toContain('<a href="/another">Another test</a>');
     expect(body).toContain('<a href="/another">Absolute</a>');
     expect(body).toContain('<a href="/another#some-heading">Heading</a>');
-    expect(body).toContain('<a href="/another#custom-id">Custom ID</a>');
+    expect(body).toContain('<a href="/another#custom-id">Custom anchor</a>');
     expect(body).toContain('<a href="/another">Search</a>');
     expect(body).not.toContain("wikilink");
   });
@@ -69,7 +69,7 @@ describe("org links", function () {
         "",
         "* First part",
         "",
-        "[[*Second part][Skip ahead]]",
+        "[[*Second part][Onwards]]",
         "",
         "* Second part",
       ].join("\n"),
@@ -77,7 +77,7 @@ describe("org links", function () {
     await this.blog.rebuild();
 
     const body = await this.text("/post");
-    expect(body).toContain('<a href="#second-part">Skip ahead</a>');
+    expect(body).toContain('<a href="#second-part">Onwards</a>');
   });
 
   it("leaves a link to a missing .org file pointing at its path", async function () {
