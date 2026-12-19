@@ -1,4 +1,4 @@
-const bcrypt = require("bcryptjs");
+const bcrypt = require("./bcrypt");
 const getById = require("./getById");
 const ensure = require("../../helper/ensure");
 

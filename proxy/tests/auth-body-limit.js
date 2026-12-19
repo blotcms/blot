@@ -39,4 +39,21 @@ describe("proxy authentication body limits", function () {
       /"~\^POST:Mozilla[^"]*Chrome\/131\\\.0 Safari[^"]*\$" 1;/
     );
   });
+  it("limits log-in POSTs from all IPs together", function () {
+    const auth = contents.match(
+      /location ~\* \^\/sites\/\(log-in\|sign-up\|account\/password\)\(\/\|\$\) \{[\s\S]*?\n\}/
+    )[0];
+    const http = fs.readFileSync(
+      path.join(__dirname, "../config/http.conf"),
+      "utf8"
+    );
+
+    expect(auth).toMatch(/limit_req zone=auth_forms burst=\d+ nodelay;/);
+    expect(http).toMatch(
+      /map "\$request_method:\$uri" \$auth_form_limit \{\s*default\s+"";\s*"~\*\^POST:\/sites\/log-in\/\?\$"\s+"auth";\s*\}/
+    );
+    expect(http).toMatch(
+      /limit_req_zone \$auth_form_limit zone=auth_forms:\S+ rate=\S+;/
+    );
+  });
 });
