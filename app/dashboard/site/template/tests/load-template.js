@@ -57,3 +57,51 @@ describe("template loader", function () {
     });
   });
 });
+
+describe("saving a template with a non-Latin name", function () {
+  global.test.blog();
+
+  const Template = require("../../../../models/template");
+  const persistTemplateUpdate = require("../save/persist-template-update");
+
+  it("stores the change on that template and can drop it", async function () {
+    const name = "所谓空想1.0";
+    await Template.create(this.blog.id, name, {});
+    const created = (await Template.getTemplateList(this.blog.id)).find(
+      (template) => template.name === name
+    );
+    const slug = created.id.split(":").slice(1).join(":");
+
+    await new Promise((resolve, reject) => {
+      const req = {
+        blog: this.blog,
+        baseUrl: "/sites/x/template",
+        url: "/" + slug,
+        params: { templateSlug: slug },
+        template: created,
+        locals: { background_color: "#123456" },
+        partials: {},
+        headers: {},
+        get: () => "",
+      };
+      const res = {
+        locals: {},
+        message: resolve,
+        json: resolve,
+        status: () => res,
+        send: resolve,
+        end: resolve,
+      };
+      persistTemplateUpdate(req, res, (err) => (err ? reject(err) : resolve()));
+    });
+
+    const stored = await Template.getMetadata(created.id);
+    expect(stored.locals.background_color).toEqual("#123456");
+
+    await Template.drop(this.blog.id, slug);
+    const remaining = await Template.getTemplateList(this.blog.id);
+    expect(remaining.some((template) => template.id === created.id)).toBe(
+      false
+    );
+  });
+});

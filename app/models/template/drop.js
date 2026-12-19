@@ -2,16 +2,16 @@ const getAllViews = require("./getAllViews");
 const ensure = require("../../helper/ensure");
 const client = require("../client");
 const key = require("./key");
-const makeID = require("./util/makeID");
+const resolveID = require("./util/resolveID");
 const cacheID = require("./util/cacheID");
 const generateCdnUrl = require("./util/generateCdnUrl");
 const purgeQueue = require("../../cdn/purgeQueue");
 
-// Deletes owner's template named templateName, found by the id makeID gives
-// that name. To delete a template you already have, use drop.byID with its id:
+// Deletes owner's template named templateName, found by the id its slug or name
+// resolves to (util/resolveID). To delete a template you already have, use drop.byID with its id:
 // an older template's id need not be makeID of its slug.
 module.exports = async function drop(owner, templateName) {
-  return dropByID(owner, makeID(owner, templateName));
+  return dropByID(owner, await resolveID(owner, templateName));
 };
 
 module.exports.byID = dropByID;
