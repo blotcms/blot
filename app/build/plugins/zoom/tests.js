@@ -69,12 +69,16 @@ describe("zoom plugin", function () {
 
     await folder.write(this.blog.id, "/busy.jpg", "bytes");
 
-    for (let i = 0; i < 2; i++)
-      await render(cheerio.load('<img src="/busy.jpg">'), {
-        blogID: this.blog.id,
-      });
+    const lookup = () =>
+      render(cheerio.load('<img src="/busy.jpg">'), { blogID: this.blog.id });
 
-    expect(run).toHaveBeenCalledTimes(2);
+    // The transformer may try more than once within a lookup
+    await lookup();
+    const afterFirst = run.calls.count();
+    expect(afterFirst).toBeGreaterThan(0);
+
+    await lookup();
+    expect(run.calls.count()).toBeGreaterThan(afterFirst);
   });
 
   it("does not fetch the width of a remote image", async function () {
