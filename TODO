@@ -736,9 +736,6 @@ Fix blank lines in blockquotes
 Fix nested Markdown
 - Fix bug with nested Markdown and tell [Martin](message:%3C669E5E85-97CF-4C96-BAF5-88C7481A5309@tinpark.com%3E)
 
-Make reordering menu links accessible
-- Fix bug accessibility issue with menu links reordering and tell [Grace](message:%3C3B833C1F-302A-424B-BEF0-DBDDCD77D8F6@gking.io%3E)
-
 Make scrolling code blocks accessible
 - Fix bug with accessibility issues with scrolling and code blocks and tell [Eli](message:%3CCABTvy20uBdfXnfuFQwJ8pg2pK3xcc0L%2B8VBEvJLVwazgHf27DA@mail.gmail.com%3E) if I make any changes
 

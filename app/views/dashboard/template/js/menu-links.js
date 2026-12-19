@@ -46,44 +46,115 @@ const Sortable = require("../../../js/sortable.js");
     Sortable.create(sortableEl, {
       handle: ".handle",
       ghostClass: "sortable-ghost",
-      onUpdate: renameInputsBySectionIndex,
+      onUpdate: () => {
+        renameInputsBySectionIndex();
+        updateControlNames();
+      },
     });
   }
 
-  // Delegate clicks inside #menu for ".removeLink"
+  const announcer = document.getElementById("menu-announcer");
+
+  function announce(message) {
+    if (announcer) announcer.textContent = message;
+  }
+
+  function rows() {
+    return menuEl
+      ? Array.from(menuEl.children).filter((el) => el.matches("section"))
+      : [];
+  }
+
+  function rowLabel(section, position) {
+    const input = section.querySelector("input.lab");
+    const text = input
+      ? input.value
+      : section.querySelector(".menuLabel")?.textContent;
+    return (text || "").trim() || "link " + (position + 1);
+  }
+
+  // Controls name the link they act on: "Move Home up", "Delete Home"
+  function updateControlNames() {
+    rows().forEach((section, position) => {
+      const label = rowLabel(section, position);
+      section.querySelectorAll("[data-move]").forEach((button) => {
+        button.setAttribute(
+          "aria-label",
+          "Move " + label + " " + button.dataset.move
+        );
+      });
+      const remove = section.querySelector(".removeLink");
+      if (remove) remove.setAttribute("aria-label", "Delete " + label);
+    });
+  }
+
+  function moveRow(button) {
+    const section = button.closest("section");
+    const up = button.dataset.move === "up";
+    const sibling = up
+      ? section.previousElementSibling
+      : section.nextElementSibling;
+    const label = rowLabel(section, rows().indexOf(section));
+
+    if (!sibling) {
+      announce(label + " is already " + (up ? "first" : "last"));
+      return;
+    }
+
+    if (up) menuEl.insertBefore(section, sibling);
+    else menuEl.insertBefore(sibling, section);
+
+    renameInputsBySectionIndex();
+    updateControlNames();
+    button.focus();
+    announce(
+      label +
+        " moved to position " +
+        (rows().indexOf(section) + 1) +
+        " of " +
+        rows().length
+    );
+  }
+
+  function toggleDetails(button) {
+    const details =
+      button.parentElement?.parentElement?.querySelector(".details");
+    if (!details) return;
+    const isHidden = getComputedStyle(details).display === "none";
+    details.style.display = isHidden ? "" : "none";
+    button.setAttribute("aria-expanded", String(isHidden));
+  }
+
+  function removeRow(button) {
+    const section = button.closest("section");
+    const position = rows().indexOf(section);
+    const label = rowLabel(section, position);
+    const next = section.nextElementSibling || section.previousElementSibling;
+    section.remove();
+    renameInputsBySectionIndex();
+    updateControlNames();
+    updateEmptyMenuVisibility();
+    (next?.querySelector("input.lab, .removeLink") || addBtn)?.focus();
+    announce(label + " deleted");
+  }
+
   if (menuEl) {
     menuEl.addEventListener("click", (e) => {
-      const removeLink = e.target.closest(".removeLink");
-      if (!removeLink || !menuEl.contains(removeLink)) return;
+      const button = e.target.closest("button");
+      if (!button || !menuEl.contains(button)) return;
 
-      // Match original behavior: if it has class "page", toggle .details
-      if (removeLink.classList.contains("page")) {
-        const details =
-          removeLink.parentElement?.parentElement?.querySelector(".details");
-        if (details) {
-          // jQuery toggle() equivalent
-          const isHidden =
-            details.style.display === "none" ||
-            getComputedStyle(details).display === "none";
-          details.style.display = isHidden ? "" : "none";
-        }
-        return;
-      }
-
-      // Otherwise remove the parent element
-      e.preventDefault();
-      removeLink.parentElement?.remove();
-
-      updateEmptyMenuVisibility();
-      return false;
+      if (button.dataset.move) moveRow(button);
+      else if (button.classList.contains("page")) toggleDetails(button);
+      else if (button.classList.contains("removeLink")) removeRow(button);
     });
+
+    // A renamed link renames its controls
+    menuEl.addEventListener("input", updateControlNames);
   }
 
   // Add new link
   if (addBtn && menuEl && linkTemplate) {
-    addBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-
+    addBtn.addEventListener("click", () => {
       const index = menuEl.querySelectorAll("section").length;
       const linkID = Date.now();
 
@@ -113,14 +184,15 @@ const Sortable = require("../../../js/sortable.js");
 
       menuEl.appendChild(newlink);
 
-      // Focus: [name="title_<id>"]
-      const titleInput = document.querySelector(`[name="title_${linkID}"]`);
-      if (titleInput) titleInput.focus();
-
-      return false;
+      updateControlNames();
+      newlink.querySelector("input.lab")?.focus();
+      announce(
+        "Link added at position " + rows().length + " of " + rows().length
+      );
     });
   }
 
   // Initialize empty state correctly on load
   updateEmptyMenuVisibility();
+  updateControlNames();
 })();

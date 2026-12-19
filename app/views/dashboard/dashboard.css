@@ -992,6 +992,44 @@ span.file {
   background-color: var(--hover-background-color);
 }
 
+/* Buttons in a menu link's row look like the controls beside them */
+button.removeLink,
+.moveLink {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--border-strong-color);
+  border-radius: 0;
+  color: var(--light-text-color);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs);
+  align-self: stretch;
+  padding: var(--space-3);
+}
+
+button.removeLink {
+  color: var(--danger-color);
+}
+
+.moveLink:hover {
+  background-color: var(--hover-background-color);
+}
+
+button.removeLink:focus-visible,
+.moveLink:focus-visible,
+#menu .handle:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
+}
+
+button#add {
+  appearance: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+
 .folder-box {
   margin: 0 0 0;
 }
