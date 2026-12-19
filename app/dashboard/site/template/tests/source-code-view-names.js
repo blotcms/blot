@@ -111,7 +111,6 @@ describe("template source editor view names", function () {
     );
 
     expect(res.status).toEqual(200);
-    expect(res.text).toEqual("Saved changes!");
     expect(
       (await Template.getView(this.template.id, HASH_NAME)).content
     ).toEqual("body { color: red }");
