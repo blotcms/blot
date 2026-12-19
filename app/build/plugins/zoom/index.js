@@ -5,6 +5,11 @@ const fs = require("fs");
 const Transformer = require("../../../helper/transformer");
 const isURL = require("../../../helper/transformer/isURL");
 const sandbox = require("../../../sandbox");
+const { isRetina } = require("../image");
+
+// Sandbox errors that a retry would repeat: the file is too big or is not an
+// image. Busy, timeout and the like are left to be tried again on the next build.
+const PERMANENT = ["SANDBOX_INPUT_TOO_LARGE", "SANDBOX_FAILED"];
 
 // Marks the images Zoomer can enlarge. This runs for every blog, whatever its
 // settings: the mark does nothing on its own, and whether a page loads the
@@ -51,13 +56,21 @@ async function declareWidths($, options) {
 
     if (!(path in widths)) {
       try {
-        // The transformer caches objects only, so the width is wrapped
+        // The transformer caches objects only, so the width is wrapped. A
+        // width of 0 is remembered for a file that can never be read, so it
+        // does not start a jail on every rebuild.
         const result = await cache.lookup(path, async function (file) {
-          const { meta } = await sandbox.run("metadata", {}, { path: file });
-          // A sideways photo (EXIF orientation 5 to 8) is shown turned
-          return {
-            width: meta.orientation >= 5 ? meta.height : meta.width,
-          };
+          try {
+            const { meta } = await sandbox.run("metadata", {}, { path: file });
+            // A sideways photo (EXIF orientation 5 to 8) is shown turned
+            return {
+              width: (meta.orientation >= 5 ? meta.height : meta.width) || 0,
+            };
+          } catch (err) {
+            // No code: not run in the jail, and sharp refused the file
+            if (!err.code || PERMANENT.includes(err.code)) return { width: 0 };
+            throw err;
+          }
         });
         widths[path] = result && result.width;
       } catch (e) {
@@ -66,7 +79,13 @@ async function declareWidths($, options) {
       }
     }
 
-    if (widths[path]) $(el).attr("data-width", widths[path]);
+    let width = widths[path];
+    if (!width) continue;
+
+    // As the Cache plugin does: a retina image is shown at half its size
+    if ($(el).attr("data-2x") || isRetina($(el).attr("src"))) width /= 2;
+
+    $(el).attr("data-width", width);
   }
 }
 

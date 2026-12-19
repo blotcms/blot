@@ -32,6 +32,51 @@ describe("zoom plugin", function () {
     expect(missing.attr("data-action")).toBeUndefined();
   });
 
+  it("halves the width of a retina image", async function () {
+    await folder.writeFrom(
+      this.blog.id,
+      "/wide@2x.gif",
+      __dirname + "/../image/tests-image.gif"
+    );
+
+    const $ = cheerio.load('<img src="/wide@2x.gif">');
+    await render($, { blogID: this.blog.id });
+
+    expect($("img").attr("data-width")).toBe("225");
+    expect($("img").attr("data-action")).toBeUndefined();
+  });
+
+  it("remembers a file the sandbox cannot read", async function () {
+    const sandbox = require("../../../sandbox");
+    const error = Object.assign(new Error("x"), { code: "SANDBOX_FAILED" });
+    const run = spyOn(sandbox, "run").and.callFake(() => Promise.reject(error));
+
+    await folder.write(this.blog.id, "/fake.jpg", "not an image");
+
+    for (let i = 0; i < 2; i++) {
+      const $ = cheerio.load('<img src="/fake.jpg">');
+      await render($, { blogID: this.blog.id });
+      expect($("img").attr("data-width")).toBeUndefined();
+    }
+
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not remember a busy sandbox", async function () {
+    const sandbox = require("../../../sandbox");
+    const error = Object.assign(new Error("x"), { code: "SANDBOX_BUSY" });
+    const run = spyOn(sandbox, "run").and.callFake(() => Promise.reject(error));
+
+    await folder.write(this.blog.id, "/busy.jpg", "bytes");
+
+    for (let i = 0; i < 2; i++)
+      await render(cheerio.load('<img src="/busy.jpg">'), {
+        blogID: this.blog.id,
+      });
+
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
   it("does not fetch the width of a remote image", async function () {
     const $ = cheerio.load('<img src="https://example.com/a.jpg">');
     await render($, { blogID: this.blog.id });

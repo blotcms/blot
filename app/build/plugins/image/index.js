@@ -210,3 +210,6 @@ module.exports = {
   title: "Cache",
   description: "Cache and optimize images",
 };
+
+// Shared with the zoom plugin, which halves the widths it reads the same way
+module.exports.isRetina = isRetina;
