@@ -14,6 +14,18 @@ form.dashboard-form,
     min-width: 0;
     max-width: none;
   }
+
+  /* A menu link's row wraps rather than overflow beside its buttons */
+  form.dashboard-form #menu section {
+    flex-wrap: wrap;
+  }
+
+  form.dashboard-form #menu input.lab,
+  form.dashboard-form #menu input.val {
+    flex: 1 1 8em;
+    min-width: 0;
+    width: auto;
+  }
 }
 
 /* A settings page: the page's heading (a .page-header, ruled below and as
