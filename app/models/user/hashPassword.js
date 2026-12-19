@@ -1,4 +1,4 @@
-const bcrypt = require("bcryptjs");
+const bcrypt = require("./bcrypt");
 const { passwordIsTooLong } = require("./auth-limits");
 
 module.exports = async function hashPassword(password) {
