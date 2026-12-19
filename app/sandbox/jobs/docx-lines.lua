@@ -83,7 +83,9 @@ local function lookup(list, tag, name)
   for _, ppr in ipairs(list) do
     local element = ppr:match("(<w:" .. tag .. "[ />][^>]*>?)")
     if element then
-      local value = name and attr(element, name) or element
+      -- An element without the attribute leaves it to the next in the chain
+      if not name then return element end
+      local value = attr(element, name)
       if value ~= nil then return value end
     end
   end
@@ -115,8 +117,10 @@ end
 
 local function text_of(body)
   local parts = {}
-  for text in body:gmatch("<w:t>([^<]*)</w:t>") do parts[#parts + 1] = text end
-  for text in body:gmatch("<w:t [^>]*>([^<]*)</w:t>") do parts[#parts + 1] = text end
+  -- One pass, so text keeps its order (<w:t>, <w:t xml:space=...>, not <w:tab/>)
+  for text in body:gmatch("<w:t%f[ >][^>]*>([^<]*)</w:t>") do
+    parts[#parts + 1] = text
+  end
   return table.concat(parts)
 end
 
