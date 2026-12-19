@@ -19,6 +19,24 @@ function summary($, title) {
   // Serializing the document costs as much as parsing it: only when logging
   if (debug.enabled) debug($.html());
 
+  title = normalize(title);
+
+  // A subtitle is an h2 directly after the title, or the first element when
+  // the title's h1 has already been taken out of the tree (see title.js). It
+  // leads the summary. Any other heading is still dropped below. An h2 that
+  // is the title itself (a post with no h1) is not a subtitle.
+  const first = $.root().children().first();
+  const subtitle = first.is("h1") ? first.next() : first;
+
+  if (subtitle.is("h2")) {
+    let text = normalize(subtitle.text());
+
+    if (text && text.toLowerCase() !== title.toLowerCase()) {
+      if (puncs.indexOf(text.slice(-1)) === -1) text += ".";
+      subtitle.replaceWith($("<p></p>").text(text));
+    }
+  }
+
   // We ignore the text content of
   // these tags for the summary
   // we only care about the content
@@ -40,7 +58,6 @@ function summary($, title) {
     $(this).append(" ");
   });
 
-  title = normalize(title);
   summary = normalize($(":root").text());
 
   if (summary.length > MAX_LENGTH) {

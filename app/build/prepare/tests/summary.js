@@ -85,4 +85,57 @@ describe("summary", function () {
       })
     ).toEqual("Hello & & foo there");
   });
+
+  describe("subtitles", function () {
+    it("uses an h2 directly after the h1, then the paragraph", function () {
+      expect(
+        this.summary({
+          title: "Title",
+          html: "<h1>Title</h1><h2>A subtitle</h2><p>First paragraph.</p>",
+        })
+      ).toEqual("A subtitle. First paragraph");
+    });
+
+    it("uses an h2 that is first once the title's h1 is removed", function () {
+      expect(
+        this.summary({
+          title: "Title",
+          html: "<h2>A subtitle</h2><p>First paragraph.</p>",
+        })
+      ).toEqual("A subtitle. First paragraph");
+    });
+
+    it("keeps the subtitle's own punctuation", function () {
+      expect(
+        this.summary({
+          title: "Title",
+          html: "<h1>Title</h1><h2>Why?</h2><p>Because.</p>",
+        })
+      ).toEqual("Why? Because");
+    });
+
+    it("never uses an h2 that is not directly after the h1", function () {
+      expect(
+        this.summary({
+          title: "Title",
+          html: "<h1>Title</h1><p>Intro.</p><h2>Later</h2><p>More.</p>",
+        })
+      ).toEqual("Intro. More");
+    });
+
+    it("ignores an h2 that is the title", function () {
+      expect(
+        this.summary({
+          title: "Title",
+          html: "<h2>Title</h2><p>First paragraph.</p>",
+        })
+      ).toEqual("First paragraph");
+    });
+
+    it("is unchanged without headings", function () {
+      expect(
+        this.summary({ title: "Title", html: "<p>First paragraph.</p>" })
+      ).toEqual("First paragraph");
+    });
+  });
 });
