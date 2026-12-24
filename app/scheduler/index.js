@@ -359,52 +359,66 @@ module.exports = function () {
     });
   }
 
-  console.log(clfdate(), "Scheduled daily check of suspected fraudulent users");
-  lock.cron("check-card-testers", { hour: 11, minute: 0 }, async function () {
-    console.log(clfdate(), "Checking for potential fraudulent users");
+  // Stripe customers without a Blot user, from the last 7 days. Installs
+  // without a Stripe secret skip it.
+  if (config.stripe && config.stripe.secret) {
+    console.log(
+      clfdate(),
+      "Scheduled daily check of suspected fraudulent users"
+    );
+    lock.cron("check-card-testers", { hour: 11, minute: 0 }, async function () {
+      console.log(clfdate(), "Checking for potential fraudulent users");
 
-    let customers;
+      let customers;
 
-    try {
-      customers = await checkCardTesters();
-    } catch (err) {
-      console.log(clfdate(), "Error: Checking suspected fraudulent users", err);
-    }
+      try {
+        customers = await checkCardTesters();
+      } catch (err) {
+        console.log(
+          clfdate(),
+          "Error: Checking suspected fraudulent users",
+          err
+        );
+      }
 
-    if (!customers || customers.length === 0) {
-      console.log(clfdate(), "No suspected fraudulent users found");
-    } else {
-      email.SUSPECTED_FRAUD(null, { customers });
-    }
-  });
+      if (!customers || customers.length === 0) {
+        console.log(clfdate(), "No suspected fraudulent users found");
+      } else {
+        email.SUSPECTED_FRAUD(null, { customers });
+      }
+    });
+  }
 
   // Renews the wildcard certificate in Redis when it has under 30 days left;
   // a failure is logged here and, if it persists, check-ssl-certificates below
-  // emails once the certificate is under 21 days.
-  console.log(
-    clfdate(),
-    "Scheduled daily renewal of the wildcard SSL certificate"
-  );
-  lock.cron("renew-wildcard-ssl", { hour: 1, minute: 0 }, async function () {
-    try {
-      const result = await renewWildcardSSL();
+  // emails once the certificate is under 21 days. Installs without a Route 53
+  // hosted zone skip it.
+  if (config.wildcardSSL.hostedZoneId) {
+    console.log(
+      clfdate(),
+      "Scheduled daily renewal of the wildcard SSL certificate"
+    );
+    lock.cron("renew-wildcard-ssl", { hour: 1, minute: 0 }, async function () {
+      try {
+        const result = await renewWildcardSSL();
 
-      if (!result.renewed) {
-        console.log(
+        if (!result.renewed) {
+          console.log(
+            clfdate(),
+            "Wildcard SSL: certificate has",
+            result.daysLeft,
+            "days left, not renewing"
+          );
+        }
+      } catch (err) {
+        console.error(
           clfdate(),
-          "Wildcard SSL: certificate has",
-          result.daysLeft,
-          "days left, not renewing"
+          "Error: Renewing the wildcard SSL certificate",
+          err
         );
       }
-    } catch (err) {
-      console.error(
-        clfdate(),
-        "Error: Renewing the wildcard SSL certificate",
-        err
-      );
-    }
-  });
+    });
+  }
 
   // Emails at 30, 7 and 1 days before the host's reserved instance expires
   console.log(clfdate(), "Scheduled daily check of the reserved instance");
