@@ -2,8 +2,7 @@ const Themes = require("../../../../blog/static/syntax-highlighter");
 const font = require("./util/font");
 
 module.exports = function (req, res, next) {
-  if (!Object.keys(req.template.locals).includes("syntax_highlighter"))
-    return next();
+  if (!req.template.locals.syntax_highlighter) return next();
 
   // Only the theme's id is read from the template's setting (a shared
   // template keeps its settings); the theme's CSS printed into the page comes
