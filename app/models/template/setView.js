@@ -77,8 +77,6 @@ module.exports = async function setView(templateID, updates, options = {}) {
 
   if (!metadata) throw new Error("There is no template called " + templateID);
 
-  await client.sAdd(allViews, name);
-
   // Look up previous state of view if applicable
   let view;
 
@@ -89,13 +87,6 @@ module.exports = async function setView(templateID, updates, options = {}) {
   }
 
   view = view || {};
-  let redisWriteChain = Promise.resolve();
-
-  const enqueueRedisWrite = (writeFn) => {
-    redisWriteChain = redisWriteChain.then(() =>
-      Promise.resolve().then(writeFn)
-    );
-  };
 
   // Normalize legacy views' urlPatterns for short-circuit comparison
   // This ensures legacy views with only view.url can properly short-circuit
@@ -207,6 +198,7 @@ module.exports = async function setView(templateID, updates, options = {}) {
       "setView: short-circuit",
       name
     );
+    await client.sAdd(allViews, name);
     if (source) await client.hSet(key.viewSources(templateID), name, source);
     return;
   } else {
@@ -244,20 +236,6 @@ module.exports = async function setView(templateID, updates, options = {}) {
   }
 
   ensure(view, viewModel);
-
-  if (updates.urlPatterns) {
-    // Store `urlPatterns` in Redis
-    const urlPatternsKey = key.urlPatterns(templateID);
-    enqueueRedisWrite(() =>
-      client.hSet(urlPatternsKey, name, JSON.stringify(updates.urlPatterns))
-    );
-  } else if (shouldRemoveUrlPatterns) {
-    // Delete urlPatterns from Redis if it was removed
-    const urlPatternsKey = key.urlPatterns(templateID);
-    enqueueRedisWrite(() => client.hDel(urlPatternsKey, name));
-  }
-
-  await redisWriteChain;
 
   view.locals = view.locals || {};
   view.retrieve = view.retrieve || {};
@@ -304,8 +282,18 @@ module.exports = async function setView(templateID, updates, options = {}) {
   view = serializeRedisHashValues(serialize(view, viewModel));
 
   // Delete url and urlPatterns from Redis hash if they were removed
+  // All at once, and only now that the view is known to be good: a view refused
+  // above must not leave its name or its URLs behind
+  const urlPatternsKey = key.urlPatterns(templateID);
   const multi = client.multi();
+  multi.sAdd(allViews, name);
   multi.hSet(viewKey, view);
+
+  if (updates.urlPatterns) {
+    multi.hSet(urlPatternsKey, name, JSON.stringify(updates.urlPatterns));
+  } else if (shouldRemoveUrlPatterns) {
+    multi.hDel(urlPatternsKey, name);
+  }
 
   if (shouldRemoveUrl) {
     multi.hDel(viewKey, "url");
