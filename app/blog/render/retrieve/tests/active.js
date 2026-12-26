@@ -110,4 +110,19 @@ describe("active property", function () {
       "archives:active,feed:,"
     );
   });
+
+  it("ignores the request's query string and a trailing slash", async function () {
+    expect(await active("/about?utm_source=x", { url: "/about" })).toEqual(
+      "active"
+    );
+    expect(await active("/about", { url: "/about/" })).toEqual("active");
+    expect(await active("/?page=2", { url: "/" })).toEqual("active");
+  });
+
+  it("compares the query string of a link which has one", async function () {
+    expect(await active("/posts?tag=a", { url: "/posts?tag=a" })).toEqual(
+      "active"
+    );
+    expect(await active("/posts?tag=b", { url: "/posts?tag=a" })).toEqual("");
+  });
 });
