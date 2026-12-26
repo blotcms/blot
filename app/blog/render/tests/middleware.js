@@ -96,4 +96,31 @@ describe("render middleware", function () {
     expect(JSON.stringify(body)).not.toContain(BLOT_CDN_TOKEN);
     expect(body.entry.html).toContain(config.cdn.origin);
   });
+
+  describe("live reload on a preview", function () {
+    const SCRIPT = "/__blot/preview/reload";
+
+    beforeEach(function () {
+      this.preview = async (view) => {
+        await this.template({ "entries.html": view });
+        const res = await this.fetch(
+          `${config.protocol}preview-of-my-local-on-${this.blog.handle}.${config.host}`
+        );
+        return res.text();
+      };
+    });
+
+    it("leaves a </body> inside a script alone", async function () {
+      const script = '<script>var end = "</body>";</script>';
+      const body = await this.preview("<body>" + script + "</body>");
+
+      expect(body).toContain(script);
+      expect(body.split(SCRIPT).length).toEqual(2);
+    });
+
+    it("works on a page without a </body>, but not on a fragment", async function () {
+      expect(await this.preview("<!doctype html><p>Hello")).toContain(SCRIPT);
+      expect(await this.preview("<p>Hello</p>")).toEqual("<p>Hello</p>");
+    });
+  });
 });
