@@ -13,7 +13,7 @@ async function addTemplate(blog) {
   const metadata = await Template.getMetadata(blog.template).catch(() => null);
   if (!metadata) return;
   blog.template = metadata;
-  blog.previewURL = `https://preview-of-${metadata.owner === blog.id ? "my-" : ""}${metadata.slug}-on-${blog.handle}.${config.host}?screenshot=true`;
+  blog.previewURL = `https://${Template.previewSubdomain(metadata.id, blog.handle)}.${config.host}?screenshot=true`;
 }
 
 async function getBlogs(req) {

@@ -74,6 +74,20 @@ describe("blog server vhosts", function () {
     expect(this.req.blog.template).toEqual("SITE:default");
   });
 
+  it("serves a template whose name is too long for a preview host", async function () {
+    const Template = require("../../models/template");
+    const name = "空想测试";
+    await Template.create(this.blog.id, name, {});
+
+    const id = Template.makeID(this.blog.id, name);
+    const subdomain = Template.previewSubdomain(id, this.blog.handle);
+    const err = await run(this, subdomain + "." + config.host);
+
+    expect(subdomain.length).toBeLessThan(64);
+    expect(err).not.toBeDefined();
+    expect(this.req.blog.template).toEqual(id);
+  });
+
   it("moves any other subdomain ending in the handle to the site's own host", async function () {
     for (const prefix of ["x.", "a.b.", "www.", "x-"]) {
       this.res.redirect.calls.reset();
