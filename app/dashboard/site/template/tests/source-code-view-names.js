@@ -147,6 +147,22 @@ describe("template source editor view names", function () {
     ).toEqual("body { color: red }");
   });
 
+  // The proxy replaces the body of a 500 (proxy/config/reverse-proxy-base.conf)
+  it("answers a mistake in a file with a 400", async function () {
+    const view = encodeURIComponent(HASH_NAME);
+
+    for (const path of [
+      view + "/edit",
+      view + "/configure",
+      "package.json/edit",
+    ]) {
+      const res = await post(this.server, "/source-code/" + path, {
+        content: "{{#title}}",
+      });
+      expect(res.status).toEqual(400);
+    }
+  });
+
   it("deletes a view named with a hash", async function () {
     const res = await post(
       this.server,
