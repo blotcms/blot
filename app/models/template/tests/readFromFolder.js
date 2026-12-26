@@ -497,4 +497,19 @@ describe("template", function () {
       }
     });
   });
+
+  it("reports a mistake in a partial written in package.json", async function () {
+    await this.put("/entries.html", "{{> header}}");
+    await this.put(
+      "/package.json",
+      JSON.stringify({
+        views: { "entries.html": { partials: { header: "Hi {{#title}}" } } },
+      })
+    );
+
+    const template = await readFromFolder(this.blog.id, this.dir);
+    expect(template.errors["entries.html"]).toEqual(
+      'Partial "header": Unclosed section "title" at position 13 on line 1'
+    );
+  });
 });
