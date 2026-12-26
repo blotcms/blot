@@ -246,7 +246,8 @@ async function removeDeletedViews(templateID, contents) {
     const found = contents.some(
       (fileName) =>
         fileName === viewName ||
-        fileName.slice(0, fileName.lastIndexOf(".")) === viewName
+        (!viewName.includes(".") &&
+          fileName.slice(0, fileName.lastIndexOf(".")) === viewName)
     );
     if (!found) viewsToRemove.push(viewName);
   }
