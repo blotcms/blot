@@ -96,6 +96,26 @@ Send a plain-text version alongside every email
 Refresh templates' CDN stylesheets when a plugin's CSS changes
 - Noticed on #1075 (1 Dec 2026): a template's stylesheet on the CDN (`cdn.blot.im/template/...`) bakes in `{{{app_css}}}` when its manifest is made (`models/template/util/updateCdnManifest.js`), which happens on a template change or a change to the blog's plugins, not on a deploy. So when a release changes a plugin's `public.css` (link cards, KaTeX, code highlighting...), sites that already have the plugin on keep the old CSS until their template or plugins next change. Check whether a deploy step regenerates manifests already; if not, regenerate them for blogs with that plugin on, or key the manifest hash on the plugins' CSS.
 
+Say what went wrong when a template can't be shown
+- Found while testing template editing on production (26 Dec 2026, with #3555-#3595). When a template has its own `error.html`, a page that fails to render shows only "Error", even in a preview, though the docs say previews show the file and the message (`app/blog/routes/error.js`).
+- Mistakes in `package.json` that are ignored without a word: `locals` or `views` of the wrong type, and a view's `url` that isn't a valid pattern, which leaves the page unreachable.
+- `{{> constructor}}` and other names every JavaScript object has crash the render.
+
+Fix links from CDN stylesheets and scripts to other template files
+- 26 Dec 2026, same testing. In a file linked with `{{#cdn}}`, these resolve against cdn.blot.im and get a 403: `@import`, `image-set()` with plain strings, `url()` built from a variable, `url()` to another template file, and `import "/x.js"` in a script. The same file linked without `{{#cdn}}` works.
+- `<object data>` in a page isn't pointed at the CDN either (it works, but is served from the origin).
+
+Keep template folders with similar long names apart
+- 26 Dec 2026, same testing. Two folders in `Templates` whose names share their first 30 characters become one template, because `makeID` cuts names there (`app/models/template/util/makeID.js`). Whichever is read last wins.
+
+Tidy up how templates leave the folder
+- 26 Dec 2026, same testing. Moving a template out of the folder, or deleting it, removes the whole directory, including files Blot never read, such as notes and images. Moving it out also reports success when the removal fails (`.catch(function () {})` in `app/dashboard/site/template/index.js`).
+- The ZIP download of a template leaves out the images and fonts kept in its folder.
+- One loose file, empty folder or failing template in `Templates` makes every later sync read all of the site's templates again.
+
+Drop the enabled flag from built-in templates
+- 26 Dec 2026, same testing. CV, Documentation, Event and Notebook have `"enabled": true` in `package.json`, so someone who copies one from GitHub into `Templates` has it installed on their site at once.
+
 Polish syncing from Google Docs
 - Google Docs (#2975 follow-ups): (1) every apply of a hot Doc runs the sync's preamble, counting the blog's whole folder (countLocalFiles) and loading its hashes; trim it for targeted applies on large blogs. (2) Check whether Docs' "Replace image" keeps the inline object id; if it does, a same-size replacement keeps the old file (fetchDoc's objectKey).
 
