@@ -232,4 +232,25 @@ describe("template engine", function () {
 
     expect((await res.text()).trim()).toEqual("SHOULD RENDER");
   });
+
+  it("renders the partials and helpers an inline partial uses", async function () {
+    await this.template(
+      {
+        "entries.html": "{{> header}}",
+        "logo.html": "<b>Logo {{> name}}</b>",
+        "name.html": "Name",
+      },
+      {
+        views: {
+          "entries.html": {
+            partials: { header: "{{> logo}} {{#rgb}}#fff{{/rgb}}" },
+          },
+        },
+      }
+    );
+
+    const res = await this.get(`/`);
+
+    expect((await res.text()).trim()).toEqual("<b>Logo Name</b> 255, 255, 255");
+  });
 });
