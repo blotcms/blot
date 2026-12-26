@@ -199,6 +199,25 @@ describe("template", function () {
     );
   });
 
+  it("drops them after a package.json which couldn't be read, too", async function () {
+    await this.put("/blog.html", "Blog");
+    await this.put(
+      "/package.json",
+      JSON.stringify({ views: { "blog.html": { url: "/blog" } } })
+    );
+    await readFromFolder(this.blog.id, this.dir);
+
+    await this.put("/package.json", "{ nope");
+    let template = await readFromFolder(this.blog.id, this.dir);
+    expect((await getViewByURL(template.id, "/blog")).viewName).toEqual(
+      "blog.html"
+    );
+
+    await this.put("/package.json", "{}");
+    template = await readFromFolder(this.blog.id, this.dir);
+    expect((await getViewByURL(template.id, "/blog")).viewName).toEqual(null);
+  });
+
   it("forgets the template's locals once package.json has none", async function () {
     await this.put("/package.json", JSON.stringify({ locals: { foo: "bar" } }));
     let template = await readFromFolder(this.blog.id, this.dir);

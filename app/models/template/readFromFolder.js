@@ -95,7 +95,9 @@ module.exports = async function readFromFolder(blogID, dir) {
     // Skip folders, or files which are too large
     if (!stat || stat.size > MAX_SIZE || stat.isDirectory) continue;
 
-    const source = fingerprint(stat, views && views[name]);
+    // Settings kept while package.json can't be read are looked at again once
+    // it can, even if it then has none for this view
+    const source = fingerprint(stat, pkg.read ? views[name] : "unread");
 
     if (source && sources[name] === source && existing.has(name)) continue;
 
