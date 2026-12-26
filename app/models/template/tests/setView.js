@@ -24,6 +24,32 @@ describe("template", () => {
     expect(savedView.content).toEqual(view.content);
   });
 
+  it("leaves nothing behind for a new view it refuses", async function () {
+    const { getAllViews, getViewByURL } = require("../index");
+    let error;
+
+    try {
+      await setView(this.template.id, {
+        name: "loop.html",
+        url: "/loop",
+        content: "{{> loop}}",
+      });
+    } catch (err) {
+      error = err;
+    }
+
+    expect(error).toBeDefined();
+    expect(await client.sMembers(key.allViews(this.template.id))).not.toContain(
+      "loop.html"
+    );
+    expect((await getAllViews(this.template.id)).views["loop.html"]).toEqual(
+      undefined
+    );
+    expect((await getViewByURL(this.template.id, "/loop")).viewName).toEqual(
+      null
+    );
+  });
+
   it("stores file-backed partials under the literal reference from the content", async function () {
     // The key must stay verbatim: Mustache resolves "{{> /pages/home.txt}}"
     // by that exact string, so rewriting it (e.g. to a true-case entry path)
@@ -634,31 +660,5 @@ describe("template", () => {
       const metadata = await getMetadata(templateID);
       expect(metadata.errors).toEqual({ "other.html": "Some error" });
     });
-  });
-
-  it("leaves nothing behind for a new view it refuses", async function () {
-    const { getAllViews, getViewByURL } = require("../index");
-    let error;
-
-    try {
-      await setView(this.template.id, {
-        name: "loop.html",
-        url: "/loop",
-        content: "{{> loop}}",
-      });
-    } catch (err) {
-      error = err;
-    }
-
-    expect(error).toBeDefined();
-    expect(await client.sMembers(key.allViews(this.template.id))).not.toContain(
-      "loop.html"
-    );
-    expect((await getAllViews(this.template.id)).views["loop.html"]).toEqual(
-      undefined
-    );
-    expect((await getViewByURL(this.template.id, "/loop")).viewName).toEqual(
-      null
-    );
   });
 });
