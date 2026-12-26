@@ -16,6 +16,26 @@ describe("entry.backlinks", function () {
     expect(entry.backlinks).toEqual(["/linker"]);
   });
 
+  it("contains posts saved before the one they link to", async function () {
+    await this.set("/post.txt", "Link: linker\n\n[linker](/linked)");
+    await this.set("/other.txt", "Link: other\n\n[other](/elsewhere)");
+    await this.set("/linked.txt", "Link: linked\n\nHey");
+
+    const entry = await this.get("/linked.txt");
+
+    expect(entry.backlinks).toEqual(["/linker"]);
+  });
+
+  it("contains posts which linked to a URL before a post moved to it", async function () {
+    await this.set("/linked.txt", "Link: before\n\nHey");
+    await this.set("/post.txt", "Link: linker\n\n[linker](/after)");
+    await this.set("/linked.txt", "Link: after\n\nHey");
+
+    const entry = await this.get("/linked.txt");
+
+    expect(entry.backlinks).toEqual(["/linker"]);
+  });
+
   it("will not contain deleted internal links", async function () {
     const path = "/post.txt";
     const contents = "Link: linker\n\n[linker](/linked)";
