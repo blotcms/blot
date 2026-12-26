@@ -23,6 +23,35 @@ describe("template", function () {
     await create(this.blog.id, name, { localEditing: true });
   });
 
+  it("reads a package.json which starts with a byte order mark", async function () {
+    await this.put(
+      "/package.json",
+      "\uFEFF" + JSON.stringify({ locals: { foo: "bar" } })
+    );
+
+    const template = await readFromFolder(this.blog.id, this.dir);
+    expect(template.errors).toEqual({});
+    expect(template.locals.foo).toEqual("bar");
+  });
+
+  it("drops the byte order mark at the start of a view", async function () {
+    await this.put("/head.html", "\uFEFF<title>Hi</title>");
+
+    const template = await readFromFolder(this.blog.id, this.dir);
+    expect((await get(template.id, "head.html")).content).toEqual(
+      "<title>Hi</title>"
+    );
+  });
+
+  it("explains that package.json has to be an object", async function () {
+    for (const contents of ["null", "[]", '"text"']) {
+      await this.put("/package.json", contents);
+
+      const template = await readFromFolder(this.blog.id, this.dir);
+      expect(template.errors["package.json"]).toContain("must be an object");
+    }
+  });
+
   it("reads template properties from package.json", async function () {
     await this.put("/package.json", JSON.stringify({ locals: { foo: "bar" } }));
 

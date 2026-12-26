@@ -121,7 +121,7 @@ module.exports = async function readFromFolder(blogID, dir) {
       continue;
     }
 
-    const content = buffer.toString("utf-8");
+    const content = readText(buffer);
     let view;
 
     // We look up this view file to merge any existing properties
@@ -220,6 +220,13 @@ function fingerprint(stat, settings) {
   return "text:" + stat.sha1 + ":" + hash(JSON.stringify(settings || null));
 }
 
+// Some editors on Windows start a file with a byte order mark, which they don't
+// show. JSON.parse refuses it, and in a partial it ends up inside the page,
+// where it closes the <head> or hides the first rule of a stylesheet.
+function readText(buffer) {
+  return buffer.toString("utf-8").replace(/^\uFEFF/, "");
+}
+
 // Never rejects: resolves to { error, views, enabled }, where views and
 // enabled are set whenever the package.json could be read, even if saving
 // it failed
@@ -235,16 +242,22 @@ async function loadPackage(blogID, id, dir) {
     return { error: new Error("Invalid package.json file: " + err.code) };
   }
 
-  const contents = buffer.toString("utf-8");
+  const contents = readText(buffer);
 
   let metadata;
 
   try {
     metadata = JSON.parse(contents);
-    metadata.localEditing = true;
   } catch (err) {
     return { error: new Error(improveJSONErrorMessage(err, contents)) };
   }
+
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata))
+    return {
+      error: new Error("package.json must be an object, starting with {"),
+    };
+
+  metadata.localEditing = true;
 
   try {
     const views = await savePackage(id, metadata, { skipManifest: true });
