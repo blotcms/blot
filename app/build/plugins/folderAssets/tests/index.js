@@ -89,6 +89,22 @@ describe("folderAssets plugin", function () {
     });
   });
 
+  it("leaves links which only work on the page's own domain", async function () {
+    await folder.write(this.blog.id, "/icons.svg", "<svg></svg>");
+    await folder.write(this.blog.id, "/file.pdf", "pdf data");
+    await folder.write(
+      this.blog.id,
+      "/Post.html",
+      '<p><svg><use href="/icons.svg#a"></use></svg><a href="/file.pdf" download="Report.pdf">Save</a><a href="/file.pdf">Open</a></p>'
+    );
+
+    const { html } = await buildEntry(this.blog, "/Post.html");
+
+    expect(html).toContain('href="/icons.svg#a"');
+    expect(html).toContain('href="/file.pdf" download="Report.pdf"');
+    expect(html).toMatch(tokenRegex("/file\\.pdf"));
+  });
+
   it("leaves non-matching/ENOENT links untouched", async function () {
     const path = "/Hello.txt";
     const contents = "[Missing](missing.pdf)";
