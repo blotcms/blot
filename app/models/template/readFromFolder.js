@@ -235,6 +235,8 @@ async function loadPackage(blogID, id, dir) {
   try {
     metadata = JSON.parse(contents);
     metadata.localEditing = true;
+    // Removing locals altogether empties them, as removing one of them does
+    if (metadata.locals === undefined) metadata.locals = {};
   } catch (err) {
     return { error: new Error(improveJSONErrorMessage(err, contents)) };
   }

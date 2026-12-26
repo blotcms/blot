@@ -199,6 +199,16 @@ describe("template", function () {
     );
   });
 
+  it("forgets the template's locals once package.json has none", async function () {
+    await this.put("/package.json", JSON.stringify({ locals: { foo: "bar" } }));
+    let template = await readFromFolder(this.blog.id, this.dir);
+    expect(template.locals.foo).toEqual("bar");
+
+    await this.put("/package.json", JSON.stringify({ name: "Example" }));
+    template = await readFromFolder(this.blog.id, this.dir);
+    expect(template.locals).toEqual({});
+  });
+
   it("keeps a view's settings while there is no package.json", async function () {
     await this.put("/blog.html", "Blog");
     await this.put(
