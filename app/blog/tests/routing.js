@@ -1,6 +1,20 @@
 describe("routing", function () {
   require("./util/setup")();
 
+  it("keeps an encoded # or ? in a URL parameter", async function () {
+    await this.template(
+      { "topic.html": "{{{request.params.topic}}}" },
+      { views: { "topic.html": { url: "/topics/:topic" } } }
+    );
+
+    const topic = async (path) => (await this.get("/topics/" + path)).text();
+
+    expect(await topic("c%23")).toEqual("c#");
+    expect(await topic("why%3F")).toEqual("why?");
+    expect(await topic("literal%2523%23")).toEqual("literal%23#");
+    expect(await topic("plain?a=b")).toEqual("plain");
+  });
+
   it("retrieves template views with params", async function () {
     await this.write({ path: "/post.txt", content: "Foo" });
 
