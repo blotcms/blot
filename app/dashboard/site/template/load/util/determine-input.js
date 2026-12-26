@@ -50,14 +50,11 @@ module.exports = (key, locals, map) => {
     };
   }
 
-  if (
-    locals[key + "_options"] !== undefined &&
-    locals[key + "_options"].constructor === Array
-  ) {
+  if (Array.isArray(locals[key + "_options"])) {
     const options = locals[key + "_options"].map((option) => {
       return {
         label: desnake(option),
-        selected: locals[key] === option ? "selected" : "",
+        selected: String(locals[key]) === String(option) ? "selected" : "",
         value: option,
       };
     });
