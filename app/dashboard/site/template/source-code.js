@@ -6,6 +6,22 @@ const extend = require("../../../helper/extend");
 const writeChangeToFolder = require("./save/writeChangeToFolder");
 const previewReload = require("../../../helper/publishPreviewReload");
 const isReadme = require("../../../models/template/util/isReadme");
+const improveJSONErrorMessage = require("../../../models/template/util/improveJSONErrorMessage");
+const improveMustacheErrorMessage = require("../../../models/template/util/improveMustacheErrorMessage");
+
+// Sends the editor a plain message to show, rather than a page. The status is
+// never 500 by default: the proxy replaces the body of one with a page that
+// says the whole service is offline (proxy/config/reverse-proxy-base.conf), and
+// nearly all of these are mistakes in the file being saved.
+function sendPlainError(res, err, message) {
+  const status = err.status || err.statusCode || 400;
+  if (!err.status) console.error("Error saving a template file:", err);
+  res.status(status);
+  // The message can quote the file, so it must never be read as HTML
+  res.set("Content-Type", "text/plain");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.send(message || err.message || "An error occurred");
+}
 
 SourceCode.param("viewSlug", require("./load/template-views"));
 SourceCode.param("viewSlug", require("./load/template-view"));
@@ -148,14 +164,8 @@ SourceCode.route("/:viewSlug/edit")
     res.render("dashboard/template/source-code/edit");
   })
   .post(require("./save/fork-if-needed"), function (req, res, next) {
-    // Send plain-text errors so the template editor shows a clean message
-    // instead of the full HTML error page
-    function sendError(err) {
-      const status = err.status || err.statusCode || 500;
-      res.status(status).send(err.message || "An error occurred");
-    }
-
     const view = formJSON(req.body, Template.viewModel);
+    const sendError = (err) => sendPlainError(res, err);
 
     view.name = req.view.name;
 
@@ -164,7 +174,11 @@ SourceCode.route("/:viewSlug/edit")
       try {
         parsed = JSON.parse(view.content);
       } catch (e) {
-        return sendError(e);
+        return sendPlainError(
+          res,
+          e,
+          improveJSONErrorMessage(e, view.content || "")
+        );
       }
       Template.package.save(req.template.id, parsed).then(function (views) {
         views = views || {};
@@ -189,14 +203,22 @@ SourceCode.route("/:viewSlug/edit")
         }, sendError);
       }, sendError);
     } else {
-      Template.setView(req.template.id, view).then(function () {
-        writeChangeToFolder(req.blog, req.template, view).then(function () {
-          if (res.locals.templateForked) {
-            res.set("X-Template-Forked", "1");
-          }
-          res.send("Saved changes!");
-        }, sendError);
-      }, sendError);
+      Template.setView(req.template.id, view).then(
+        function () {
+          writeChangeToFolder(req.blog, req.template, view).then(function () {
+            if (res.locals.templateForked) {
+              res.set("X-Template-Forked", "1");
+            }
+            res.send("Saved changes!");
+          }, sendError);
+        },
+        (err) =>
+          sendPlainError(
+            res,
+            err,
+            improveMustacheErrorMessage(err, view.content || "")
+          )
+      );
     }
   });
 
@@ -246,7 +268,9 @@ SourceCode.route("/:viewSlug/configure")
     res.locals.layout = "dashboard/template/layout";
     res.render("dashboard/template/source-code/configure");
   })
-  .post(require("./save/fork-if-needed"), function (req, res, next) {
+  .post(require("./save/fork-if-needed"), function (req, res) {
+    const next = (err) => sendPlainError(res, err);
+
     if (req.params.viewSlug === "package.json") {
       return next(new Error("You cannot configure package.json"));
     }
@@ -264,7 +288,11 @@ SourceCode.route("/:viewSlug/configure")
     try {
       configuration = JSON.parse(req.body.content);
     } catch (err) {
-      return next(err);
+      return sendPlainError(
+        res,
+        err,
+        improveJSONErrorMessage(err, req.body.content)
+      );
     }
 
     if (!isPlainObject(configuration)) {
