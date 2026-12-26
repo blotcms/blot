@@ -628,8 +628,16 @@ TemplateEditor.route("/:templateSlug/reset")
         .catch(next);
     };
 
+    const drop = async () => {
+      // A folder left behind brings every change back with the next edit to it
+      if (req.template.localEditing)
+        await Template.removeFromFolder(req.blog.id, req.template.id);
+
+      await dropTemplate(req);
+    };
+
     // work out if this template is currently installed on this site
-    dropTemplate(req).then(function () {
+    drop().then(function () {
       if (req.blog.template === req.template.id) {
         Blog.set(req.blog.id, { template: "SITE:" + idSlug }).then(function () {
           finishReset();
