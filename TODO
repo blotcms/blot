@@ -1574,6 +1574,10 @@ Upgrade the Dropbox SDK past 10.34
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the git store cache spec going over its budget
+- 26 Dec 2026: `app/clients/git/store/tests/cache.js`, "git store cache shared by processes keeps to the budget with child processes writing at once, and one walk at a time evicting", failed at line 510 with "Expected 319160 to be less than or equal 225280". The only failure of 547 specs in its shard. Failed in test 4 on #3581 (template file URLs, nothing in app/clients/git): https://github.com/blotcms/blot/actions/runs/51968008259/job/160683767647
+- Investigate: whether the spec looks at the cache's size before the last eviction walk has finished on a busy lane, or a write made while another process holds the walk is never evicted.
+
 Fix the slow screenshot spec missing its one attempt
 - 18 Dec 2026: `app/helper/screenshot/tests/slow.js`, "screenshot plugin (slow) screenshots a page whose network never goes idle without retrying", failed at line 28 with "Expected 0 to be 1". Failed in test 2 of a dispatched run of `git-ignored-files` at acb3e569f (#3528, Git client only): https://github.com/blotcms/blot/actions/runs/50280250188/job/155084434964, and in test 1 of a run of `tmp-icloud-leak-check` (#3528 with #3531, nothing in app/helper/screenshot): https://github.com/blotcms/blot/actions/runs/50285758702/job/155103180391
 - Investigate: what the spec counts at line 28 and whether the sandboxed screenshot job can finish, or be counted, after the spec has looked on a busy lane.
