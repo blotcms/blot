@@ -3,11 +3,15 @@ const minifyCSS = require("../../../helper/minifyCSS");
 
 const esbuild = require("esbuild");
 
+// Only made smaller, never rewritten for older browsers. For that esbuild adds
+// helpers, which in a plain script are global variables with short names, so
+// two scripts on a page overwrote each other's (var r, var o). It also replaces
+// import.meta, which older browsers lack, with an empty object.
 const minifyJS = async (output) => {
   try {
     const result = await esbuild.transform(output, {
       minify: true,
-      target: "es6",
+      target: "esnext",
       loader: "js",
     });
     return result.code;
