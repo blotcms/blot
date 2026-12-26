@@ -248,7 +248,7 @@ describe("template", function () {
     );
   });
 
-  it("removes orphaned files left in the template directory", async function () {
+  it("leaves files which aren't views in the template directory", async function () {
     const test = this;
     const view = {
       name: "clean.html",
@@ -259,14 +259,27 @@ describe("template", function () {
     await writeToFolder(test.blog.id, test.template.id);
 
     const templateDir = await getTemplateDir(test);
-    const orphanPath = join(templateDir, "orphan.html");
-    await folder.write(test.blog.id, orphanPath, "orphan");
+    const imagePath = join(templateDir, "logo.png");
+    await folder.write(test.blog.id, imagePath, "image");
 
     await writeToFolder(test.blog.id, test.template.id);
 
-    expect(await exists(test, orphanPath)).toEqual(false);
+    expect(await readText(test, imagePath)).toEqual("image");
     expect(await readText(test, join(templateDir, view.name))).toEqual(
       view.content
+    );
+  });
+
+  it("empties the file of a view which is now empty", async function () {
+    const test = this;
+
+    await setView(this.template.id, { name: "a.html", content: "A" });
+    await writeToFolder(test.blog.id, test.template.id);
+    await setView(this.template.id, { name: "a.html", content: "" });
+    await writeToFolder(test.blog.id, test.template.id);
+
+    expect(await readText(test, await getTemplatePath(test, "a.html"))).toEqual(
+      ""
     );
   });
 
@@ -283,7 +296,7 @@ describe("template", function () {
     expect(await exists(test, filePath)).toEqual(true);
   });
 
-  it("removes orphans while preserving existing files with the local client", async function () {
+  it("removes the files it is told to with the local client", async function () {
     const test = this;
     const view = {
       name: "local.html",
@@ -301,7 +314,10 @@ describe("template", function () {
 
     await folder.write(test.blog.id, orphanPath, "orphan");
 
-    await writeToFolder(test.blog.id, test.template.id);
+    // A file whose view still exists is never removed
+    await writeToFolder(test.blog.id, test.template.id, {
+      remove: ["orphan.html", view.name],
+    });
 
     const rewrittenStat = await folder.stat(test.blog.id, viewPath);
 
