@@ -111,4 +111,15 @@ describe("errors", function () {
     expect(mainRes.status).toEqual(400);
     expect(mainBody).not.toContain("unclosed");
   });
+
+  it("returns a 404 for tag and search pages a template has no view for", async function () {
+    await this.template({ "entries.html": "Home" });
+
+    for (const path of ["/tagged/foo", "/search?q=foo"]) {
+      const res = await this.get(path);
+
+      expect(res.status).toEqual(404);
+      expect(await res.text()).toContain("Page not found");
+    }
+  });
 });
