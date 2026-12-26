@@ -107,4 +107,17 @@ describe("routing", function () {
     const res = await this.getWithRawPath("/%E0%A4%A");
     expect(res.status).not.toEqual(500);
   });
+
+  it("reads a URL parameter by the name the pattern gave it, in any case", async function () {
+    await this.template(
+      {
+        "eg.html":
+          "{{request.params.postName}} {{request.params.postname}} {{request.params.other}}.",
+      },
+      { views: { "eg.html": { url: "/eg/:postName" } } }
+    );
+
+    const res = await this.get("/eg/hello");
+    expect(await res.text()).toEqual("hello hello .");
+  });
 });
