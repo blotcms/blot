@@ -46,4 +46,14 @@ describe("template", function () {
     }
     expect(error instanceof Error).toBe(true);
   });
+
+  it("finds the HTML file when a name without an extension matches several", async function () {
+    const setView = require("../index").setView;
+
+    for (const name of ["header.css", "header.html", "header.js"])
+      await setView(this.template.id, { name, content: name });
+
+    const view = await getView(this.template.id, "header");
+    expect(view.name).toEqual("header.html");
+  });
 });
