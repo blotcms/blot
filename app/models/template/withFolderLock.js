@@ -55,8 +55,9 @@ async function acquire(blogID) {
   }
 }
 
-// Wraps the async fn(blogID, ...) so it runs while holding the lock, unless the current request already holds it. A lock that can't be released
-// is logged and fn's own outcome is still returned.
+// Wraps the async fn(blogID, ...) so it runs while holding the lock, unless
+// the current request already holds it. A lock that can't be released is logged
+// and fn's own outcome is still returned.
 function withFolderLock(fn) {
   return async function (blogID, ...args) {
     const hold = requestHold.getStore();
