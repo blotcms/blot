@@ -51,6 +51,12 @@ describe("render middleware", function () {
     expect(body).toEqual(config.cdn.origin);
   });
 
+  it("gives templates the sitemap's URL and the site's time zone", async function () {
+    await this.template({ "entries.html": "{{{sitemapURL}}} {{{timezone}}}" });
+
+    expect(await this.text("/")).toEqual(`/sitemap.xml ${this.blog.timeZone}`);
+  });
+
   it("sends json when the query string debug or json is present", async function () {
     await this.write({
       path: "/a.txt",
