@@ -148,6 +148,17 @@ describe("blog server vhosts", function () {
         extractPreviewTemplate("preview.my.foo.david." + config.host),
         "undefined:foo"
       );
+      assert.deepEqual(
+        extractPreviewTemplate("preview-of-foo-on-david." + config.host),
+        "SITE:foo"
+      );
+      assert.deepEqual(
+        extractPreviewTemplate(
+          "preview-of-my-notes-on-design-on-david." + config.host,
+          "blog_1"
+        ),
+        "blog_1:notes-on-design"
+      );
     }).not.toThrow();
   });
 
