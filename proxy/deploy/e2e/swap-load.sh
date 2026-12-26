@@ -53,9 +53,8 @@ as_root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
 say() { printf '\n=== %s\n' "$*"; }
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
-# blue-green.sh runs in production as a user that is in the docker group and has
-# no sudo (the GitHub Deploy workflow's `deploy` user), so it must not
-# need root for anything: anything it does to files of uid 1000 (the cache) has
+# blue-green.sh runs in production as root (blot-deploy), but it must not need
+# root for anything, as it once ran as a docker-group user with no sudo: anything it does to files of uid 1000 (the cache) has
 # to go through a container. This runs it as such a user (DEPLOY_AS_ROOT=1: as
 # the caller).
 DEPLOY_USER=sl-deploy

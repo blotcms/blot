@@ -1,10 +1,11 @@
 #!/bin/sh
 
 # Host setup for the production proxy host: the certificate-cleanup and
-# health-check scripts in ./scripts, systemd ordering, fail2ban, logrotate, sshd and
-# .bashrc. The proxy itself is a container: deploy it with
-# `npm run deploy-units` (scripts/deploy/units.sh). Run it with
-# `npm run deploy-host`; see README.md in this directory.
+# health-check scripts in ./scripts, blot-deploy and the deploy user, systemd
+# ordering, fail2ban, logrotate, sshd and .bashrc. The proxy itself is a
+# container: deploy it with blot-deploy on the host (`ssh blot`, then `deploy`;
+# see scripts/deploy/README.md). Run this with `npm run deploy-host`; see
+# README.md in this directory.
 #
 # Everything here is found relative to this file, so it can be run from any
 # directory. The install paths on the host (/home/ec2-user/scripts, /etc/...)
@@ -55,6 +56,18 @@ ssh -p "$SSH_PORT" -i $SSH_KEY ec2-user@$PUBLIC_IP "sudo install -m 755 /home/ec
 echo "Installing unit-mem-log.sh, unit-mem-summary.sh and /etc/cron.d/blot-unit-mem on $PUBLIC_IP"
 ssh -p "$SSH_PORT" -i $SSH_KEY ec2-user@$PUBLIC_IP "sudo install -m 755 /home/ec2-user/scripts/unit-mem-log.sh /home/ec2-user/scripts/unit-mem-summary.sh /usr/local/bin/"
 ssh -p "$SSH_PORT" -i $SSH_KEY ec2-user@$PUBLIC_IP "printf '%s\n' '# Installed by config/host/deploy.sh' '* * * * * root /usr/local/bin/unit-mem-log.sh >/dev/null 2>&1' | sudo tee /etc/cron.d/blot-unit-mem >/dev/null && sudo chmod 644 /etc/cron.d/blot-unit-mem && sudo chown root:root /etc/cron.d/blot-unit-mem"
+
+# blot-deploy, which deploys the units (scripts/blot-deploy.sh), and what it
+# needs: git for its clone of the repository and node for the deploy scripts
+# (Node built-ins only). Only missing packages are installed; nothing is
+# upgraded. Then the deploy user, whose key may run `blot-deploy --agent` and
+# nothing else: setup-deploy-user.sh without a key keeps the keys there and
+# restricts them, writes the sudoers rule and leaves the docker group.
+echo "Installing blot-deploy and setting up the deploy user on $PUBLIC_IP"
+ssh -p "$SSH_PORT" -i $SSH_KEY ec2-user@$PUBLIC_IP 'missing=""; for p in git-core nodejs22; do rpm -q $p > /dev/null 2>&1 || missing="$missing $p"; done; [ -z "$missing" ] || sudo dnf install -y -q $missing > /dev/null || { echo "ERROR: could not install$missing, which blot-deploy needs" >&2; exit 1; }'
+ssh -p "$SSH_PORT" -i $SSH_KEY ec2-user@$PUBLIC_IP "sudo install -m 755 -o root -g root /home/ec2-user/scripts/blot-deploy.sh /usr/local/bin/blot-deploy"
+scp -P "$SSH_PORT" -i $SSH_KEY "$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )/../../scripts/deploy/setup-deploy-user.sh" ec2-user@$PUBLIC_IP:/home/ec2-user/scripts/setup-deploy-user.sh
+ssh -p "$SSH_PORT" -i $SSH_KEY ec2-user@$PUBLIC_IP "sudo bash /home/ec2-user/scripts/setup-deploy-user.sh"
 
 # Install (or update) the mount-instance-store unit and the docker.service.d
 # drop-in that gates on it, so docker cannot (re)start at boot against the
@@ -195,6 +208,10 @@ echo "Fail2Ban deployment complete."
 echo "Disabling X11 forwarding in sshd_config on $PUBLIC_IP"
 ssh -p "$SSH_PORT" -i "$SSH_KEY" ec2-user@$PUBLIC_IP "sudo sed -i 's/^#\?X11Forwarding.*/X11Forwarding no/' /etc/ssh/sshd_config"
 ssh -p "$SSH_PORT" -i "$SSH_KEY" ec2-user@$PUBLIC_IP "if sudo grep -q '^Include /etc/ssh/sshd_config.d/' /etc/ssh/sshd_config; then printf '%s\n' '# Installed by config/host/deploy.sh' 'X11Forwarding no' | sudo tee /etc/ssh/sshd_config.d/12-blot-x11.conf >/dev/null && sudo chmod 600 /etc/ssh/sshd_config.d/12-blot-x11.conf; fi"
+# ExposeAuthInfo gives a session SSH_USER_AUTH, the key it logged in with, so
+# blot-deploy can log which key asked for a deploy.
+echo "Exposing the login key to sessions (ExposeAuthInfo) on $PUBLIC_IP"
+ssh -p "$SSH_PORT" -i "$SSH_KEY" ec2-user@$PUBLIC_IP "if sudo grep -q '^Include /etc/ssh/sshd_config.d/' /etc/ssh/sshd_config; then printf '%s\n' '# Installed by config/host/deploy.sh: blot-deploy logs the key' 'ExposeAuthInfo yes' | sudo tee /etc/ssh/sshd_config.d/13-blot-expose-auth.conf >/dev/null && sudo chmod 600 /etc/ssh/sshd_config.d/13-blot-expose-auth.conf; fi"
 ssh -p "$SSH_PORT" -i "$SSH_KEY" ec2-user@$PUBLIC_IP "sudo sshd -t && sudo systemctl reload sshd"
 
 echo "sshd hardening complete."

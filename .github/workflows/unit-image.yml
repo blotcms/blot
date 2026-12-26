@@ -1,8 +1,8 @@
 # Builds the unit image (Dockerfile target `unit`: the app, OpenResty and the
 # proxy's files in one container, #2119) and publishes it to GHCR as
 # ghcr.io/<owner>/blot:<commit sha>, after checking OpenResty in it and
-# boot-testing it with proxy/unit/smoke.sh. The Deploy workflow deploys it
-# (scripts/deploy/units.sh).
+# boot-testing it with proxy/unit/smoke.sh. blot-deploy deploys it, on the host
+# (config/host/scripts/blot-deploy.sh).
 #
 # On a pull request it also builds the Node-only `prod` stage the unit stage is
 # `FROM`, in the same bake run so the stage is built once, and pushes it as

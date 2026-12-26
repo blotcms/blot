@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
 # Shared by blue-green.sh and try-issuance.sh. Source it, do not run it.
-# Everything here runs ON the production host (copy proxy/deploy/ across, or
-# run it in place from a checkout):
+# Everything here runs ON the production host, from the copy blot-deploy
+# extracts at the commit it deploys (config/host/scripts/blot-deploy.sh):
 #
-#   scp -r proxy/deploy blot:~/proxy-deploy
+#   /var/lib/blot-deploy/releases/<sha>/proxy/deploy, and live/ for the live one
 #
 # blue-green.sh deploys a unit: ghcr.io/blotcms/blot:<sha>, OpenResty and Node
 # in one container (#2119), which the `unit` stage of config/docker/Dockerfile
@@ -19,7 +19,7 @@
 #                                               paths and sandbox ports, written
 #                                               from scripts/deploy/constants.js
 #                                               by scripts/deploy/unit-settings.js
-#                                               (units.sh copies it across)
+#                                               (blot-deploy writes it)
 #   PROXY_DISK_CACHE_DIR   /var/instance-ssd/disk-cache  the disk cache every
 #                                               proxy container on the host shares
 #   PROXY_LOG_DIR          /var/instance-ssd/logs   fail2ban and logrotate
@@ -115,17 +115,18 @@ log() { printf '[%s] %s\n' "$(date -u +%H:%M:%S)" "$*" 2>/dev/null || true; }
 die() { log "ERROR: $*" >&2; exit 1; }
 nap() { ${PROXY_DEPLOY_SLEEP:-sleep} "$1"; }
 
-# Commands which need root (systemctl). `sudo -n` fails rather than prompting,
-# and the `deploy` user GitHub runs as has no sudo, so under it this always
-# fails: its only caller is blue-green.sh's fresh-start check for a bare-metal
-# openresty unit, which then passes without having checked.
+# Commands which need root (systemctl). blot-deploy runs these scripts as root;
+# run by hand as another user `sudo -n` fails rather than prompting. Its only
+# caller is blue-green.sh's fresh-start check for a bare-metal openresty unit,
+# which then passes without having checked.
 sys() {
   if [ "$(id -u)" = 0 ]; then "$@"; else sudo -n "$@"; fi
 }
 
 # One deploy at a time on this host: two scripts would stop and rename each other's units
 # and remove each other's containers. Held (fd 9) until the script exits.
-# Deploys run as different users (ec2-user from a Mac, deploy from GitHub), and
+# Deploys run as root (blot-deploy), other scripts that take the lock as
+# ec2-user (config/host/deploy.sh's rsyslog step, older deploys), and
 # fs.protected_regular refuses a creating open of another user's file in /tmp,
 # so an existing lock is opened read-only (flock does not need write access).
 acquire_lock() {
@@ -233,7 +234,7 @@ memory_bytes() { # memory_bytes <size>
 # stopped.
 load_unit_settings() {
   [ -r "$UNIT_SETTINGS" ] \
-    || die "cannot read $UNIT_SETTINGS: deploy a unit with scripts/deploy/units.sh, which writes it from scripts/deploy/constants.js (or: node scripts/deploy/unit-settings.js > proxy/deploy/unit-settings.env)"
+    || die "cannot read $UNIT_SETTINGS: deploy a unit with blot-deploy, which writes it from scripts/deploy/constants.js (or: node scripts/deploy/unit-settings.js > proxy/deploy/unit-settings.env)"
   # shellcheck disable=SC1090
   . "$UNIT_SETTINGS"
   SECRETS_ENV_FILE="${PROXY_SECRETS_ENV_FILE:-$SECRETS_ENV_FILE}"
@@ -272,9 +273,11 @@ image_is_unit() { # image_is_unit <image>
 }
 
 # The commit a unit image was built from, which is its tag: the app's
-# BLOT_RELEASE_ID.
+# BLOT_RELEASE_ID. blot-deploy deploys <repository>:<sha>@sha256:<digest>, the
+# tag for this and the digest for Docker, which ignores the tag then.
 release_id() { # release_id <image>
-  case "$1" in *@*) echo unknown ;; *:*) echo "${1##*:}" ;; *) echo unknown ;; esac
+  local ref="${1%@sha256:*}"
+  case "$ref" in *@*) echo unknown ;; */*:*) echo "${ref##*:}" ;; */*) echo unknown ;; *:*) echo "${ref##*:}" ;; *) echo unknown ;; esac
 }
 
 # After a committed deploy, remove the other tags of the deployed image's
@@ -283,10 +286,11 @@ release_id() { # release_id <image>
 # repository, never the image just deployed; `docker rmi` refuses an image any
 # container still uses. Best effort: it never fails the deploy.
 prune_old_images() { # prune_old_images <image just deployed>
-  case "$1" in *@*) return 0 ;; esac
-  local repo="${1%:*}" ref
+  local image="${1%@sha256:*}" ref repo
+  case "$image" in *@*) return 0 ;; esac
+  repo="${image%:*}"
   docker images "$repo" --format '{{.Repository}}:{{.Tag}}' 2>/dev/null | while read -r ref; do
-    if [ "$ref" = "$1" ] || [ "$ref" = "$repo:<none>" ]; then continue; fi
+    if [ "$ref" = "$image" ] || [ "$ref" = "$repo:<none>" ]; then continue; fi
     if docker rmi "$ref" >/dev/null 2>&1; then log "Removed old image $ref"; fi
   done
   return 0
