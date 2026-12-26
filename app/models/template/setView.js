@@ -18,6 +18,7 @@ const serializeRedisHashValues = require("../redisHashSerializer");
 const clfdate = require("../../helper/clfdate");
 const applyUserRetrieveOptions = require("./util/applyUserRetrieveOptions");
 const isReadme = require("./util/isReadme");
+const improveMustacheErrorMessage = require("./util/improveMustacheErrorMessage");
 const { viewPatterns } = require("./viewURLPatterns");
 const MAX_VIEW_PAYLOAD_SIZE = 2 * 1024 * 1024;
 
@@ -70,6 +71,22 @@ module.exports = async function setView(templateID, updates, options = {}) {
 
   if (updates.content !== undefined && !readme) {
     Mustache.render(updates.content, {});
+  }
+
+  // Partials written in package.json. Checked here too, since a mistake in one
+  // would otherwise only show as a page that can't be rendered.
+  for (const partial in updates.partials) {
+    const text = updates.partials[partial];
+    if (typeof text !== "string") continue;
+
+    try {
+      Mustache.parse(text);
+    } catch (err) {
+      throw new Error(
+        `Partial "${partial}": ${improveMustacheErrorMessage(err, text)}`,
+        { cause: err }
+      );
+    }
   }
 
   const allViews = key.allViews(templateID);
