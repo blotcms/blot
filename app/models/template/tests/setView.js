@@ -377,7 +377,9 @@ describe("template", () => {
   it("rejects when Redis fails to store the URL patterns", async function () {
     const expectedError = new Error("redis hSet failed");
     const createMulti = client.multi.bind(client);
-    spyOn(client, "multi").and.callFake(() => {
+    const spy = spyOn(client, "multi").and.callFake(() => {
+      // Only this write: the spec's cleanup uses multi too
+      spy.and.callThrough();
       const multi = createMulti();
       multi.exec = () => Promise.reject(expectedError);
       return multi;
