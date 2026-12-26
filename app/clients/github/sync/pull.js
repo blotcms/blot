@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { posix } = require("path");
 const storage = require("../../../storage/folder");
 const shouldIgnoreFile = require("../../util/shouldIgnoreFile");
 const statusPath = require("../../util/statusPath");
@@ -464,6 +465,24 @@ module.exports = async function pull(blogID, options = {}) {
     return sha !== entry.sha;
   }
 
+  // Git has no empty directories, so a file's directories go with the last file
+  // in them. Left behind, one in Templates/ keeps a deleted template alive.
+  async function removeEmptyDirectories(path) {
+    for (
+      let directory = posix.dirname(path);
+      directory !== "/" && directory !== ".";
+      directory = posix.dirname(directory)
+    ) {
+      try {
+        if ((await storage.listNames(blogID, directory)).length) return;
+        await storage.rmdir(blogID, directory);
+      } catch (err) {
+        // Already gone, with the directories above it still to check
+        if (err.code !== "ENOENT") throw err;
+      }
+    }
+  }
+
   // Removes, then downloads (up to four at once, written one at a time).
   // Each path is queued to build just before its change is made in the
   // folder, not after: once the bytes are in place a later pull finds them
@@ -480,6 +499,7 @@ module.exports = async function pull(blogID, options = {}) {
 
       try {
         await storage.remove(blogID, path);
+        await removeEmptyDirectories(path);
         summary.removed++;
       } catch (err) {
         if (isFatal(err, signal)) throw err;
