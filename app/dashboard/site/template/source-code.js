@@ -173,19 +173,18 @@ SourceCode.route("/:viewSlug/edit")
           const templateForSync = metadata || req.template;
 
           saveViews(req.template.id, views).then(function () {
-            writeChangeToFolder(req.blog, templateForSync, view).then(
-              function () {
-                // package.json is metadata, not a view file. Publish after the
-                // locals and any view metadata from it are stored so an
-                // open preview tab reloads.
-                previewReload.publish(req.blog.id);
-                if (res.locals.templateForked) {
-                  res.set("X-Template-Forked", "1");
-                }
-                res.send("Saved changes!");
-              },
-              sendError
-            );
+            writeChangeToFolder(req.blog, templateForSync, view, {
+              replacePackage: true,
+            }).then(function () {
+              // package.json is metadata, not a view file. Publish after the
+              // locals and any view metadata from it are stored so an
+              // open preview tab reloads.
+              previewReload.publish(req.blog.id);
+              if (res.locals.templateForked) {
+                res.set("X-Template-Forked", "1");
+              }
+              res.send("Saved changes!");
+            }, sendError);
           }, sendError);
         }, sendError);
       }, sendError);

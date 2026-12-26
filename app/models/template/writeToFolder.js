@@ -7,6 +7,9 @@ const generatePackage = require("./package").generate;
 const determineTemplateFolder = require("./determineTemplateFolder");
 const withFolderLock = require("./withFolderLock");
 const PACKAGE = "package.json";
+// Those package.generate writes whenever the template has them, so one it
+// leaves out was removed. It also writes enabled, but only to turn it on.
+const GENERATED_KEYS = ["name", "locals", "views"];
 const shouldIgnoreFile = require("../../clients/util/shouldIgnoreFile");
 const fs = require("fs-extra");
 const tempDir = require("../../helper/tempDir")();
@@ -15,7 +18,7 @@ const { randomUUID } = require("crypto");
 // options.remove names views which were deleted or renamed, whose files go. Any
 // other file without a view is left where it is: images, fonts and files which
 // are too large or aren't text are never views, and one a sync hasn't read yet
-// has none so far.
+// has none so far. options.replacePackage: see mergePackage.
 async function writeToFolderUnlocked(blogID, templateID, options = {}) {
   const owner = await isOwner(blogID, templateID);
 
@@ -89,13 +92,16 @@ async function writeChanges(blogID, changes, slug) {
 }
 
 async function writeTemplateContents(blogID, dir, metadata, views, options) {
-  const files = [
-    {
-      path: joinpath(dir, PACKAGE),
-      content: generatePackage(blogID, metadata, views),
-    },
-  ];
+  const files = [];
   const names = [PACKAGE];
+  const packageContent = mergePackage(
+    generatePackage(blogID, metadata, views),
+    await readPackage(blogID, dir),
+    options.replacePackage
+  );
+
+  if (packageContent !== null)
+    files.push({ path: joinpath(dir, PACKAGE), content: packageContent });
 
   for (const name of Object.keys(views)) {
     const view = views[name];
@@ -130,6 +136,51 @@ async function writeTemplateContents(blogID, dir, metadata, views, options) {
     dir,
     removed.filter((name) => !sameFile(name))
   );
+}
+
+async function readPackage(blogID, dir) {
+  try {
+    const contents = await folder.read(blogID, joinpath(dir, PACKAGE));
+    return contents.toString("utf-8").replace(/^\uFEFF/, "");
+  } catch (err) {
+    if (err.code === "ENOENT" || err.code === "ENOTDIR") return null;
+    throw err;
+  }
+}
+
+// What Blot generates only covers what it stores, so everything else in the
+// folder's package.json, such as a version or scripts, is kept from there.
+// Resolves to null to leave the file alone: one that can't be parsed is being
+// edited, and replacing it would lose that edit. replacePackage is set when
+// package.json itself was saved in the dashboard.
+function mergePackage(generated, existing, replacePackage) {
+  if (existing === null) return generated;
+
+  let current;
+
+  try {
+    current = JSON.parse(existing);
+  } catch (err) {
+    return replacePackage ? generated : null;
+  }
+
+  if (!current || typeof current !== "object" || Array.isArray(current))
+    return replacePackage ? generated : null;
+
+  const next = JSON.parse(generated);
+  const merged = {};
+
+  for (const name of Object.keys(current)) {
+    if (name in next) merged[name] = next[name];
+    else if (!GENERATED_KEYS.includes(name)) merged[name] = current[name];
+  }
+
+  Object.assign(merged, next);
+
+  // Keeps the file's own indentation when nothing in it has changed
+  return JSON.stringify(merged) === JSON.stringify(current)
+    ? existing
+    : JSON.stringify(merged, null, 2);
 }
 
 async function removeFiles(blogID, dir, names) {

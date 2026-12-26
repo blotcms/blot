@@ -326,6 +326,52 @@ describe("template", function () {
     expect(await readText(test, viewPath)).toEqual(view.content);
   });
 
+  it("keeps what it doesn't store in the folder's package.json", async function () {
+    const test = this;
+
+    await setMetadata(this.template.id, { locals: { foo: "old" } });
+    await writeToFolder(test.blog.id, test.template.id);
+    const path = await getTemplatePath(test, "package.json");
+    await folder.write(
+      test.blog.id,
+      path,
+      JSON.stringify({
+        name: "Test",
+        version: "1.2.0",
+        enabled: true,
+        locals: { foo: "old" },
+        scripts: { build: "make" },
+      })
+    );
+
+    await setMetadata(this.template.id, { locals: { foo: "new" } });
+    await writeToFolder(test.blog.id, test.template.id);
+
+    const saved = JSON.parse(await readText(test, path));
+    expect(saved.version).toEqual("1.2.0");
+    expect(saved.enabled).toEqual(true);
+    expect(saved.scripts).toEqual({ build: "make" });
+    expect(saved.locals).toEqual({ foo: "new" });
+  });
+
+  it("leaves a package.json it can't read alone, unless that is being saved", async function () {
+    const test = this;
+    const broken = '{ "locals": { "foo": "bar", } }';
+
+    await writeToFolder(test.blog.id, test.template.id);
+    const path = await getTemplatePath(test, "package.json");
+    await folder.write(test.blog.id, path, broken);
+
+    await setView(this.template.id, { name: "a.html", content: "A" });
+    await writeToFolder(test.blog.id, test.template.id);
+    expect(await readText(test, path)).toEqual(broken);
+
+    await writeToFolder(test.blog.id, test.template.id, {
+      replacePackage: true,
+    });
+    expect(JSON.parse(await readText(test, path)).name).toBeDefined();
+  });
+
   it("waits for the folder lock to be released before writing", async function () {
     const folderLock = require("../../../sync/lock");
 
