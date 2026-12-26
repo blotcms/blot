@@ -235,14 +235,14 @@ async function loadPackage(blogID, id, dir) {
   try {
     metadata = JSON.parse(contents);
     metadata.localEditing = true;
-    // Removing locals altogether empties them, as removing one of them does
-    if (metadata.locals === undefined) metadata.locals = {};
   } catch (err) {
     return { error: new Error(improveJSONErrorMessage(err, contents)) };
   }
 
   try {
-    const views = await savePackage(id, metadata, { skipManifest: true });
+    // Removing locals altogether empties them, as removing one of them does
+    const saved = { locals: {}, ...metadata };
+    const views = await savePackage(id, saved, { skipManifest: true });
     return { views: views, enabled: metadata.enabled, read: true };
   } catch (err) {
     return { error: err, views: err.views, enabled: metadata.enabled };
