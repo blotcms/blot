@@ -2,18 +2,20 @@
 
 <h1>Show posts with a tag</h1>
 
-<p>To list every post tagged Apple on one page, add a view called <code>tagged.html</code> to your template:</p>
+<p>To list every post tagged Apple on one page, add a view called <code>apple.html</code> to your template:</p>
 
-<pre class="html" data-file="tagged.html"><code>&lt;html&gt;
+<pre class="html" data-file="apple.html"><code>&lt;html&gt;
 &lt;head&gt;&lt;title&gt;Your blog&lt;/title&gt;&lt;/head&gt;
 &lt;body&gt;
 {{#all_entries}}
-{{#tagged.Apple}}
+{{#tagged.apple}}
 &lt;p&gt;&lt;a href="{{url}}"&gt;{{title}}&lt;/a&gt;&lt;/p&gt;
-{{/tagged.Apple}}
+{{/tagged.apple}}
 {{/all_entries}}
 &lt;/body&gt;
 &lt;/html&gt;
 </code></pre>
+
+<p>The page is at <code>/apple.html</code>. Write the tag in lowercase, which matches it however a post capitalizes it.</p>
 
 [[={{ }}=]]
