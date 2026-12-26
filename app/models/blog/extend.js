@@ -61,6 +61,8 @@ module.exports = function extend(blog) {
   // Exposed to templates..
   blog.locals = {
     feedURL: blog.feedURL,
+    sitemapURL: "/sitemap.xml",
+    timezone: blog.timeZone,
     blogURL: blog.blogURL,
     siteURL: blog.blogURL,
   };
