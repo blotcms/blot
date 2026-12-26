@@ -231,4 +231,20 @@ describe("template source editor view names", function () {
       expect(req.view.nameEncoded).toEqual(encodeURIComponent(name));
     }
   });
+
+  it("refuses to call a view package.json", async function () {
+    const create = await post(this.server, "/source-code/create", {
+      name: "package.json",
+    });
+    const rename = await post(
+      this.server,
+      "/source-code/" + encodeURIComponent(HASH_NAME) + "/rename",
+      { name: "package.json" }
+    );
+
+    expect(create.status).not.toEqual(302);
+    expect(rename.status).not.toEqual(302);
+    expect(await exists(this.template, "package.json")).toEqual(false);
+    expect(await exists(this.template, HASH_NAME)).toEqual(true);
+  });
 });
