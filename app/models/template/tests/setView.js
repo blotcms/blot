@@ -630,4 +630,30 @@ describe("template", () => {
       expect(metadata.errors).toEqual({ "other.html": "Some error" });
     });
   });
+
+  it("leaves nothing behind for a new view it refuses", async function () {
+    const { getAllViews, getViewByURL } = require("../index");
+    let error;
+
+    try {
+      await setView(this.template.id, {
+        name: "loop.html",
+        url: "/loop",
+        content: "{{> loop}}",
+      });
+    } catch (err) {
+      error = err;
+    }
+
+    expect(error).toBeDefined();
+    expect(await client.sMembers(key.allViews(this.template.id))).not.toContain(
+      "loop.html"
+    );
+    expect((await getAllViews(this.template.id)).views["loop.html"]).toEqual(
+      undefined
+    );
+    expect((await getViewByURL(this.template.id, "/loop")).viewName).toEqual(
+      null
+    );
+  });
 });
