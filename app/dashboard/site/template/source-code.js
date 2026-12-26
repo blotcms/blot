@@ -371,12 +371,12 @@ SourceCode.route("/:viewSlug/rename")
 
     extend(view).and(req.view);
 
-    if (isPackage(view.name)) {
-      return next(new Error("You cannot name a view package.json"));
-    }
-
     const newName = view.name;
     const oldName = req.params.viewSlug;
+
+    if (isPackage(newName)) {
+      return next(new Error("You cannot name a view package.json"));
+    }
 
     // (a failed lookup is the same as no existing view)
     Template.getView(req.template.id, newName)
