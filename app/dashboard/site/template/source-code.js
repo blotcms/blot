@@ -13,7 +13,7 @@ const improveMustacheErrorMessage = require("../../../models/template/util/impro
 // never 500 by default: the proxy replaces the body of one with a page that
 // says the whole service is offline (proxy/config/reverse-proxy-base.conf), and
 // nearly all of these are mistakes in the file being saved.
-function sendError(res, err, message) {
+function sendPlainError(res, err, message) {
   const status = err.status || err.statusCode || 400;
   if (!err.status) console.error("Error saving a template file:", err);
   res
@@ -164,7 +164,7 @@ SourceCode.route("/:viewSlug/edit")
   })
   .post(require("./save/fork-if-needed"), function (req, res, next) {
     const view = formJSON(req.body, Template.viewModel);
-    const fail = (err) => sendError(res, err);
+    const sendError = (err) => sendPlainError(res, err);
 
     view.name = req.view.name;
 
@@ -173,7 +173,7 @@ SourceCode.route("/:viewSlug/edit")
       try {
         parsed = JSON.parse(view.content);
       } catch (e) {
-        return sendError(
+        return sendPlainError(
           res,
           e,
           improveJSONErrorMessage(e, view.content || "")
@@ -197,11 +197,11 @@ SourceCode.route("/:viewSlug/edit")
                 }
                 res.send("Saved changes!");
               },
-              fail
+              sendError
             );
-          }, fail);
-        }, fail);
-      }, fail);
+          }, sendError);
+        }, sendError);
+      }, sendError);
     } else {
       Template.setView(req.template.id, view).then(
         function () {
@@ -210,10 +210,10 @@ SourceCode.route("/:viewSlug/edit")
               res.set("X-Template-Forked", "1");
             }
             res.send("Saved changes!");
-          }, fail);
+          }, sendError);
         },
         (err) =>
-          sendError(
+          sendPlainError(
             res,
             err,
             improveMustacheErrorMessage(err, view.content || "")
@@ -269,7 +269,7 @@ SourceCode.route("/:viewSlug/configure")
     res.render("dashboard/template/source-code/configure");
   })
   .post(require("./save/fork-if-needed"), function (req, res) {
-    const next = (err) => sendError(res, err);
+    const next = (err) => sendPlainError(res, err);
 
     if (req.params.viewSlug === "package.json") {
       return next(new Error("You cannot configure package.json"));
@@ -288,7 +288,7 @@ SourceCode.route("/:viewSlug/configure")
     try {
       configuration = JSON.parse(req.body.content);
     } catch (err) {
-      return sendError(
+      return sendPlainError(
         res,
         err,
         improveJSONErrorMessage(err, req.body.content)
