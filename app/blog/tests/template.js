@@ -19,6 +19,27 @@ describe("template engine", function () {
     );
   });
 
+  it("renders the partials and helpers an inline partial uses", async function () {
+    await this.template(
+      {
+        "entries.html": "{{> header}}",
+        "logo.html": "<b>Logo {{> name}}</b>",
+        "name.html": "Name",
+      },
+      {
+        views: {
+          "entries.html": {
+            partials: { header: "{{> logo}} {{#rgb}}#fff{{/rgb}}" },
+          },
+        },
+      }
+    );
+
+    const res = await this.get(`/`);
+
+    expect((await res.text()).trim()).toEqual("<b>Logo Name</b> 255, 255, 255");
+  });
+
   it("light_or_dark reads a template's background colour as dark", async function () {
     await this.template(
       {

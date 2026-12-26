@@ -109,13 +109,34 @@ module.exports = async function getPartials(
   // Inline partials (strings in a view's partials, from package.json) get
   // the same treatment when the template is the blog's own. The manifest
   // collects their targets with the same call (util/updateCdnManifest).
+  const includedInline = {};
+
   for (const i in partials) {
     if (!partials[i]) continue;
 
     allPartials[i] = partials[i];
 
+    if (typeof partials[i] === "string") readInline(i, partials[i]);
+
     if (wrapOptions && typeof partials[i] === "string")
       allPartials[i] = wrapInline(partials[i]);
+  }
+
+  // What an inline partial needs, as for a partial view below: the locals it
+  // names, and the partials it includes in turn
+  function readInline(name, content) {
+    contextMap[name].forEach(function (contextPath) {
+      mergeRetrieve(retrieve, parseRetrieveInContext(content, contextPath));
+    });
+
+    const nested = mergePartialContexts(content, contextMap[name]);
+
+    Object.keys(nested).forEach(function (nestedName) {
+      includedInline[nestedName] = null;
+      nested[nestedName].forEach(function (contextPath) {
+        addContext(nestedName, contextPath);
+      });
+    });
   }
 
   function wrapInline(content) {
@@ -152,6 +173,7 @@ module.exports = async function getPartials(
 
   // fetchList recurses through nested partials, one lookup at a time
   await fetchList(partials);
+  await fetchList(includedInline);
 
   return { allPartials, retrieve };
 
