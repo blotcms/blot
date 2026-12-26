@@ -14,6 +14,12 @@ const getByCustomerId = async (customerId) => {
 };
 
 module.exports = async function (startingAfter = null) {
+  const stripeClient = stripe.client();
+
+  if (!stripeClient) {
+    throw new Error("BLOT_STRIPE_SECRET is not set");
+  }
+
   const suspectedUsers = [];
 
   console.log(
@@ -24,7 +30,7 @@ module.exports = async function (startingAfter = null) {
   const parameters = startingAfter
     ? { limit: 100, starting_after: startingAfter }
     : { limit: 100 };
-  const response = await stripe.client().customers.list(parameters);
+  const response = await stripeClient.customers.list(parameters);
 
   for (const customer of response.data) {
     // if the customer was created more than 7 days ago, finish the script
