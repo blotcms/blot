@@ -45,6 +45,16 @@ describe("parseUploadedTemplate", function () {
       expect(result.name).toEqual("my-theme");
     });
 
+    it("drops the byte order mark some editors start a file with", function () {
+      const result = parse([
+        entry("index.html", "\uFEFF<h1>Hi</h1>"),
+        entry("package.json", '\uFEFF{"name":"Example"}'),
+      ]);
+
+      expect(result.name).toEqual("Example");
+      expect(viewNamed(result, "index.html").content).toEqual("<h1>Hi</h1>");
+    });
+
     it("leaves loose files alone", function () {
       const result = parse([
         entry("index.html", "<h1>Hi</h1>"),
