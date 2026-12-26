@@ -1,4 +1,5 @@
 const config = require("../../config");
+const Template = require("../../models/template");
 const Blog = require("../../models/blog");
 const logContext = require("../../helper/logContext");
 require("../../models/template");
@@ -50,13 +51,13 @@ async function loadBlog(req, res, next, handle) {
   }, next);
 
   function finish(blog) {
-    const siteTemplate = blog.template.startsWith("SITE:");
     const slug = blog.template.split(":").slice(1).join(":");
 
     res.locals.template = { slug, id: blog.template };
-    res.locals.previewURL = `https://preview-of-${
-      siteTemplate ? "" : "my-"
-    }${slug}-on-${blog.handle}.${config.host}`;
+    res.locals.previewURL = `https://${Template.previewSubdomain(
+      blog.template,
+      blog.handle
+    )}.${config.host}`;
 
     req.blog = blog;
     logContext.set({ blog: blog.id });
