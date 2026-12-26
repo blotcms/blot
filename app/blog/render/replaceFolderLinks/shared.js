@@ -115,7 +115,29 @@ const isSafeCdnTarget = (target) =>
   target.length <= 255 &&
   !/[\s\\\0{}]|\.\.|\/\//.test(target);
 
+// Links a browser only honours, or only reads correctly, on the page's own
+// domain, so they stay there rather than pointing at the CDN:
+//   - <use href="/icons.svg#menu"> and <track src>, which are blocked
+//   - <a download="Name.pdf">, whose name is ignored
+//   - <link rel="manifest">, whose own links are relative to where it is served
+// getAttribute(name) returns undefined for an attribute the element lacks.
+function needsOwnDomain(tagName, getAttribute) {
+  switch (tagName) {
+    case "use":
+    case "track":
+      return true;
+    case "a":
+    case "area":
+      return getAttribute("download") !== undefined;
+    case "link":
+      return /(^|\s)manifest(\s|$)/i.test(getAttribute("rel") || "");
+    default:
+      return false;
+  }
+}
+
 module.exports = {
+  needsOwnDomain,
   isSafeCdnTarget,
   htmlExtRegex,
   fileExtRegex,
