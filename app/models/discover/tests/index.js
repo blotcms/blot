@@ -392,6 +392,35 @@ describe("models/discover", function () {
     expect(await assets.exists(blogID, shot.photos[0].path)).toBe(false);
   });
 
+  it("lists the posts most recently added first for the feed, whatever their dates", async function () {
+    const client = require("../../client");
+    const key = require("../key");
+    const blogID = this.blog.id;
+    const day = 24 * 60 * 60 * 1000;
+
+    // Each was published before the one added ahead of it
+    for (const [index, title] of ["first", "second", "third"].entries()) {
+      const path = "/" + title + ".txt";
+      const dateStamp = Date.now() - (index + 1) * day;
+      const post = await entry(blogID, path, { title, dateStamp });
+      const { id } = await Discover.add(blogID, post.id, []);
+      await client.hSet(key.post(id), "added", String(1000 + index));
+    }
+
+    const titles = async (limit) =>
+      (await Discover.recent(limit)).map((post) => post.title);
+
+    expect(await titles(10)).toEqual(["third", "second", "first"]);
+    expect(await titles(2)).toEqual(["third", "second"]);
+
+    // A hidden post makes room for the next one down
+    await entry(blogID, "/third.txt", { title: "third", draft: true });
+    expect(await titles(2)).toEqual(["second", "first"]);
+
+    await Blog.set(blogID, { includeInDiscover: false });
+    expect(await titles(2)).toEqual([]);
+  });
+
   it("removes a post with its photos, and all of a blog's posts", async function () {
     const blogID = this.blog.id;
     await image(blogID, "_image_cache/three.jpg");

@@ -359,6 +359,22 @@ async function list(options = {}) {
   return { posts, next };
 }
 
+// The posts most recently put on Discover, whatever their own dates, for its
+// RSS feed: the page is in the order posts were published, so an old post
+// added today is far down it. Hidden posts are skipped.
+async function recent(limit) {
+  const ids = await client.zRange(key.posts(), 0, -1);
+  const records = (await post.getMany(ids)).sort((a, b) => b.added - a.added);
+  const posts = [];
+
+  for (let i = 0; i < records.length && posts.length < limit; i += limit)
+    for (const item of await cards(records.slice(i, i + limit)))
+      if (!item.hidden && posts.length < limit) posts.push(item);
+
+  return posts;
+}
+
 module.exports = list;
+module.exports.recent = recent;
 module.exports.cards = cards;
 module.exports.formatDate = formatDate;

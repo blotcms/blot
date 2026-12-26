@@ -959,6 +959,7 @@ function corpus() {
     "/redis-health",
     "/currency",
     "/service-status",
+    "/discover/feed.rss",
     "/cdn/fonts/x.woff2",
     "/sites",
     "/sites/log-in",
@@ -1466,6 +1467,14 @@ const INTENDED = [
     match: (c) => /^\/service-status(\?|$)/.test(c.spec.path),
   },
   {
+    id: "discover-feed-bypasses-cache",
+    class: "intended",
+    whole: true,
+    reason:
+      "/discover/feed.rss changes whenever the maintainer adds a post to Discover, as /discover does, so it bypasses the cache, which would keep it until the next purge; the baseline has no rule for it.",
+    match: (c) => /^\/discover\/feed\.rss(\?|$)/.test(c.spec.path),
+  },
+  {
     id: "updates-forms-bypass-cache",
     class: "intended",
     whole: true,
@@ -1903,6 +1912,9 @@ const COUNT_EXPLAINED = new Set([
   // /service-status changes with the service, so every pass reaches Node
   // (service-status-bypasses-cache)
   "/service-status",
+  // /discover/feed.rss changes with Discover, so every pass reaches Node
+  // (discover-feed-bypasses-cache)
+  "/discover/feed.rss",
 ]);
 const COUNT_OK = (c) => COUNT_EXPLAINED.has(c.path);
 
