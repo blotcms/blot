@@ -9,16 +9,23 @@ const fontPickerOptions = () => {
   return pickerOptions;
 };
 
+const isObject = (value) =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+
 // The font pickers for a template's locals: keys containing _font or named
 // exactly font, except the code font, which the syntax highlighter's page
 // sets. Also used by documentation/build/templates.js for the pickers on
 // the brochure's template pages.
 function fontInputs(locals) {
   locals = locals || {};
-  return Object.keys(locals)
-    .filter((key) => key.indexOf("_font") > -1 || key === "font")
-    .filter((key) => key !== "syntax_highlighter_font")
-    .map((key) => font(key, locals[key]));
+  return (
+    Object.keys(locals)
+      .filter((key) => key.indexOf("_font") > -1 || key === "font")
+      // "heading_font_size": 24 isn't a font, but "heading_font_2": { … } is
+      .filter((key) => /(^|_)font$/.test(key) || isObject(locals[key]))
+      .filter((key) => key !== "syntax_highlighter_font")
+      .map((key) => font(key, locals[key]))
+  );
 }
 
 module.exports = function (req, res, next) {
