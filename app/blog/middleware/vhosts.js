@@ -1,7 +1,7 @@
 const Blog = require("../../models/blog");
 const config = require("../../config");
 const logContext = require("../../helper/logContext");
-const { getBlog } = require("../lib/models");
+const { getBlog, resolvePreviewName } = require("../lib/models");
 const fromCloudflare = require("../lib/fromCloudflare");
 const password = require("./password");
 const cdnSpike = require("../../helper/cdnSpike");
@@ -53,6 +53,10 @@ module.exports = async function vhosts(req, res, next) {
     }
 
     previewTemplate = extractPreviewTemplate(host, blog.id);
+
+    // A long name has a short stand-in (models/template/previewName.js)
+    if (previewTemplate)
+      previewTemplate = await resolvePreviewName(previewTemplate);
 
     // Probably a www -> apex redirect
     if (identifier.domain && blog.domain !== identifier.domain)
