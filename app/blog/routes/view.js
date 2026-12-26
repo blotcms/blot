@@ -55,21 +55,28 @@ module.exports = async function view(req, res, next) {
   }
 };
 
+// Stand in for an encoded # and ? while the path is matched. They are private
+// use characters, since %23 could also be text in the path (written %2523).
+const HASH = "\uE000";
+const QUESTION_MARK = "\uE001";
+
 // Decodes a path, apart from any # or ? in it
 function decodeKeeping(path) {
   try {
-    return decodeURIComponent(path.replace(/%(23|3f)/gi, "%25$1"));
+    return decodeURIComponent(
+      path.replace(/%23/g, HASH).replace(/%3f/gi, QUESTION_MARK)
+    );
   } catch (e) {
     return path;
   }
 }
 
-// Decodes the # and ? left in a view's params, which are strings, or lists of
+// Puts the # and ? back in a view's params, which are strings, or lists of
 // strings for a wildcard
 function restore(params) {
   const decode = (value) =>
     typeof value === "string"
-      ? value.replace(/%23/g, "#").replace(/%3f/gi, "?")
+      ? value.replaceAll(HASH, "#").replaceAll(QUESTION_MARK, "?")
       : value;
   const restored = {};
 

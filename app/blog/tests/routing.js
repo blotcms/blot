@@ -11,6 +11,7 @@ describe("routing", function () {
 
     expect(await topic("c%23")).toEqual("c#");
     expect(await topic("why%3F")).toEqual("why?");
+    expect(await topic("literal%2523%23")).toEqual("literal%23#");
     expect(await topic("plain?a=b")).toEqual("plain");
   });
 
