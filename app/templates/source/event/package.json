@@ -3,8 +3,6 @@
   "popularity": 18,
   "locals": {
     "image_zoom": false,
-    "title": "The Cartography of Solitude",
-    "call_to_action": "/tickets",
     "page_size": 18,
     "spacing": 1,
     "spacing_range": [0, 4],
