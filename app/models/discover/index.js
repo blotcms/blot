@@ -14,6 +14,7 @@ module.exports = {
   remove: post.remove,
   removeBlog: post.removeBlog,
   list: require("./list"),
+  recent: require("./list").recent,
   cards: require("./list").cards,
   photos: require("./photos"),
   profile: require("./profile"),

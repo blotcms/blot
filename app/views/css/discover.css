@@ -6,12 +6,15 @@
    homepage's main (css/home.css, .home-content), which has no gutters of
    its own, so the layout's margins give them, as on the documentation. */
 
-/* The people scroll away with the page, unlike On this page, in a card
+/* The sidebar: the people, then the page's feed, each in a card
    (css/public-pages.css, .public-page-card, with a post's border) as wide
-   as their column (the narrow layout below sets its own width) */
+   as the column. Unlike On this page, it scrolls away with the page */
 /* It scrolls with the page, so under the header's fade, not over it as
-   the documentation's pinned sidebars (z-index 11) */
-.discover-layout .documentation-toc.discover-people {
+   the documentation's pinned sidebars (z-index 11). Narrower, it ends the
+   section, which hides its overflow (css/base.css, .main-section), so 4px
+   of room for the last card's ring and focus outline */
+.discover-layout .documentation-toc.discover-sidebar {
+  padding-bottom: 4px;
   position: static;
   z-index: auto;
   box-sizing: border-box;
@@ -101,20 +104,21 @@
 /* On wide windows column 4 is wider than a name and role, so the people
    go two across, as they do under the posts on narrower ones (below) */
 @media (min-width: 1600px) {
-  .discover-layout .documentation-toc.discover-people ul {
+  .discover-layout .discover-people ul {
     columns: 2;
     column-gap: 16px;
   }
 
-  .discover-layout .documentation-toc.discover-people li {
+  .discover-layout .discover-people li {
     break-inside: avoid;
   }
 }
 
 /* Narrower, the documentation's sidebars go (css/documentation-layout.css):
-   the people follow the posts, in their card, in two columns */
+   the people and the feed follow the posts, in their cards, the people in
+   two columns */
 @media (max-width: 1080px) {
-  .discover-layout .documentation-toc.discover-people {
+  .discover-layout .documentation-toc.discover-sidebar {
     display: block;
     position: static;
     grid-column: 2;
@@ -143,7 +147,7 @@
 }
 
 @media (max-width: 768px) {
-  .discover-layout .documentation-toc.discover-people {
+  .discover-layout .documentation-toc.discover-sidebar {
     grid-column: 1 / -1;
   }
 }
@@ -424,6 +428,39 @@
   background: #fff;
 }
 
+/* The page's feed, under the people: the same card made small and quiet,
+   one line in the grey and 12px of their roles, its icon on the avatars'
+   left edge, with the ring but not the shadow */
+.discover-layout .discover-feed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--card-ring);
+  color: #767676;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: normal;
+  text-decoration: none;
+  transition: box-shadow 0.1s ease;
+}
+
+.discover-people + .discover-feed {
+  margin-top: 12px;
+}
+
+.discover-feed svg {
+  flex-shrink: 0;
+}
+
+.discover-layout .discover-feed:hover {
+  box-shadow: var(--card-ring-hover);
+  color: var(--text-color);
+}
+
 .discover-link-card:hover {
   box-shadow:
     var(--card-ring-hover),
@@ -502,7 +539,8 @@
 }
 
 .discover-card :focus-visible,
-.discover-people :focus-visible {
+.discover-people :focus-visible,
+.discover-layout .discover-feed:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
 }

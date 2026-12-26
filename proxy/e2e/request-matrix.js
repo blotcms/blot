@@ -1962,6 +1962,7 @@ section("12 methods and requests that are never cached", async () => {
     ["GET /redis-health", "/redis-health", "GET"],
     ["GET /currency", "/currency", "GET"],
     ["GET /service-status", "/service-status", "GET"],
+    ["GET /discover/feed.rss", "/discover/feed.rss", "GET"],
     ["GET /dashboard", "/dashboard", "GET"],
     ["POST /dashboard/x", "/dashboard/x", "POST"],
     ["GET /sites/someone", "/sites/someone", "GET"],

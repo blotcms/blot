@@ -323,6 +323,11 @@ documentation.get(["/examples", "/examples/:category"], (req, res) => {
 // Not cached by the proxy (proxy/config/blot-site.conf): it changes
 // whenever the maintainer adds a post or a site turns Discover off
 documentation.get("/discover", require("./featured"), require("./discover"));
+documentation.get(
+  "/discover/feed.rss",
+  require("./featured"),
+  require("./discover-feed")
+);
 
 documentation.get("/discover/people", require("./featured"), (req, res) => {
   res.locals.title = "People - Discover";

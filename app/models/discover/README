@@ -29,6 +29,11 @@ blog and entry as the page is read and leaves a post out while:
 So nothing stored changes when a site turns the setting off and on again,
 or an author edits a post: the title and URL always come from the entry.
 
+The page is in the order the posts were published. Its RSS feed,
+`/discover/feed.rss` (`app/documentation/discover-feed.js`), is in the order
+they were added (`list.recent`), so subscribers also see an older post added
+today.
+
 ## Photos
 
 `photos.candidates` lists the images in an entry's HTML which are the blog's
