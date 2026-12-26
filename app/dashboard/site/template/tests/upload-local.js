@@ -4,15 +4,20 @@ describe("upload template file", function () {
 
   const fs = require("fs-extra");
   const { join } = require("path");
+  const folder = require("../../../../storage/folder");
   const Template = require("../../../../models/template");
   const uploadLocal = require("../save/upload-local");
 
+  const PACKAGE = "/Templates/upload-test/package.json";
+  const savedURL = async (blogID) =>
+    JSON.parse(await folder.read(blogID, PACKAGE)).locals.logo_url;
+
   beforeEach(async function () {
-    this.packageFile = join(
-      this.blogDirectory,
-      "Templates/upload-test/package.json"
+    await folder.write(
+      this.blog.id,
+      PACKAGE,
+      JSON.stringify({ locals: { logo_url: "" } })
     );
-    await fs.outputJson(this.packageFile, { locals: { logo_url: "" } });
     await Template.buildFromFolder(this.blog.id);
     this.template = await Template.getMetadata(
       Template.makeID(this.blog.id, "upload-test")
@@ -51,9 +56,9 @@ describe("upload template file", function () {
     );
 
     expect(url).toContain("_template_assets/");
-    expect((await fs.readJson(this.packageFile)).locals.logo_url).toEqual(url);
+    expect(await savedURL(this.blog.id)).toEqual(url);
 
     await run(this, { upload: "" }, {});
-    expect((await fs.readJson(this.packageFile)).locals.logo_url).toEqual("");
+    expect(await savedURL(this.blog.id)).toEqual("");
   });
 });
