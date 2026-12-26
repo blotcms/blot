@@ -135,11 +135,18 @@ module.exports = async function readFromFolder(blogID, dir) {
 
     // Views might not exist if there's an error
     // with the template's package.json file
-    if (views && views[name])
-      for (const i in views[name]) view[i] = views[name][i];
+    const settings = (views && views[name]) || {};
+    for (const i in settings) view[i] = settings[i];
 
     view.content = content;
-    if (Array.isArray(view.urlPatterns) && view.urlPatterns.length) {
+
+    // A url in package.json replaces the stored patterns, which may be the
+    // default ones: a client can sync the view's file before package.json
+    if (
+      (!settings.url || settings.urlPatterns) &&
+      Array.isArray(view.urlPatterns) &&
+      view.urlPatterns.length
+    ) {
       view.url = view.urlPatterns;
     }
     view.url = view.url || "/" + view.name;
