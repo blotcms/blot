@@ -350,7 +350,12 @@ describe("template", () => {
 
   it("rejects when Redis fails to store the URL patterns", async function () {
     const expectedError = new Error("redis hSet failed");
-    spyOn(client, "hSet").and.callFake(() => Promise.reject(expectedError));
+    const createMulti = client.multi.bind(client);
+    spyOn(client, "multi").and.callFake(() => {
+      const multi = createMulti();
+      multi.exec = () => Promise.reject(expectedError);
+      return multi;
+    });
 
     try {
       await setView(this.template.id, {
