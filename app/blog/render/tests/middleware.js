@@ -110,12 +110,13 @@ describe("render middleware", function () {
       };
     });
 
-    it("leaves a </body> inside a script alone", async function () {
+    it("leaves a </body> inside a script alone, and window.onload", async function () {
       const script = '<script>var end = "</body>";</script>';
       const body = await this.preview("<body>" + script + "</body>");
 
       expect(body).toContain(script);
       expect(body.split(SCRIPT).length).toEqual(2);
+      expect(body).not.toContain("window.onload =");
     });
 
     it("works on a page without a </body>, but not on a fragment", async function () {

@@ -49,8 +49,9 @@ const PREVIEW_SCRIPT = `<script>(function () {
   };
 })();</script>`;
 
+// A listener, since setting window.onload would replace the template's own
 const PREVIEW_PAGE_SCRIPT =
-  "<script>window.onload = function() {window.top.postMessage('iframe:' +  window.location.pathname, '*');};</script>";
+  "<script>window.addEventListener('load', function() {window.top.postMessage('iframe:' +  window.location.pathname, '*');});</script>";
 
 // Adds html at the end of a page's body. That is its last </body>, since an
 // earlier one is text in a script or a code sample. HTML lets a page leave the
