@@ -58,7 +58,9 @@ const PREVIEW_PAGE_SCRIPT =
 // tag out, so then it goes at the end, but not in a fragment, such as a view
 // that another page fetches.
 function appendToBody(page, html) {
-  const end = page.toLowerCase().lastIndexOf("</body>");
+  // Not found in a lowercase copy, which can be longer: "İ" becomes two characters
+  const end =
+    Array.from(page.matchAll(/<\/body>/gi), (m) => m.index).pop() ?? -1;
 
   if (end > -1) return page.slice(0, end) + html + page.slice(end);
 

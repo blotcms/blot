@@ -119,6 +119,13 @@ describe("render middleware", function () {
       expect(body).not.toContain("window.onload =");
     });
 
+    it("finds the </body> after letters whose lowercase is longer", async function () {
+      const body = await this.preview("<body>İstanbul</BODY></html>");
+
+      expect(body).toContain("İstanbul<script>");
+      expect(body).toMatch(/<\/script><\/BODY><\/html>$/);
+    });
+
     it("works on a page without a </body>, but not on a fragment", async function () {
       expect(await this.preview("<!doctype html><p>Hello")).toContain(SCRIPT);
       expect(await this.preview("<p>Hello</p>")).toEqual("<p>Hello</p>");
