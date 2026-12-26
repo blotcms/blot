@@ -26,9 +26,9 @@ Consider this example template, which produces a list of all of the posts on you
 <pre class="html" data-file="template.html"><code>&lt;html&gt;
   &lt;title&gt;{{title}}&lt;/title&gt;
   &lt;body&gt;
-    {{#all_posts}}
+    {{#all_entries}}
     &lt;a href="{{{url}}}"&gt;{{title}}&lt;/a&gt;&lt;br&gt;
-    {{/all_posts}}
+    {{/all_entries}}
   &lt;/body&gt;
 &lt;/html&gt;</code></pre>
 
@@ -36,7 +36,7 @@ Consider this example template, which produces a list of all of the posts on you
 
 <pre class="json"><code>{
   "title": "Your site's title",
-  "all_posts": [
+  "all_entries": [
     {"title": "First post", "url": "/first-post"},
     {"title": "Second post", "url": "/second-post"},
     {"title": "Third post", "url": "/third-post"}
