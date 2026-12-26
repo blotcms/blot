@@ -20,25 +20,29 @@ module.exports = function (req, res, next) {
   res.locals.hide_dates_value = hideDatesValue;
 
   if (date_display) {
-    const displayFormats = [
-      {
+    const displayFormats = [];
+
+    // Hidden through hide_dates, so only where the template has that
+    if (hide_dates !== undefined) {
+      displayFormats.push({
         value: hideDatesValue,
         selected: hide_dates ? "selected" : "",
         date: "Hide dates",
-      },
-    ];
-    const hasMatchingFormat = displays.includes(date_display);
+      });
+    }
 
-    displays.forEach(function (display, index) {
+    // A format of the template's own goes first
+    const formats = displays.includes(date_display)
+      ? displays
+      : [String(date_display), ...displays];
+
+    formats.forEach(function (display) {
       const now = moment.utc(Date.now()).tz(req.blog.timeZone).format(display);
 
       displayFormats.push({
         value: display,
         selected:
-          !hide_dates &&
-          (display === date_display || (!hasMatchingFormat && index === 0))
-            ? "selected"
-            : "",
+          !hide_dates && display === String(date_display) ? "selected" : "",
         date: now,
       });
     });
@@ -51,8 +55,7 @@ module.exports = function (req, res, next) {
   res.locals.show_hide_dates = hide_dates !== undefined;
   res.locals.hide_dates = hide_dates;
 
-  res.locals.show_date_options =
-    res.locals.show_hide_dates && res.locals.displayFormats.length;
+  res.locals.show_date_options = !!res.locals.displayFormats.length;
 
   next();
 };
