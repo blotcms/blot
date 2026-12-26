@@ -34,6 +34,15 @@ describe("template", function () {
     expect(template.locals.foo).toEqual("bar");
   });
 
+  it("drops the byte order mark at the start of a view", async function () {
+    await this.put("/head.html", "\uFEFF<title>Hi</title>");
+
+    const template = await readFromFolder(this.blog.id, this.dir);
+    expect((await get(template.id, "head.html")).content).toEqual(
+      "<title>Hi</title>"
+    );
+  });
+
   it("explains that package.json has to be an object", async function () {
     for (const contents of ["null", "[]", '"text"']) {
       await this.put("/package.json", contents);
