@@ -217,7 +217,7 @@
           description: Thumbnail with width and height under 160px.
         - name: small.url
           type: string
-          description: Relative URL to the generated small thumbnail image.
+          description: Full URL of the generated small thumbnail image.
         - name: small.width
           type: number
           description: Width of the generated small thumbnail in pixels.
@@ -230,7 +230,7 @@
           description: Default thumbnail variant with width under 640px.
         - name: medium.url
           type: string
-          description: Relative URL to the generated medium thumbnail image.
+          description: Full URL of the generated medium thumbnail image.
         - name: medium.width
           type: number
           description: Width of the generated medium thumbnail in pixels.
@@ -243,7 +243,7 @@
           description: Thumbnail with width and height under 1200px (or smaller if the source image is smaller).
         - name: large.url
           type: string
-          description: Relative URL to the generated large thumbnail image.
+          description: Full URL of the generated large thumbnail image.
         - name: large.width
           type: number
           description: Width of the generated large thumbnail in pixels.
@@ -256,7 +256,7 @@
           description: Square thumbnail variant, typically 160px by 160px.
         - name: square.url
           type: string
-          description: Relative URL to the generated square thumbnail image.
+          description: Full URL of the generated square thumbnail image.
         - name: square.width
           type: number
           description: Width of the generated square thumbnail in pixels.
@@ -440,7 +440,7 @@
 
         When filtering entries inside another list, use `entry.tagged.<tag>` (or `tagged.<tag>` from within an entry context), as shown in the tag-filter example template.
 
-        Tag identifiers are case-insensitive and can be either the original tag text (`Apple`) or its slug (`apple`, `multi-word`).
+        In a URL, a tag is case-insensitive and can be either the original tag text (`Apple`) or its slug (`apple`, `multi-word`). In `entry.tagged.<tag>`, use the slug, which matches the tag however a post capitalizes it.
       example: |
         {{#tagged}}
           <h1>{{tag}} ({{total}})</h1>
@@ -450,9 +450,9 @@
         {{/tagged}}
 
         {{#all_entries}}
-          {{#entry.tagged.Apple}}
+          {{#entry.tagged.apple}}
           <a href="{{url}}">{{title}}</a>
-          {{/entry.tagged.Apple}}
+          {{/entry.tagged.apple}}
         {{/all_entries}}
 
         <a href="/tagged/Apple">Apple</a>
