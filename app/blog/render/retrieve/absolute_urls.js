@@ -8,7 +8,7 @@ probably, since it's expensive to do this at render time.
 For example, assuming the request is served from 'example.com'
 over HTTPS, this lambda will transform:
 <img src="/abc.png">    -->   <img src="https://example.com/abc.png">
-It checks anything with an 'src' or 'href' attribute.
+It checks the 'src', 'href', 'poster' and 'srcset' attributes.
 
 Use it like this:
 {{#absolute_urls}}
@@ -20,22 +20,27 @@ const cheerio = require("cheerio");
 const debug = require("debug")("blot:render:absolute_urls");
 const asRetriever = require("../../lib/asRetriever");
 
+// A path on this site. //example.com/a.jpg is another site's address.
+const isRelative = (url) => !!url && url[0] === "/" && url[1] !== "/";
+
+// Candidates are separated by a comma, which can follow a size (2x, 300w) with
+// no space. A comma anywhere else is part of a URL.
+const absoluteSrcset = (base, srcset) =>
+  srcset.replace(
+    /(^\s*|,\s+|\s[\d.]+[wx]\s*,\s*)\/(?!\/)/g,
+    (match, before) => before + base + "/"
+  );
+
 function absolute_urls(base, $) {
   try {
-    $("[href], [src]").each(function () {
-      const href = $(this).attr("href");
-      const src = $(this).attr("src");
-
-      // This is a little naive but whatever.
-      // For example, what about protcol-less
-      // urls like //example.com/site.jpg
-      if (href && href[0] === "/") {
-        $(this).attr("href", base + href);
+    $("[href], [src], [srcset], [poster]").each(function () {
+      for (const name of ["href", "src", "poster"]) {
+        const url = $(this).attr(name);
+        if (isRelative(url)) $(this).attr(name, base + url);
       }
 
-      if (src && src[0] === "/") {
-        $(this).attr("src", base + src);
-      }
+      const srcset = $(this).attr("srcset");
+      if (srcset) $(this).attr("srcset", absoluteSrcset(base, srcset));
     });
   } catch (e) {
     debug(e);

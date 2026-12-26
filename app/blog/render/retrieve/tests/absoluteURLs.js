@@ -40,4 +40,28 @@ describe("absolute_urls", function () {
     const result = mustache.render(template, { absolute_urls: lambda });
     expect(result).toEqual(html);
   });
+
+  it("leaves protocol-relative URLs, which point at another site", async function () {
+    const html = '<a href="//other.com/a"><img src="//other.com/a.jpg"></a>';
+    const lambda = await absolute_urls(this.request, {});
+
+    expect(
+      mustache.render("{{#absolute_urls}}" + html + "{{/absolute_urls}}", {
+        absolute_urls: lambda,
+      })
+    ).toEqual(html);
+  });
+
+  it("replaces relative URLs in srcset", async function () {
+    const lambda = await absolute_urls(this.request, {});
+
+    expect(
+      mustache.render(
+        '{{#absolute_urls}}<img srcset="/a.jpg 1x,/b,c.jpg 2x, //o.com/d.jpg 3x">{{/absolute_urls}}',
+        { absolute_urls: lambda }
+      )
+    ).toEqual(
+      '<img srcset="http://example.com/a.jpg 1x,http://example.com/b,c.jpg 2x, //o.com/d.jpg 3x">'
+    );
+  });
 });
