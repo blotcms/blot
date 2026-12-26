@@ -51,9 +51,9 @@ SourceCode.route("/create")
     res.render("dashboard/template/source-code/create");
   })
   .post(require("./save/fork-if-needed"), function (req, res, next) {
-    const name = req.body.name;
+    const name = String(req.body.name || "").trim();
 
-    if (req.params.viewSlug === "package.json") {
+    if (isPackage(name)) {
       return next(new Error("You cannot name a view package.json"));
     }
 
@@ -374,6 +374,10 @@ SourceCode.route("/:viewSlug/rename")
     const newName = view.name;
     const oldName = req.params.viewSlug;
 
+    if (isPackage(newName)) {
+      return next(new Error("You cannot name a view package.json"));
+    }
+
     // (a failed lookup is the same as no existing view)
     Template.getView(req.template.id, newName)
       .catch(function () {})
@@ -432,6 +436,11 @@ async function saveViews(templateID, views) {
 
     await Template.setView(templateID, view);
   }
+}
+
+// In any case, since most sync clients would take it for the template's own
+function isPackage(name) {
+  return String(name).trim().toLowerCase() === "package.json";
 }
 
 function isPlainObject(value) {
