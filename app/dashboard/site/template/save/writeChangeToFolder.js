@@ -1,7 +1,13 @@
 const clfdate = require("../../../../helper/clfdate");
 const { getMetadata, writeToFolder } = require("../../../../models/template");
 
-module.exports = async function writeChangeToFolder(blog, template, view) {
+// options are writeToFolder's
+module.exports = async function writeChangeToFolder(
+  blog,
+  template,
+  view,
+  options
+) {
   console.log(
     clfdate(),
     "writeChangeToFolder",
@@ -17,7 +23,7 @@ module.exports = async function writeChangeToFolder(blog, template, view) {
     }
 
     console.log(clfdate(), "writeChangeToFolder", "Writing to folder");
-    await writeToFolder(blog.id, metadata.id || template.id);
+    await writeToFolder(blog.id, metadata.id || template.id, options);
   };
 
   if (template && template.localEditing) {
