@@ -169,16 +169,47 @@ describe("template", function () {
     );
   });
 
-  it("keeps all of a view's URLs when package.json doesn't set one", async function () {
-    await this.put("/blog.html", "Archive");
-    let template = await readFromFolder(this.blog.id, this.dir);
-    await setView(template.id, { name: "blog.html", url: ["/a", "/b"] });
+  it("drops a view's settings once they are removed from package.json", async function () {
+    const setPackage = (settings) =>
+      this.put(
+        "/package.json",
+        JSON.stringify({ views: { "blog.html": settings } })
+      );
 
+    await this.put("/blog.html", "Blog");
+    await setPackage({
+      url: ["/blog", "/blog/page/:page"],
+      locals: { foo: "bar" },
+      partials: { header: "Hi" },
+    });
+    let template = await readFromFolder(this.blog.id, this.dir);
+    expect((await getViewByURL(template.id, "/blog")).viewName).toEqual(
+      "blog.html"
+    );
+
+    await setPackage({});
+    template = await readFromFolder(this.blog.id, this.dir);
+
+    const view = await get(template.id, "blog.html");
+    expect(view.locals).toEqual({});
+    expect(view.partials).toEqual({});
+    expect((await getViewByURL(template.id, "/blog")).viewName).toEqual(null);
+    expect((await getViewByURL(template.id, "/blog.html")).viewName).toEqual(
+      "blog.html"
+    );
+  });
+
+  it("keeps a view's settings while there is no package.json", async function () {
+    await this.put("/blog.html", "Blog");
     await this.put(
       "/package.json",
-      JSON.stringify({ views: { "blog.html": { locals: { foo: "bar" } } } })
+      JSON.stringify({ views: { "blog.html": { url: ["/a", "/b"] } } })
     );
-    template = await readFromFolder(this.blog.id, this.dir);
+    await readFromFolder(this.blog.id, this.dir);
+
+    await folder.remove(this.blog.id, this.dir + "/package.json");
+    await this.put("/blog.html", "Blog, edited");
+    const template = await readFromFolder(this.blog.id, this.dir);
 
     for (const url of ["/a", "/b"])
       expect((await getViewByURL(template.id, url)).viewName).toEqual(
