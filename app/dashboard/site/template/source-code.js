@@ -16,10 +16,11 @@ const improveMustacheErrorMessage = require("../../../models/template/util/impro
 function sendPlainError(res, err, message) {
   const status = err.status || err.statusCode || 400;
   if (!err.status) console.error("Error saving a template file:", err);
-  res
-    .status(status)
-    .type("text")
-    .send(message || err.message || "An error occurred");
+  res.status(status);
+  // The message can quote the file, so it must never be read as HTML
+  res.set("Content-Type", "text/plain");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.send(message || err.message || "An error occurred");
 }
 
 SourceCode.param("viewSlug", require("./load/template-views"));
