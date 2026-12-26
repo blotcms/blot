@@ -1,5 +1,31 @@
 const { getViewByURL } = require("../lib/models");
 
+// Decodes a path, apart from any # or ? in it
+function decodeKeeping(path) {
+  try {
+    return decodeURIComponent(path.replace(/%(23|3f)/gi, "%25$1"));
+  } catch (e) {
+    return path;
+  }
+}
+
+// Decodes the # and ? left in a view's params, which are strings, or lists of
+// strings for a wildcard
+function restore(params) {
+  const decode = (value) =>
+    typeof value === "string"
+      ? value.replace(/%23/g, "#").replace(/%3f/gi, "?")
+      : value;
+  const restored = {};
+
+  for (const name of Object.keys(params || {}))
+    restored[name] = Array.isArray(params[name])
+      ? params[name].map(decode)
+      : decode(params[name]);
+
+  return restored;
+}
+
 module.exports = async function view(req, res, next) {
   try {
     const template = req?.blog?.template;
@@ -16,7 +42,20 @@ module.exports = async function view(req, res, next) {
       url = req.url;
     }
 
-    const { viewName, params } = await getViewByURL(template, url);
+    let { viewName, params } = await getViewByURL(template, url);
+
+    // An encoded # or ? is part of the path, such as /topics/c%23, but once
+    // decoded it reads as the end of it
+    const path = req.url.split("?")[0];
+
+    if (/%23|%3f/i.test(path)) {
+      const kept = await getViewByURL(template, decodeKeeping(path));
+
+      if (kept.viewName) {
+        viewName = kept.viewName;
+        params = restore(kept.params);
+      }
+    }
 
     if (!viewName) return next();
 
