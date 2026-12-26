@@ -14,6 +14,7 @@ const savePackage = require("./package").save;
 const client = require("../client");
 const hash = require("../../helper/hash");
 const key = require("./key");
+const ERROR = require("../../blog/render/error");
 const dropView = require("./dropView");
 const Blog = require("../blog");
 const create = require("./create");
@@ -79,7 +80,12 @@ module.exports = async function readFromFolder(blogID, dir) {
     // read every file
   }
 
-  for (const name of contents) {
+  // A view refused for a loop is tried again at the end, since the loop may only
+  // be with the last version of a file further down this list
+  const queue = contents.slice();
+  const triedAgain = new Set();
+
+  for (const name of queue) {
     // Skip ignored files or Package.json or dotfiles
     if (name === PACKAGE || shouldIgnoreFile(name) || name.startsWith("."))
       continue;
@@ -151,12 +157,19 @@ module.exports = async function readFromFolder(blogID, dir) {
     }
     view.url = view.url || "/" + view.name;
 
+    delete errors[view.name];
+
     try {
       await setView(id, view, { source, skipManifest: true });
     } catch (err) {
       // we expose this error to the developer on
       // the preview subdomain
       errors[view.name] = improveMustacheErrorMessage(err, content);
+
+      if (err.message === ERROR.INFINITE().message && !triedAgain.has(name)) {
+        triedAgain.add(name);
+        queue.push(name);
+      }
     }
   }
 
