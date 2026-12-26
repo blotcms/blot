@@ -78,7 +78,7 @@
     "node-fetch": "2.6.7",
     "node-gyp": "13.2.0",
     "node-schedule": "2.1.2",
-    "parse5": "7.3.0",
+    "parse5": "8.1.1",
     "parse5-htmlparser2-tree-adapter": "7.1.0",
     "path-to-regexp": "8.4.2",
     "puppeteer": "26.2.0",
