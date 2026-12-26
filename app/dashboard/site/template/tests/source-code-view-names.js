@@ -231,4 +231,21 @@ describe("template source editor view names", function () {
       expect(req.view.nameEncoded).toEqual(encodeURIComponent(name));
     }
   });
+
+  it("keeps all of a view's URLs when it is renamed", async function () {
+    const urls = ["/list", "/list/page/:page"];
+    await Template.setView(this.template.id, {
+      name: "list.html",
+      url: urls,
+      content: "List",
+    });
+
+    await post(this.server, "/source-code/list.html/rename", {
+      name: "all.html",
+    });
+
+    expect(
+      (await Template.getView(this.template.id, "all.html")).urlPatterns
+    ).toEqual(urls);
+  });
 });
