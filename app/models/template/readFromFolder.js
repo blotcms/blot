@@ -272,7 +272,13 @@ async function removeDeletedViews(templateID, contents) {
   const viewNames = await client.sMembers(key.allViews(templateID));
 
   for (const viewName of viewNames) {
-    const found = contents.find((fileName) => fileName.startsWith(viewName));
+    // An old view can be stored without its file's extension
+    const found = contents.some(
+      (fileName) =>
+        fileName === viewName ||
+        (!viewName.includes(".") &&
+          fileName.slice(0, fileName.lastIndexOf(".")) === viewName)
+    );
     if (!found) viewsToRemove.push(viewName);
   }
 
