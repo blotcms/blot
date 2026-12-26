@@ -218,16 +218,24 @@ async function loadPackage(blogID, id, dir) {
     return { error: new Error("Invalid package.json file: " + err.code) };
   }
 
-  const contents = buffer.toString("utf-8");
+  // Some editors on Windows start a file with a byte order mark, which can't be
+  // seen in them and which JSON.parse refuses
+  const contents = buffer.toString("utf-8").replace(/^\uFEFF/, "");
 
   let metadata;
 
   try {
     metadata = JSON.parse(contents);
-    metadata.localEditing = true;
   } catch (err) {
     return { error: new Error(improveJSONErrorMessage(err, contents)) };
   }
+
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata))
+    return {
+      error: new Error("package.json must be an object, starting with {"),
+    };
+
+  metadata.localEditing = true;
 
   try {
     const views = await savePackage(id, metadata, { skipManifest: true });

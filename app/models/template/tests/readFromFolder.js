@@ -497,4 +497,24 @@ describe("template", function () {
       }
     });
   });
+
+  it("reads a package.json which starts with a byte order mark", async function () {
+    await this.put(
+      "/package.json",
+      "\uFEFF" + JSON.stringify({ locals: { foo: "bar" } })
+    );
+
+    const template = await readFromFolder(this.blog.id, this.dir);
+    expect(template.errors).toEqual({});
+    expect(template.locals.foo).toEqual("bar");
+  });
+
+  it("explains that package.json has to be an object", async function () {
+    for (const contents of ["null", "[]", '"text"']) {
+      await this.put("/package.json", contents);
+
+      const template = await readFromFolder(this.blog.id, this.dir);
+      expect(template.errors["package.json"]).toContain("must be an object");
+    }
+  });
 });
