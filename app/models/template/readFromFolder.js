@@ -79,7 +79,12 @@ module.exports = async function readFromFolder(blogID, dir) {
     // read every file
   }
 
-  for (const name of contents) {
+  // A view refused for a loop is tried again at the end, since the loop may only
+  // be with the last version of a file further down this list
+  const queue = contents.slice();
+  const triedAgain = new Set();
+
+  for (const name of queue) {
     // Skip ignored files or Package.json or dotfiles
     if (name === PACKAGE || shouldIgnoreFile(name) || name.startsWith("."))
       continue;
@@ -154,6 +159,12 @@ module.exports = async function readFromFolder(blogID, dir) {
     try {
       await setView(id, view, { source, skipManifest: true });
     } catch (err) {
+      if (err.code === "INFINITE" && !triedAgain.has(name)) {
+        triedAgain.add(name);
+        queue.push(name);
+        continue;
+      }
+
       // we expose this error to the developer on
       // the preview subdomain
       errors[view.name] = improveMustacheErrorMessage(err, content);

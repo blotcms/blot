@@ -129,6 +129,19 @@ describe("template", function () {
     );
   });
 
+  it("reads two files which swap which one includes the other", async function () {
+    await this.put("/a.html", "A");
+    await this.put("/b.html", "B {{> a}}");
+    await readFromFolder(this.blog.id, this.dir);
+
+    await this.put("/a.html", "A {{> b}}");
+    await this.put("/b.html", "B");
+    const template = await readFromFolder(this.blog.id, this.dir);
+
+    expect(template.errors).toEqual({});
+    expect((await get(template.id, "a.html")).content).toEqual("A {{> b}}");
+  });
+
   it("reads a view's properties from package.json", async function () {
     await Promise.all([
       this.put("/style.css", "body {color:pink}"),
