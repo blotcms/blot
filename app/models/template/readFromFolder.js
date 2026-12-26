@@ -154,6 +154,10 @@ module.exports = async function readFromFolder(blogID, dir) {
     try {
       await setView(id, view, { source, skipManifest: true });
     } catch (err) {
+      // Left alone, like a file over MAX_SIZE above: it isn't a view, and an
+      // error here would replace every page of the template's preview
+      if (err.code === "VIEW_TOO_LARGE") continue;
+
       // we expose this error to the developer on
       // the preview subdomain
       errors[view.name] = improveMustacheErrorMessage(err, content);
