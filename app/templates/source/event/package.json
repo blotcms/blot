@@ -40,6 +40,12 @@
         "title": "Archives - {{title}}"
       }
     },
+    "search.html": {
+      "url": "/search",
+      "partials": {
+        "title": "Search - {{title}}"
+      }
+    },
     "error.html": {
       "partials": {
         "title": "{{error.title}} - {{title}}"

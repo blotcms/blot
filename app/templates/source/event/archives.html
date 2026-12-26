@@ -1,5 +1,23 @@
 {{> head}}
-
-
+<div class="site-header">
+    <div style="width:50%;" class="main">
+        <a href="/" class="site-title">{{#profile_image.thumbnails.small}}<img width="{{width}}" height="{{height}}" src="{{{url}}}" srcset="{{{url}}} {{width}}w{{#profile_image.thumbnails.medium}}, {{{url}}} {{width}}w{{/profile_image.thumbnails.medium}}{{#profile_image.thumbnails.large}}, {{{url}}} {{width}}w{{/profile_image.thumbnails.large}}" sizes="24px" alt="" class="site-logo">{{/profile_image.thumbnails.small}}{{title}}</a>
+    </div>
+    <div style="width:50%;" class="main">
+        {{> navigation}}
+    </div>
+</div>
+<div class="main">
+    <div class="fade-in entry">
+        {{#archives}}
+        <h3>{{year}}</h3>
+        {{#months}}
+        {{#entries}}
+        <p><a href="{{{url}}}">{{title}}</a>{{^hide_dates}}{{#date}} <small>{{#formatDate}}{{date_display}}{{/formatDate}}</small>{{/date}}{{/hide_dates}}</p>
+        {{/entries}}
+        {{/months}}
+        {{/archives}}
+    </div>
+</div>
 
 {{> footer}}
