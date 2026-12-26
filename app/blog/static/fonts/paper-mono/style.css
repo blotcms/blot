@@ -26,8 +26,10 @@
   src: url('{{{config.cdn.origin}}}/fonts/paper-mono/bold.woff2?version=1dd450&extension=.woff2') format('woff2'),
        url('{{{config.cdn.origin}}}/fonts/paper-mono/bold.woff?version=ee6acc&extension=.woff') format('woff');
 }
+@media (min-width: 600px) {
 .pull-double {margin-left:-0.606em}
 .push-double{margin-right:0.606em}
 .pull-single{margin-left:-0.606em}
 .push-single{margin-right:0.606em}
 .push-double,.push-single{display:inline-block}
+}
