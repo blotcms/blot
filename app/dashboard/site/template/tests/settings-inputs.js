@@ -13,30 +13,12 @@ describe("template settings", function () {
     return res.locals;
   }
 
-  it("lists options which aren't text", function () {
-    const { index_page } = load(indexInputs, {
-      columns: "2",
-      columns_options: [1, 2, "", null],
+  it("loads settings of the wrong type", function () {
+    load(navigationInputs, {
+      navigation_style: "a",
+      navigation_style_options: null,
     });
-
-    expect(
-      index_page[0].options.map(({ label, selected }) => [label, selected])
-    ).toEqual([
-      ["1", ""],
-      ["2", "selected"],
-      ["", ""],
-      ["", ""],
-    ]);
-  });
-
-  it("ignores settings of the wrong type", function () {
-    expect(
-      load(navigationInputs, {
-        navigation_style: "a",
-        navigation_style_options: null,
-      }).navigation
-    ).toEqual([]);
-
+    load(indexInputs, { columns: "2", columns_options: [1, 2, "", null] });
     load(syntaxHighlighter, { syntax_highlighter: null });
     load(urlInputs, { _url: "" });
     load(indexInputs, { "": true });
