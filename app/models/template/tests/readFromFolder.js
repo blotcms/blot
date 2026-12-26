@@ -146,6 +146,46 @@ describe("template", function () {
     expect(result.viewName).toEqual("style.css");
   });
 
+  // A client can upload a renamed template folder one file at a time, so a
+  // view can be built with its default URL before package.json arrives
+  it("uses the URL in a package.json which arrives after the view", async function () {
+    await this.put("/blog.html", "Archive");
+    let template = await readFromFolder(this.blog.id, this.dir);
+    expect((await getViewByURL(template.id, "/blog.html")).viewName).toEqual(
+      "blog.html"
+    );
+
+    await this.put(
+      "/package.json",
+      JSON.stringify({ views: { "blog.html": { url: "/blog" } } })
+    );
+    template = await readFromFolder(this.blog.id, this.dir);
+
+    expect((await getViewByURL(template.id, "/blog")).viewName).toEqual(
+      "blog.html"
+    );
+    expect((await getViewByURL(template.id, "/blog.html")).viewName).toEqual(
+      null
+    );
+  });
+
+  it("keeps all of a view's URLs when package.json doesn't set one", async function () {
+    await this.put("/blog.html", "Archive");
+    let template = await readFromFolder(this.blog.id, this.dir);
+    await setView(template.id, { name: "blog.html", url: ["/a", "/b"] });
+
+    await this.put(
+      "/package.json",
+      JSON.stringify({ views: { "blog.html": { locals: { foo: "bar" } } } })
+    );
+    template = await readFromFolder(this.blog.id, this.dir);
+
+    for (const url of ["/a", "/b"])
+      expect((await getViewByURL(template.id, url)).viewName).toEqual(
+        "blog.html"
+      );
+  });
+
   it("assigns a view a URL automatically", async function () {
     await this.put("/style.css", "body {color:pink}");
 
