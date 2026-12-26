@@ -14,6 +14,7 @@ const savePackage = require("./package").save;
 const client = require("../client");
 const hash = require("../../helper/hash");
 const key = require("./key");
+const ERROR = require("../../blog/render/error");
 const dropView = require("./dropView");
 const Blog = require("../blog");
 const create = require("./create");
@@ -156,18 +157,19 @@ module.exports = async function readFromFolder(blogID, dir) {
     }
     view.url = view.url || "/" + view.name;
 
+    delete errors[view.name];
+
     try {
       await setView(id, view, { source, skipManifest: true });
     } catch (err) {
-      if (err.code === "INFINITE" && !triedAgain.has(name)) {
-        triedAgain.add(name);
-        queue.push(name);
-        continue;
-      }
-
       // we expose this error to the developer on
       // the preview subdomain
       errors[view.name] = improveMustacheErrorMessage(err, content);
+
+      if (err.message === ERROR.INFINITE().message && !triedAgain.has(name)) {
+        triedAgain.add(name);
+        queue.push(name);
+      }
     }
   }
 
