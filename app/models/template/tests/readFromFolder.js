@@ -73,6 +73,22 @@ describe("template", function () {
     );
   });
 
+  it("drops a view whose file was renamed by adding to its name", async function () {
+    await this.put("/blog.html", "Blog");
+    let template = await readFromFolder(this.blog.id, this.dir);
+    expect((await getViewByURL(template.id, "/blog.html")).viewName).toEqual(
+      "blog.html"
+    );
+
+    await this.put("/blog.html.bak", "Blog");
+    await folder.remove(this.blog.id, this.dir + "/blog.html");
+    template = await readFromFolder(this.blog.id, this.dir);
+
+    expect((await getViewByURL(template.id, "/blog.html")).viewName).toEqual(
+      null
+    );
+  });
+
   it("explains what is wrong with an invalid package.json", async function () {
     await this.put("/package.json", '{\n  "name": "Example",\n}');
 
