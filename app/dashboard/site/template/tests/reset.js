@@ -30,7 +30,9 @@ describe("reset template route", function () {
     });
 
     await Template.buildFromFolder(this.blog.id);
-    expect(await Template.getMetadata(id)).toBeFalsy();
+    await expectAsync(Template.getMetadata(id)).toBeRejectedWith(
+      jasmine.objectContaining({ code: "ENOENT" })
+    );
     expect(
       await folder.exists(this.blog.id, "/Templates/reset-test/style.css")
     ).toEqual(false);
