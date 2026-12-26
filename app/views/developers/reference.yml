@@ -562,11 +562,9 @@
 
     - name: encode_uri_component
       type: function
-      description: This is useful for building URLs from post properties.
+      description: "This is useful for building URLs from post properties. Use three braces, since two would encode the HTML-escaped text, and keep it on one line, since line breaks are encoded too. For example:"
       example: |
-        ?text={{#encode_uri_component}}
-        {{title}}
-        {{/encode_uri_component}}
+        ?text={{#encode_uri_component}}{{{title}}}{{/encode_uri_component}}
 
     - name: encode_xml
       type: function
