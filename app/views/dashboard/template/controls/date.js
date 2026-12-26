@@ -13,7 +13,13 @@ document.querySelectorAll("#dateSettings").forEach(function (form) {
       body.append("locals.hide_dates", "on");
     } else {
       body.append(dateSelect.name, dateSelect.value);
-      body.append("locals.hide_dates", "off");
+      // Only a template with hide_dates lists the option to hide them
+      if (
+        Array.from(dateSelect.options).some(
+          (option) => option.value === dateSelect.dataset.hideDatesValue
+        )
+      )
+        body.append("locals.hide_dates", "off");
     }
 
     const csrfInput = form.querySelector('input[name="_csrf"]');
