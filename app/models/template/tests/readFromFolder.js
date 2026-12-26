@@ -510,4 +510,20 @@ describe("template", function () {
       }
     });
   });
+
+  it("ignores a text file too large to be a view, without an error", async function () {
+    // Under the limit on the file, but over setView's on a view
+    await this.put("/data.js", "a".repeat(2.2 * 1000 * 1000));
+    await this.put("/style.css", "body {color:pink}");
+
+    const template = await readFromFolder(this.blog.id, this.dir);
+
+    expect(template.errors).toEqual({});
+    expect((await getViewByURL(template.id, "/data.js")).viewName).toEqual(
+      null
+    );
+    expect((await getViewByURL(template.id, "/style.css")).viewName).toEqual(
+      "style.css"
+    );
+  });
 });
