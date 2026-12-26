@@ -1,5 +1,17 @@
 const { getViewByURL } = require("../lib/models");
 
+// URL patterns are stored in lowercase, their parameters' names included, so
+// {{request.params.postName}} has to find the postname of /:postName
+function anyCase(params) {
+  const nameOf = (target, name) =>
+    typeof name !== "string" || name in target ? name : name.toLowerCase();
+
+  return new Proxy(params || {}, {
+    get: (target, name) => target[nameOf(target, name)],
+    has: (target, name) => nameOf(target, name) in target,
+  });
+}
+
 module.exports = async function view(req, res, next) {
   try {
     const template = req?.blog?.template;
@@ -28,7 +40,7 @@ module.exports = async function view(req, res, next) {
     // expose the query and params to the view
     // DON'T set query directly because a lot of templates rely
     // on the previous mapping of req.query.q to res.locals.query
-    res.locals.request = { query: req.query, params: req.params };
+    res.locals.request = { query: req.query, params: anyCase(req.params) };
 
     // A folder view ({{#folder}}) whose path isn't a folder to show passes
     // the request on, so posts, folder files and the 404 page still answer
