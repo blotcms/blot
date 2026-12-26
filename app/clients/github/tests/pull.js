@@ -155,6 +155,24 @@ describe("github pull", function () {
       expect(statuses).not.toContain("Downloading /same.md");
     });
 
+    it("removes the directories its removals leave empty", async function () {
+      await connect.call(this);
+      await storage.write(this.blog.id, "/Templates/old/a/b.html", "b");
+      await storage.write(this.blog.id, "/Templates/old/c.html", "c");
+      await storage.write(this.blog.id, "/Templates/new/c.html", "c");
+
+      tip("c1", "t1");
+      listing("t1", [file("Templates/new/c.html", "c")]);
+
+      const summary = await run.call(this);
+
+      expect(summary.removed).toBe(2);
+      expect(await storage.exists(this.blog.id, "/Templates/old")).toBe(false);
+      expect(await storage.exists(this.blog.id, "/Templates/new/c.html")).toBe(
+        true
+      );
+    });
+
     it("keeps a file whose name GitHub has in decomposed Unicode", async function () {
       await connect.call(this);
       const name = "cafe\u0301.md";
