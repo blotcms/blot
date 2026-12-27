@@ -6,6 +6,7 @@ const Blog = require("../../../models/blog");
 const { ZipArchive } = require("archiver");
 const duplicateTemplate = require("./save/duplicate-template");
 const persistTemplateUpdate = require("./save/persist-template-update");
+const keepType = require("./save/keep-type");
 const removeTemplateAssetsIfUnreferenced =
   require("./save/upload-image").removeTemplateAssetsIfUnreferenced;
 const { getTemplate } = require("./load/template");
@@ -237,12 +238,16 @@ function prepareTemplateUpdate(req, res, next) {
   }
 
   for (const key in newLocals) {
-    if (typeof locals[key] === "object") {
+    if (locals[key] && typeof locals[key] === "object") {
       for (const prop in newLocals[key]) {
-        locals[key][prop] = newLocals[key][prop];
+        locals[key][prop] = keepType(newLocals[key][prop], [locals[key][prop]]);
       }
     } else {
-      locals[key] = newLocals[key];
+      const options = locals[key + "_options"];
+      locals[key] = keepType(
+        newLocals[key],
+        [locals[key]].concat(Array.isArray(options) ? options : [])
+      );
     }
   }
 
