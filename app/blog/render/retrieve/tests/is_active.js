@@ -25,4 +25,14 @@ describe("is_active", function () {
     const lambda = await getLambda("");
     expect(lambda("/")).toEqual("active");
   });
+
+  it("reads a path held in a variable", async function () {
+    const template = "{{#is_active}}{{link}}{{/is_active}}";
+    const is_active = await isActive({ url: "/about" }, {});
+    const render = (link) =>
+      require("mustache").render(template, { is_active, link });
+
+    expect(render("/about")).toEqual("active");
+    expect(render("/contact")).toEqual("");
+  });
 });
