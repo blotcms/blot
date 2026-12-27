@@ -20,6 +20,14 @@ function isMissingErrorView(err) {
   return !!err && err.code === "NO_VIEW" && err.view === "error.html";
 }
 
+// A template need not have these. Without one its page doesn't exist, which is
+// not a fault in the template.
+const OPTIONAL_VIEWS = ["tagged.html", "search.html"];
+
+function isMissingOptionalView(err) {
+  return !!err && err.code === "NO_VIEW" && OPTIONAL_VIEWS.includes(err.view);
+}
+
 function sendNotFoundPage(res) {
   res.status(404);
   res.sendFile(VIEW_DIR + "/error-404.html", ALLOW_DOTFILES);
@@ -102,7 +110,8 @@ module.exports = function register(blog) {
     // If the template can't render it (say it has no error.html), carry on
     // without the error, as the catch-all 404 does, rather than to the
     // bad-render handler below
-    if (err.pageNotFound) return notFound(req, res, () => next());
+    if (err.pageNotFound || isMissingOptionalView(err))
+      return notFound(req, res, () => next());
 
     // A route that rendered error.html itself (search.js's 404) on a
     // template without one
