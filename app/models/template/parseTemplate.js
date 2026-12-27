@@ -85,6 +85,8 @@ const retrieveAliases = {
   plugin_js: true,
 };
 
+const TAG_LISTS = ["all_tags", "popular_tags"];
+
 function isProjectedEntryLocal(name) {
   return !!projectedEntryLocals[name];
 }
@@ -371,6 +373,18 @@ function parseTemplate(template) {
           variable.indexOf(".") > -1 &&
           variable.slice(variable.indexOf(".") + 1);
         const contextPath = context ? context.slice(0, -1) : "";
+        const listOfTags = (contextSegments[contextPath] || []).slice(-1)[0];
+
+        // {{#all_tags}}{{#entries}}: the posts themselves are only loaded for a
+        // template which lists them (blog/render/retrieve/helpers/tagEntries)
+        if (
+          token[0] === "#" &&
+          variable === "entries" &&
+          TAG_LISTS.includes(listOfTags)
+        ) {
+          setNestedProperty(listOfTags, "entries", true);
+        }
+
         const projectedFieldContext = projectedFieldFromContext(
           contextPath,
           variable
@@ -444,7 +458,8 @@ function parseTemplate(template) {
               // If variable has no dots, it's a root variable - set as boolean
               // If it has dots, it's a nested property - build nested structure
               if (!propertyPath) {
-                retrieve[variable] = true;
+                // It may already hold properties from an earlier mention
+                retrieve[variable] = retrieve[variable] || true;
               } else {
                 // This shouldn't happen for whitelisted variables with dots,
                 // but handle it just in case
