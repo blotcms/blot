@@ -1,5 +1,4 @@
 const arrayify = require("../../../helper/arrayify");
-const previewHost = "https://preview-of";
 const config = require("../../../config");
 const Template = require("../../../models/template");
 const screenshots = require("./screenshots");
@@ -35,8 +34,6 @@ function decorate(template, req, res) {
     template.cloneFrom.startsWith("SITE:");
 
   if (template.id === currentTemplate) template.checked = "checked";
-
-  const mySubDomain = template.isMine ? "my-" : "";
 
   // A template moved into the blog's local editing folder gets its own
   // URL under /template-folder/ instead of /template/ — otherwise it'd
@@ -74,26 +71,10 @@ function decorate(template, req, res) {
     ? cdn(thumbnailPath, (path) => path)
     : thumbnailPath;
 
-  template.previewURL =
-    previewHost +
-    "-" +
-    mySubDomain +
-    template.slug +
-    "-on-" +
-    blog.handle +
-    "." +
-    config.host +
-    "?screenshot=true";
+  const subdomain = Template.previewSubdomain(template.id, blog.handle);
 
-  template.previewMenuURL =
-    previewHost +
-    "-" +
-    mySubDomain +
-    template.slug +
-    "-on-" +
-    blog.handle +
-    "." +
-    config.host;
+  template.previewMenuURL = "https://" + subdomain + "." + config.host;
+  template.previewURL = template.previewMenuURL + "?screenshot=true";
 
   return template;
 }

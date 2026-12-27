@@ -34,6 +34,10 @@ async function getMetadata(templateID) {
   return withFontFallbacks(await Template.getMetadata(templateID));
 }
 
+function resolvePreviewName(templateID) {
+  return Template.resolvePreviewName(templateID);
+}
+
 function getFullView(blogID, templateID, viewName, options) {
   return Template.getFullView(blogID, templateID, viewName, options || {});
 }
@@ -104,6 +108,7 @@ module.exports = {
   getBlog,
   getMetadata,
   getFullView,
+  resolvePreviewName,
   getPage,
   searchEntries,
   popularTags,

@@ -15,6 +15,8 @@ module.exports = {
   getPartials: require("./getPartials"),
   getAllViews: require("./getAllViews"),
   getTemplateList: require("./getTemplateList"),
+  previewSubdomain: require("./previewName").previewSubdomain,
+  resolvePreviewName: require("./previewName").resolvePreviewName,
 
   drop: require("./drop"),
 
