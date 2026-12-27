@@ -91,4 +91,50 @@ describe("asset", function () {
       );
     });
   });
+
+  describe("rendered by a template", function () {
+    const mustache = require("mustache");
+
+    async function render(template, locals) {
+      return mustache.render(template, {
+        asset: await asset({}, {}),
+        cacheID: "123",
+        ...locals,
+      });
+    }
+
+    it("resolves a path held in a variable, escaped or not", async function () {
+      const expected = "/logo.png?cache=123&amp;extension=.png";
+      const locals = { logo: "/logo.png" };
+
+      expect(await render("{{#asset}}{{logo}}{{/asset}}", locals)).toEqual(
+        expected
+      );
+      expect(await render("{{#asset}}{{{logo}}}{{/asset}}", locals)).toEqual(
+        expected
+      );
+    });
+
+    it("ignores spaces around the path", async function () {
+      expect(await render("{{#asset}} /style.css {{/asset}}")).toEqual(
+        "/style.css?cache=123&amp;extension=.css"
+      );
+    });
+
+    it("keeps a path's own query string and fragment", async function () {
+      expect(await render("{{#asset}}/a.woff2?v=2{{/asset}}")).toEqual(
+        "/a.woff2?v=2&amp;cache=123&amp;extension=.woff2"
+      );
+      expect(await render("{{#asset}}/icons.svg#home{{/asset}}")).toEqual(
+        "/icons.svg?cache=123&amp;extension=.svg#home"
+      );
+    });
+
+    it("leaves a full URL as it is", async function () {
+      const url = "https://example.com/logo.png";
+      expect(
+        await render("{{#asset}}{{{logo}}}{{/asset}}", { logo: url })
+      ).toEqual(url);
+    });
+  });
 });
