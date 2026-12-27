@@ -49,6 +49,24 @@ const PREVIEW_SCRIPT = `<script>(function () {
   };
 })();</script>`;
 
+// A listener, since setting window.onload would replace the template's own
+const PREVIEW_PAGE_SCRIPT =
+  "<script>window.addEventListener('load', function() {window.top.postMessage('iframe:' +  window.location.pathname, '*');});</script>";
+
+// Adds html at the end of a page's body. That is its last </body>, since an
+// earlier one is text in a script or a code sample. HTML lets a page leave the
+// tag out, so then it goes at the end, but not in a fragment, such as a view
+// that another page fetches.
+function appendToBody(page, html) {
+  // Not found in a lowercase copy, which can be longer: "İ" becomes two characters
+  const end =
+    Array.from(page.matchAll(/<\/body>/gi), (m) => m.index).pop() ?? -1;
+
+  if (end > -1) return page.slice(0, end) + html + page.slice(end);
+
+  return /<(!doctype|html|head|body)\b/i.test(page) ? page + html : page;
+}
+
 const cacheDuration = "public, max-age=31536000, immutable";
 const JS = "text/javascript";
 const STYLE = "text/css";
@@ -123,16 +141,10 @@ module.exports = function attachRenderView(req, res, _next) {
       // fonts (middleware/demo-overrides.js): there is no editor to tell,
       // and each visitor would hold a reload stream open.
       if (req.preview && !req.previewOverrides && viewType === "text/html") {
-        output = output
-          .split("</body>")
-          .join(
-            "<script>window.onload = function() {window.top.postMessage('iframe:' +  window.location.pathname, '*');};</script></body>"
-          );
-
         // Refresh the preview when rendered output changes: folder sync, or a
         // template editor save of package.json locals. See
         // helper/publishPreviewReload.js and blog/routes/preview-reload.js.
-        output = output.split("</body>").join(PREVIEW_SCRIPT + "</body>");
+        output = appendToBody(output, PREVIEW_PAGE_SCRIPT + PREVIEW_SCRIPT);
       }
 
       // Browsers keep JavaScript and CSS for a year only at a versioned URL:
