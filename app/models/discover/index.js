@@ -12,6 +12,7 @@ module.exports = {
   get: post.get,
   has: post.has,
   remove: post.remove,
+  removeOtherScreenshots: post.removeOtherScreenshots,
   removeBlog: post.removeBlog,
   list: require("./list"),
   recent: require("./list").recent,

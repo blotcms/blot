@@ -239,6 +239,21 @@ async function remove(id) {
   return true;
 }
 
+// Removes a blog's screenshots other than the one with this ID, so a site has
+// one at a time. Its posts stay. Resolves to the IDs removed.
+async function removeOtherScreenshots(blogID, id) {
+  ensure(blogID, "string").and(id, "string");
+
+  const records = await getMany(await client.sMembers(key.blog(blogID)));
+  const others = records
+    .filter((record) => record.type === SCREENSHOT && record.id !== id)
+    .map((record) => record.id);
+
+  for (const other of others) await remove(other);
+
+  return others;
+}
+
 // Merges other posts of the same site into the post with this ID: their
 // photos go under its own, stacked down one card, each still linking to its
 // own post and shown only while it is in that post (list.js), and the other
@@ -311,5 +326,6 @@ module.exports = {
   addScreenshot,
   scoreBelow,
   remove,
+  removeOtherScreenshots,
   removeBlog,
 };
