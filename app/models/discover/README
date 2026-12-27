@@ -56,6 +56,10 @@ when added, or just below a given post with `--below`, scored between it
 and the next one down. It is hidden while its site is disabled, gone or has
 Discover off, and `remove` and `remove-site` take it off with the posts.
 
+Keep one screenshot per site. After adding a new one, remove the site's older
+screenshot without asking: find its ID with `manage.js list --all` and pass it
+to `manage.js remove`. Leave the site's posts alone.
+
 ## Profiles
 
 `discover:profile:<blogID>` holds a name, bio and avatar the maintainer set

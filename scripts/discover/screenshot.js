@@ -11,6 +11,7 @@
 // --file uses an image of your own instead. The card goes at the top of the
 // timeline, or with --below just under that post. Its text
 // is set with manage.js set-text, and it is removed with manage.js remove.
+// Keep one screenshot per site: after adding one, remove the site's older one.
 // The site must have Discover on: unlike add.js, this doesn't turn it on.
 
 const os = require("os");
