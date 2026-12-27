@@ -25,7 +25,13 @@ function canonicalize(url) {
   // Decode and re-encode each path segment independently. In particular, this
   // keeps an encoded slash inside a tag slug rather than turning it into a path
   // separator.
-  return segments.map(encodeURIComponent).join("/") + suffix;
+  // /about/ is the same page as /about
+  const path = segments
+    .map(encodeURIComponent)
+    .join("/")
+    .replace(/(.)\/+$/, "$1");
+
+  return path + suffix;
 }
 
 // Sync Mustache lambda factory — keep synchronous so unit tests that read the
@@ -40,6 +46,10 @@ module.exports = asRetriever(function (req, res) {
       link = this.url;
 
       if (!link && this.slug) link = "/tagged/" + this.slug;
+
+      // ?utm_source=... doesn't make it another page, unless the link itself
+      // has a query string
+      if (link && !/[?#]/.test(link)) url = url.replace(/[?#].*$/, "");
 
       url = canonicalize(url);
       link = canonicalize(link);
