@@ -32,7 +32,11 @@ img[data-action="zoom"] {
           transition: all 300ms;
 }
 
+/* The script moves a zoomed image to the end of <body> and fixes its width, so
+   template rules like .entry img no longer reach it. Without this, its height
+   attribute applies and the image is stretched. */
 img.zoom-img {
+  height: auto;
   cursor: pointer;
   cursor: -webkit-zoom-out;
   cursor: -moz-zoom-out;
