@@ -63,7 +63,9 @@ module.exports = async function setView(templateID, updates, options = {}) {
   const payloadSize = Buffer.byteLength(serializedUpdates);
 
   if (payloadSize > MAX_VIEW_PAYLOAD_SIZE) {
-    throw new Error("View payload exceeds maximum size of 2 MB");
+    const err = new Error("View payload exceeds maximum size of 2 MB");
+    err.code = "VIEW_TOO_LARGE";
+    throw err;
   }
 
   if (updates.content !== undefined && !readme) {
