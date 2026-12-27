@@ -11,7 +11,8 @@
 // --file uses an image of your own instead. The card goes at the top of the
 // timeline, or with --below just under that post. Its text
 // is set with manage.js set-text, and it is removed with manage.js remove.
-// Keep one screenshot per site: after adding one, remove the site's older one.
+// A site has one screenshot at a time: once the new one is added, its older
+// ones are removed. Its posts stay.
 // The site must have Discover on: unlike add.js, this doesn't turn it on.
 
 const os = require("os");
@@ -107,6 +108,9 @@ async function main(argv) {
   });
 
   console.log("Added screenshot", record.id, "of", host);
+
+  for (const id of await Discover.removeOtherScreenshots(blog.id, record.id))
+    console.log("Removed older screenshot", id);
 }
 
 if (require.main === module) {

@@ -385,11 +385,23 @@ describe("models/discover", function () {
       Discover.postID(blogID, "/old.txt"),
     ]);
 
+    // A newer screenshot replaces it and leaves the posts alone
+    const newer = await Discover.addScreenshot(blogID, data);
+    expect(await Discover.removeOtherScreenshots(blogID, newer.id)).toEqual([
+      shot.id,
+    ]);
+    expect(await assets.exists(blogID, shot.photos[0].path)).toBe(false);
+    expect((await Discover.list()).posts.map((post) => post.id)).toEqual([
+      newer.id,
+      Discover.postID(blogID, "/new.txt"),
+      Discover.postID(blogID, "/old.txt"),
+    ]);
+
     await Blog.set(blogID, { includeInDiscover: false });
     expect((await Discover.list()).posts).toEqual([]);
 
     expect(await Discover.removeBlog(blogID)).toBe(3);
-    expect(await assets.exists(blogID, shot.photos[0].path)).toBe(false);
+    expect(await assets.exists(blogID, newer.photos[0].path)).toBe(false);
   });
 
   it("lists the posts most recently added first for the feed, whatever their dates", async function () {
