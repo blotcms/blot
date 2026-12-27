@@ -210,6 +210,13 @@ function extractHandle(host) {
   return handle;
 }
 
+// The template's name can contain -on- too ("Notes on design"), and the site's
+// handle can't, so the last one is the separator
+function beforeHandle(name) {
+  const end = name.lastIndexOf("-on-");
+  return end === -1 ? name : name.slice(0, end);
+}
+
 function extractPreviewTemplate(host, blogID) {
   if (!isSubdomain(host, config.host)) return false;
 
@@ -226,12 +233,9 @@ function extractPreviewTemplate(host, blogID) {
 
     if (handle.indexOf("preview-of-my-") === 0) {
       owner = blogID;
-      templateName = handle
-        .slice("preview-of-my-".length)
-        .split("-on-")
-        .shift();
+      templateName = beforeHandle(handle.slice("preview-of-my-".length));
     } else {
-      templateName = handle.slice("preview-of-".length).split("-on-").shift();
+      templateName = beforeHandle(handle.slice("preview-of-".length));
       owner = "SITE";
     }
 
