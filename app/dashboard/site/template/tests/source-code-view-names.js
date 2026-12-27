@@ -231,4 +231,32 @@ describe("template source editor view names", function () {
       expect(req.view.nameEncoded).toEqual(encodeURIComponent(name));
     }
   });
+
+  it("creates, renames and deletes files in the folder of a local template", async function () {
+    const folder = require("../../../../storage/folder");
+    await Template.setMetadata(this.template.id, { localEditing: true });
+    this.template = await Template.getMetadata(this.template.id);
+
+    const names = async () => {
+      for (const root of ["/Templates", "/templates"]) {
+        const dir = root + "/" + this.template.slug;
+        if (await folder.exists(this.blog.id, dir))
+          return (await folder.listNames(this.blog.id, dir)).map((e) => e.name);
+      }
+      return [];
+    };
+
+    await post(this.server, "/source-code/create", { name: "new.html" });
+    expect(await names()).toContain("new.html");
+
+    await post(this.server, "/source-code/new.html/rename", {
+      name: "moved.html",
+    });
+    expect(await names()).toContain("moved.html");
+    expect(await names()).not.toContain("new.html");
+
+    await post(this.server, "/source-code/moved.html/delete");
+    expect(await names()).not.toContain("moved.html");
+    expect(await names()).toContain("package.json");
+  });
 });

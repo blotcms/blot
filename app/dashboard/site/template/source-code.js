@@ -77,18 +77,18 @@ SourceCode.route("/create")
           url = "/" + name;
         }
 
-        Template.setView(req.template.id, { name, url, content }).then(
-          function () {
+        return Template.setView(req.template.id, { name, url, content })
+          .then(() => writeChangeToFolder(req.blog, req.template, { name }))
+          .then(function () {
             res.redirect(
               res.locals.base +
                 "/source-code/" +
                 encodeURIComponent(name) +
                 "/edit"
             );
-          },
-          next
-        );
-      });
+          });
+      })
+      .catch(next);
   });
 
 // Rows for the source textarea, which the first paint shows until the editor
@@ -383,8 +383,14 @@ SourceCode.route("/:viewSlug/rename")
             new Error("A view called " + newName + " already exists")
           );
 
-        Template.setView(req.template.id, view).then(function () {
-          Template.dropView(req.template.id, oldName).then(function () {
+        Template.setView(req.template.id, view)
+          .then(() => Template.dropView(req.template.id, oldName))
+          .then(() =>
+            writeChangeToFolder(req.blog, req.template, view, {
+              remove: [oldName],
+            })
+          )
+          .then(function () {
             res.message(
               res.locals.base +
                 "/source-code/" +
@@ -392,8 +398,8 @@ SourceCode.route("/:viewSlug/rename")
                 "/edit",
               "Saved changes!"
             );
-          }, next);
-        }, next);
+          })
+          .catch(next);
       });
   });
 
@@ -404,9 +410,16 @@ SourceCode.route("/:viewSlug/delete")
     res.render("dashboard/template/source-code/delete");
   })
   .post(require("./save/fork-if-needed"), function (req, res, next) {
-    Template.dropView(req.template.id, req.view.name).then(function () {
-      res.redirect(res.locals.base + "/source-code");
-    }, next);
+    Template.dropView(req.template.id, req.view.name)
+      .then(() =>
+        writeChangeToFolder(req.blog, req.template, req.view, {
+          remove: [req.view.name],
+        })
+      )
+      .then(function () {
+        res.redirect(res.locals.base + "/source-code");
+      })
+      .catch(next);
   });
 
 module.exports = SourceCode;
