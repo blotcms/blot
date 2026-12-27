@@ -35,6 +35,21 @@ describe("resolveFolderLinks", function () {
       );
     });
 
+    it("leaves links which only work on the page's own domain", function () {
+      for (const tag of [
+        '<svg><use href="/icons.svg#menu"/></svg>',
+        '<track default src="/subtitles.vtt">',
+        '<a href="/file.pdf" download="Report.pdf">x</a>',
+        '<a download href="/file.pdf">x</a>',
+        '<link rel="manifest" href="/site.webmanifest">',
+      ])
+        expect(html(tag)).toBe(tag);
+
+      expect(html('<link rel="icon" href="/a.png">')).toBe(
+        `<link rel="icon" href="${wrap("/a.png")}">`
+      );
+    });
+
     it("is not case sensitive about attribute names or tags", function () {
       expect(html('<IMG SRC="/a.png">')).toBe(`<IMG SRC="${wrap("/a.png")}">`);
     });

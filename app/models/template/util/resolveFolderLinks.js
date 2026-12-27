@@ -6,6 +6,7 @@ const {
   htmlExtRegex,
   fileExtRegex,
   hostPatterns,
+  needsOwnDomain,
   stripOwnHost,
   pathPartOf,
   isSafeCdnTarget,
@@ -40,6 +41,7 @@ const {
 //     and other schemes, #fragments, paths ending in .html and paths whose
 //     last segment has no extension are skipped
 //   - relative links are resolved against "/", in HTML and CSS views alike
+//   - links that only work on the page's own domain (needsOwnDomain) are skipped
 //   - one addition: literal <meta content="/path/to/file.ext"> (og:image and
 //     friends), which the old pass never covered
 //
@@ -416,7 +418,11 @@ function scanOpenTag(ctx, i, to) {
 
     while (q < to && isSpace(src.charAt(q))) q++;
 
-    if (src.charAt(q) !== "=") continue;
+    if (src.charAt(q) !== "=") {
+      // No value: <a download>
+      attributes.push({ name: attribute, start: p, end: p });
+      continue;
+    }
 
     p = q + 1;
 
@@ -452,12 +458,18 @@ function scanOpenTag(ctx, i, to) {
     attributes.push({ name: attribute, start, end: Math.min(end, to) });
   }
 
+  const onOwnDomain = needsOwnDomain(name, function (wanted) {
+    const found = attributes.find((attribute) => attribute.name === wanted);
+    return found && src.slice(found.start, found.end);
+  });
+
   attributes.forEach(function (attribute) {
     if (
       attribute.name === "href" ||
       attribute.name === "src" ||
       attribute.name === "poster"
     ) {
+      if (onOwnDomain) return;
       rewrite(ctx, attribute.start, attribute.end, {});
     } else if (attribute.name === "srcset") {
       scanSrcset(ctx, attribute.start, attribute.end);
