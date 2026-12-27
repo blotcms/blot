@@ -371,6 +371,10 @@ SourceCode.route("/:viewSlug/rename")
 
     extend(view).and(req.view);
 
+    // setView takes the url for the only one, which would drop the others
+    if (Array.isArray(req.view.urlPatterns) && req.view.urlPatterns.length)
+      view.url = req.view.urlPatterns;
+
     const newName = view.name;
     const oldName = req.params.viewSlug;
 
