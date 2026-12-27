@@ -616,23 +616,25 @@ TemplateEditor.route("/:templateSlug/reset")
       removeTemplateAssetsIfUnreferenced({ blog: req.blog }, imageLocals)
         .then(() => {
           res.message(
-            res.locals.dashboardBase + "/template/" + idSlug,
+            res.locals.dashboardBase +
+              (req.template.localEditing ? "/template-folder/" : "/template/") +
+              idSlug,
             "Reset template “" + req.template.displayName + "”"
           );
         })
         .catch(next);
     };
 
-    const drop = async () => {
-      // A folder left behind brings every change back with the next edit to it
-      if (req.template.localEditing)
-        await Template.removeFromFolder(req.blog.id, req.template.id);
-
-      await dropTemplate(req);
-    };
+    // Its ID stays the same, so a site it is installed on needs no change
+    if (req.template.localEditing) {
+      return Template.resetInFolder(req.blog.id, req.template.id).then(
+        finishReset,
+        next
+      );
+    }
 
     // work out if this template is currently installed on this site
-    drop().then(function () {
+    dropTemplate(req).then(function () {
       if (req.blog.template === req.template.id) {
         Blog.set(req.blog.id, { template: "SITE:" + idSlug }).then(function () {
           finishReset();
