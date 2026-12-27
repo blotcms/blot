@@ -28,4 +28,15 @@ describe("rgb", function () {
     const result = mustache.render(template, { rgb: lambda });
     expect(result).toEqual("2, 3, 4");
   });
+
+  it("does not turn a missing or misspelt color black", async function () {
+    const lambda = await rgb(this.request, {});
+
+    expect(
+      mustache.render("{{#rgb}}{{missing}}{{/rgb}}", { rgb: lambda })
+    ).toEqual("");
+    expect(mustache.render("{{#rgb}}gren{{/rgb}}", { rgb: lambda })).toEqual(
+      "gren"
+    );
+  });
 });
