@@ -123,7 +123,7 @@ module.exports = function register(blog) {
     res.locals.error = {
       title: "Error",
       message: "",
-      status: err.status,
+      status,
     };
 
     res.renderViewToString("error.html").then(
@@ -131,7 +131,7 @@ module.exports = function register(blog) {
         // No template to render the error page with
         if (output === null) return next();
 
-        res.status(status || 400);
+        res.status(status);
         res.send(output);
       },
       function (renderErr) {
