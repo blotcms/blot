@@ -4,8 +4,6 @@ const deserialize = require("./util/deserialize");
 const viewModel = require("./viewModel");
 
 module.exports = async function getView(templateID, viewID) {
-  let match;
-
   const view = await client.hGetAll(key.view(templateID, viewID));
 
   if (view && Object.keys(view).length) {
@@ -14,10 +12,13 @@ module.exports = async function getView(templateID, viewID) {
 
   const views = await client.sMembers(key.allViews(templateID));
 
-  views.forEach(function (viewname) {
-    const name = viewname.slice(0, viewname.lastIndexOf("."));
-    if (name === viewID) match = viewname;
-  });
+  // {{> header}} finds header.html before header.css or header.js. The set has
+  // no order of its own, so any other choice is by name.
+  const matches = views
+    .filter((name) => name.slice(0, name.lastIndexOf(".")) === viewID)
+    .sort();
+  const html = viewID + ".html";
+  const match = matches.includes(html) ? html : matches[0];
 
   if (!match) throw new Error("No view: " + viewID);
 
