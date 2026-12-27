@@ -97,6 +97,21 @@ describe("template", function () {
     expect(result.viewName).toEqual(null);
   });
 
+  it("reports a mistake in a partial written in package.json", async function () {
+    await this.put("/entries.html", "{{> header}}");
+    await this.put(
+      "/package.json",
+      JSON.stringify({
+        views: { "entries.html": { partials: { header: "Hi {{#title}}" } } },
+      })
+    );
+
+    const template = await readFromFolder(this.blog.id, this.dir);
+    expect(template.errors["entries.html"]).toEqual(
+      'Partial "header": Unclosed section "title" at position 13 on line 1'
+    );
+  });
+
   it("does not read binary files as views", async function () {
     // Not valid UTF-8, and contains a null byte, like a PNG
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0xfe, 0xc3]);
