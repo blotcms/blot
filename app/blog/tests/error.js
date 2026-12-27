@@ -55,6 +55,18 @@ describe("errors", function () {
     expect(body).not.toContain("Error with your template");
   });
 
+  it("gives error.html the status the page is sent with", async function () {
+    await this.template({
+      "entries.html": "{{#entries}}{{/entries}}",
+      "error.html": "{{error.title}} {{error.status}}",
+    });
+
+    const res = await this.get("/page/0");
+
+    expect(res.status).toEqual(400);
+    expect(await res.text()).toEqual("Error 400");
+  });
+
   it("lets a redirect take another platform's feed address", async function () {
     await this.template({ "feed.rss": "<rss></rss>" });
     await set(this.blog.id, [{ from: "/feed", to: "/elsewhere.xml" }]);
