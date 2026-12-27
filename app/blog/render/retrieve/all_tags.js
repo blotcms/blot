@@ -1,6 +1,7 @@
 const Tags = require("../../../models/tags");
 const asRetriever = require("../../lib/asRetriever");
 const tagSlug = require("./helpers/tagSlug");
+const tagEntries = require("./helpers/tagEntries");
 
 // Every tag, from Tags.getCachedList, which caches the list per blog cacheID
 // and path prefix (previews share it: nothing in it depends on the
@@ -38,8 +39,15 @@ async function allTags(req, res) {
     tag.entries.forEach((id) => {
       set[id] = true;
     });
-    if (tag.slug) tag.slug = tagSlug(tag.slug);
     return tag;
+  });
+
+  await tagEntries(req, "all_tags", tags, path_prefix);
+
+  tags.forEach((tag) => {
+    if (!tag.slug) return;
+    tag.slug = tagSlug(tag.slug);
+    tag.url = "/tagged/" + tag.slug;
   });
 
   // toDO maybe rename this? it's ugly

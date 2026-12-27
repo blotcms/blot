@@ -88,6 +88,27 @@ describe("all tags", function () {
     expect(res.status).toEqual(200);
     expect(body.trim()).toEqual("design%2Fui");
   });
+
+  it("lists the posts with each tag, and the tag's URL", async function () {
+    await this.write({ path: "/a.txt", content: "Title: A\nTags: abc\n\nFoo" });
+    await this.write({
+      path: "/b.txt",
+      content: "Title: B\nTags: abc, d e\n\nBar",
+    });
+
+    for (const list of ["all_tags", "popular_tags"]) {
+      await this.template({
+        "entries.html": `{{#${list}}}<{{{url}}}:{{#entries}}{{title}}{{/entries}}>{{/${list}}}{{#${list}}}{{total}}{{/${list}}}`,
+      });
+
+      const res = await this.get("/");
+      const body = await res.text();
+
+      expect(res.status).toEqual(200);
+      expect(body).toMatch(/<\/tagged\/abc:(AB|BA)>/);
+      expect(body).toContain("</tagged/d-e:B>");
+    }
+  });
 });
 
 describe("all_tags cache", function () {
