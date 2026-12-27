@@ -2,6 +2,8 @@ const { extname } = require("path");
 const { randomUUID: uuid } = require("crypto");
 const assets = require("../../../../storage/assets");
 const Template = require("../../../../models/template");
+const writeChangeToFolder = require("./writeChangeToFolder");
+const previewReload = require("../../../../helper/publishPreviewReload");
 const { isAjaxRequest } = require("./ajax-response");
 const cleanupFiles = require("./cleanup-files");
 
@@ -54,9 +56,12 @@ module.exports = async (req, res, next) => {
         await Template.update(req.blog.id, req.params.templateSlug, {
           locals: req.template.locals,
         });
+        // Or the next sync would read the old value back from package.json
+        await writeChangeToFolder(req.blog, req.template, {});
       } catch (err) {
         return next(err);
       }
+      previewReload.publish(req.blog.id);
       res.locals.template = req.template;
 
       if (isAjaxRequest(req)) {
@@ -94,6 +99,14 @@ module.exports = async (req, res, next) => {
       await assets.remove(req.blog.id, assetPath).catch(() => {});
       return next(err);
     }
+
+    try {
+      await writeChangeToFolder(req.blog, req.template, {});
+    } catch (err) {
+      // The setting is saved and uses the file, so keep it
+      return next(err);
+    }
+    previewReload.publish(req.blog.id);
     res.locals.template = req.template;
 
     if (isAjaxRequest(req)) {
