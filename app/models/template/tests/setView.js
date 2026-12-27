@@ -630,4 +630,19 @@ describe("template", () => {
       expect(metadata.errors).toEqual({ "other.html": "Some error" });
     });
   });
+
+  it("lets two views swap which one includes the other", async function () {
+    const save = (name, content) =>
+      setView(this.template.id, { name, content });
+
+    await save("inner.html", "Inner");
+    await save("outer.html", "Outer {{> inner}}");
+
+    // No longer included, though the stored view still has a marker for it
+    await save("outer.html", "Outer");
+    await save("inner.html", "Inner {{> outer}}");
+
+    const view = await getView(this.template.id, "inner.html");
+    expect(view.content).toEqual("Inner {{> outer}}");
+  });
 });

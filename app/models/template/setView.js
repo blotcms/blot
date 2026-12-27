@@ -465,12 +465,22 @@ async function detectInfinitePartialDependency(templateID, view, parseResult) {
     return name === viewName || (viewAlias && name === viewAlias);
   }
 
-  function buildFromView(view, parseResult) {
-    const inlinePartials = {};
+  // The inline partials (with text) of a view's stored partials. The rest are
+  // markers for partials its content named when it was saved, now or some time
+  // ago, so what it includes today is read from the content instead.
+  function inlineOnly(partials) {
+    const inline = {};
+    if (!type(partials, "object")) return inline;
 
-    if (type(view && view.partials, "object")) {
-      extend(inlinePartials).and(view.partials);
-    }
+    for (const name of Object.keys(partials))
+      if (partials[name] !== null && partials[name] !== undefined)
+        inline[name] = partials[name];
+
+    return inline;
+  }
+
+  function buildFromView(view, parseResult) {
+    const inlinePartials = inlineOnly(view && view.partials);
 
     if (type(parseResult && parseResult.partials, "object")) {
       extend(inlinePartials).and(parseResult.partials);
@@ -484,11 +494,7 @@ async function detectInfinitePartialDependency(templateID, view, parseResult) {
   }
 
   function buildFromFetchedView(fetchedView) {
-    const inlinePartials = {};
-
-    if (type(fetchedView && fetchedView.partials, "object")) {
-      extend(inlinePartials).and(fetchedView.partials);
-    }
+    const inlinePartials = inlineOnly(fetchedView && fetchedView.partials);
 
     const parsed = parseTemplate((fetchedView && fetchedView.content) || "");
 
