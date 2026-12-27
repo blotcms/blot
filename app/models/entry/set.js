@@ -16,6 +16,7 @@ const isEqual = require("lodash").isEqual;
 // Queue items
 const rebuildDependencyGraph = require("./_rebuildDependencyGraph");
 const backlinksToUpdate = require("./_backlinksToUpdate");
+const waitingBacklinks = require("./_waitingBacklinks");
 const updateTagList = require("../tags").set;
 const addToSchedule = require("./scheduled");
 const notifyDrafts = require("./_notifyDrafts");
@@ -213,6 +214,12 @@ async function save(blogID, path, updates) {
         return !(wasPrevious && !inBase);
       });
     }
+  }
+
+  // Posts can link to a URL before there is an entry at it
+  if (!entry.deleted && entry.url && entry.url !== previousUrl) {
+    const waiting = await waitingBacklinks(blogID, entry);
+    entry.backlinks = Array.from(new Set(entry.backlinks.concat(waiting)));
   }
 
   // Ensures entry has all the
