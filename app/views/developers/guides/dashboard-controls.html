@@ -15,17 +15,17 @@
 }</code></pre>
 
 <h2>Font selectors</h2>
-<p>Keys named <code>font</code> or ending with <code>_font</code> (except <code>syntax_highlighter_font</code>) are exposed through the font picker in the template editor. The template editor builds the options and labels.</p>
+<p>Keys named <code>font</code> or ending with <code>_font</code> (except <code>syntax_highlighter_font</code>) are exposed through the font picker in the template editor. The template editor builds the options and labels. Set <code>id</code> to the font’s name in lowercase with hyphens. The ids are the folders in <a href="https://github.com/blotcms/blot/tree/master/app/blog/static/fonts">Blot’s list of fonts</a>. Blot adds the rest, so your CSS can use <code>{{{font.styles}}}</code>, <code>{{{font.stack}}}</code>, <code>{{font.font_size}}</code> and <code>{{font.line_height}}</code>.</p>
 
 <pre class="json" data-file="package.json"><code>{
   "locals": {
     "font": {
-      "family": "Inter",
-      "weight": 400
+      "id": "inter",
+      "font_size": 16
     },
     "heading_font": {
-      "family": "Source Serif Pro",
-      "weight": 600
+      "id": "source-serif",
+      "font_size": 24
     }
   }
 }</code></pre>
@@ -107,8 +107,8 @@
       "id": "monokai"
     },
     "syntax_highlighter_font": {
-      "family": "Fira Code",
-      "weight": 400
+      "id": "fira-code",
+      "font_size": 14
     }
   }
 }</code></pre>
