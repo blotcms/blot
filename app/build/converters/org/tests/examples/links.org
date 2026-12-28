@@ -1,3 +1,27 @@
-[[vcg3rd.net][Link To]]
+* Links
 
 [[https://github.com/jgm/pandoc/issues/6916][Bug]]
+
+[[https://orgmode.org]]
+
+[[file:another-test.org][Another test]]
+
+[[file:another-test.org]]
+
+[[file:/Posts/absolute.org][Absolute]]
+
+[[file:another-test.org::*Some Heading][To a heading]]
+
+[[file:another-test.org::#custom-id][To a custom ID]]
+
+[[file:another-test.org::some text][To a search]]
+
+[[file:notes.pdf][Not an Org file]]
+
+** A heading in this post
+
+[[*A heading in this post][To this post's heading]]
+
+[[*A heading in this post]]
+
+[[*No such heading][Missing heading]]

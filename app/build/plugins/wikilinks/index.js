@@ -23,6 +23,14 @@ async function render($, { blogID, path }) {
   const cleanupWikilinkMarker = ($node, { removeClass = false } = {}) => {
     if (!$node || !$node.length) return;
 
+    // A link the Org converter marked (converters/org/links.js) goes back to
+    // being a plain link
+    if ($node.attr("data-wikilink-marker") === "org") {
+      $node.removeAttr("data-wikilink-marker");
+      $node.removeAttr("data-wikilink-fragment");
+      removeClass = true;
+    }
+
     if ($node.attr("data-wikilink-marker") === "1") {
       const title = ($node.attr("title") || "").toLowerCase();
       if (title === "wikilink") {
@@ -71,7 +79,9 @@ async function render($, { blogID, path }) {
     }
   });
 
-  const wikilinks = $(".wikilink[data-wikilink-marker='1']");
+  const wikilinks = $(
+    ".wikilink[data-wikilink-marker='1'], .wikilink[data-wikilink-marker='org']"
+  );
   const dependencies = [];
   const titles = byTitle.titleIndex(blogID);
 
@@ -85,6 +95,10 @@ async function render($, { blogID, path }) {
 
       const $node = $(node);
       const isLink = node.name === "a";
+      // An Org link to another .org file, and the anchor of the heading its
+      // search named, read before the marker is cleaned up
+      const isOrg = $node.attr("data-wikilink-marker") === "org";
+      const fragment = (isOrg && $node.attr("data-wikilink-fragment")) || "";
       const mediaSource = $node.attr("src");
       const isMedia = !isLink && mediaSource !== undefined;
 
@@ -188,7 +202,9 @@ async function render($, { blogID, path }) {
 
         // folderAssets only checks a source which starts with "/", so a
         // missing embed is reported here too; merge() keeps one of each
-        if (isLink)
+        if (isLink && isOrg)
+          report({ code: "BROKEN_FILE_LINK", targets: [strippedHref] });
+        else if (isLink)
           report({ code: "BROKEN_WIKILINK", targets: [strippedHref] });
         else
           report({
@@ -204,7 +220,7 @@ async function render($, { blogID, path }) {
 
       if (isLink) {
         debug("Setting link href to", url);
-        $node.attr("href", url);
+        $node.attr("href", url + fragment);
         if (!piped) {
           debug("Setting link text to", title || url);
           $node.text(title || url);
