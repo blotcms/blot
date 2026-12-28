@@ -161,6 +161,10 @@ const invalidUrlReason = (value) => {
   return "a url must be text, or a list of text";
 };
 
+// Some editors on Windows start a file with a byte order mark, which JSON.parse
+// refuses. models/template/readFromFolder.js drops it as well.
+const readText = (buffer) => buffer.toString("utf8").replace(/^\uFEFF/, "");
+
 const parsePackage = (buffer, problems, warnings) => {
   // Views are checked for this, and the manifest deserves it more: decoding
   // replaces bad bytes with U+FFFD, after which the JSON still parses and a
@@ -174,7 +178,7 @@ const parsePackage = (buffer, problems, warnings) => {
     return {};
   }
 
-  const contents = buffer.toString("utf8");
+  const contents = readText(buffer);
   let parsed;
 
   try {
@@ -429,7 +433,7 @@ module.exports = function parseUploadedTemplate(entries = [], options = {}) {
       continue;
     }
 
-    const content = entry.buffer.toString("utf8");
+    const content = readText(entry.buffer);
 
     // A README is kept as written and never parsed (models/template/util/isReadme)
     try {
