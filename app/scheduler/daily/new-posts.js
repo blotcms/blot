@@ -6,10 +6,8 @@ const config = require("../../config");
 const ADD = "https://" + config.host + "/sites/discover/add/";
 
 // A one-time "Add to Discover" link for each post. These links are only in
-// the maintainer's daily email. A site that turned Discover off, or is
-// password protected, gets none.
+// the maintainer's daily email.
 async function discoverLink(blog, entry) {
-  if (blog.includeInDiscover === false || blog.accessVersion) return null;
   const token = await Discover.token.create(blog.id, entry.id);
   return ADD + token;
 }
@@ -29,6 +27,10 @@ async function main() {
     try {
       const blog = await Blog.get({ id: blogID });
       if (!blog || blog.isDisabled) continue;
+
+      // Sites that turned Discover off or are password protected are left
+      // out of the email
+      if (blog.includeInDiscover === false || blog.accessVersion) continue;
 
       const extendedBlog = Blog.extend(blog);
       // Limiting to the newest 10 entries per blog is fine for this report.
