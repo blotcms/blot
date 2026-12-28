@@ -95,7 +95,9 @@ module.exports = async function readFromFolder(blogID, dir) {
     // Skip folders, or files which are too large
     if (!stat || stat.size > MAX_SIZE || stat.isDirectory) continue;
 
-    const source = fingerprint(stat, views && views[name]);
+    // Settings kept while package.json can't be read are looked at again once
+    // it can, even if it then has none for this view
+    const source = fingerprint(stat, pkg.read ? views[name] : "unread");
 
     if (source && sources[name] === source && existing.has(name)) continue;
 
@@ -136,6 +138,16 @@ module.exports = async function readFromFolder(blogID, dir) {
     // Views might not exist if there's an error
     // with the template's package.json file
     const settings = (views && views[name]) || {};
+
+    // What package.json no longer sets goes back to the default. Without a
+    // package.json, which can arrive after the view's file, it stays.
+    if (pkg.read) {
+      view.locals = {};
+      view.partials = {};
+      delete view.url;
+      delete view.urlPatterns;
+    }
+
     for (const i in settings) view[i] = settings[i];
 
     view.content = content;
@@ -230,8 +242,10 @@ async function loadPackage(blogID, id, dir) {
   }
 
   try {
-    const views = await savePackage(id, metadata, { skipManifest: true });
-    return { views: views, enabled: metadata.enabled };
+    // Removing locals altogether empties them, as removing one of them does
+    const saved = { locals: {}, ...metadata };
+    const views = await savePackage(id, saved, { skipManifest: true });
+    return { views: views, enabled: metadata.enabled, read: true };
   } catch (err) {
     return { error: err, views: err.views, enabled: metadata.enabled };
   }
