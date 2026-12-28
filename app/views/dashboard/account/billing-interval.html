@@ -22,7 +22,7 @@
   <li>You will have <b>{{credit}} credited</b> to your account. This credit will apply automatically to your future monthly bills.</li>
   {{/credit}}
   {{#charge}}
-  <li>Your account will be <b>charged {{charge}}</b> today, for the first month less what is left of the year you paid for. {{#balance.credit}}Your account has a credit of {{balance.amount}} which will be applied toward this charge.{{/balance.credit}}</li>
+  <li>You will be <b>charged {{charge}}</b> today. This is the price of the first month, minus the unused part of the year you paid for. {{#balance.credit}}It will come out of your {{balance.amount}} credit first.{{/balance.credit}}</li>
   {{/charge}}
 </ul>
 </p>
