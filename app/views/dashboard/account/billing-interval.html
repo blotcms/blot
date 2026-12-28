@@ -1,4 +1,4 @@
-<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{heading}}</h1></div></header>
 <form method="POST" class="account">
 
   <input type="hidden" name="_csrf" value="{{csrftoken}}">
@@ -8,7 +8,7 @@
   <p style="margin-top: 11px">At the moment you are billed once a month. If you <b>switch to annual billing</b> your next bill will be due in one year's time and:
 <ul>
   <li>You will pay <b>{{new_amount}} per year</b> instead of {{user.pretty.price}} per month.</li>
-  <li>Your account will be <b>charged {{proration}}</b> today. {{#balance.credit}}Your account has a credit of {{balance.amount}} which will be applied toward this charge.{{/balance.credit}}</li>
+  <li>Switching costs {{^switchCredit}}<b>{{proration}}</b>{{/switchCredit}}{{#switchCredit}}{{proration}}{{/switchCredit}} today. This is the price of the first year, minus the unused part of the month you paid for.{{#switchCredit}} Your credit of {{amount}} {{#covers}}covers this, so you will <b>pay nothing</b> today{{#left}} and have {{left}} left for later bills{{/left}}.{{/covers}}{{^covers}}comes off this, so you will <b>pay {{toPay}}</b> today.{{/covers}}{{/switchCredit}}</li>
 </ul>
 
  </p> 
@@ -22,7 +22,7 @@
   <li>You will have <b>{{credit}} credited</b> to your account. This credit will apply automatically to your future monthly bills.</li>
   {{/credit}}
   {{#charge}}
-  <li>You will be <b>charged {{charge}}</b> today. This is the price of the first month, minus the unused part of the year you paid for. {{#balance.credit}}It will come out of your {{balance.amount}} credit first.{{/balance.credit}}</li>
+  <li>Switching costs {{^switchCredit}}<b>{{charge}}</b>{{/switchCredit}}{{#switchCredit}}{{charge}}{{/switchCredit}} today. This is the price of the first month, minus the unused part of the year you paid for.{{#switchCredit}} Your credit of {{amount}} {{#covers}}covers this, so you will <b>pay nothing</b> today{{#left}} and have {{left}} left for later bills{{/left}}.{{/covers}}{{^covers}}comes off this, so you will <b>pay {{toPay}}</b> today.{{/covers}}{{/switchCredit}}</li>
   {{/charge}}
 </ul>
 </p>
