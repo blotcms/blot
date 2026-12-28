@@ -18,7 +18,12 @@
   <p style="margin-top: 11px">At the moment you are billed once a year. If you <b>switch to monthly billing</b> your next bill will be due in one month's time and:
   <ul>
   <li>You will pay <b>{{new_amount}} per month</b> instead of {{user.pretty.price}} per year.</li>
+  {{#credit}}
   <li>You will have <b>{{credit}} credited</b> to your account. This credit will apply automatically to your future monthly bills.</li>
+  {{/credit}}
+  {{#charge}}
+  <li>Your account will be <b>charged {{charge}}</b> today, for the first month less what is left of the year you paid for. {{#balance.credit}}Your account has a credit of {{balance.amount}} which will be applied toward this charge.{{/balance.credit}}</li>
+  {{/charge}}
 </ul>
 </p>
 

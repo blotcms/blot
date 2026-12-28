@@ -90,6 +90,7 @@ Subscription.route("/billing-interval")
 
   .get(function (req, res) {
     let credit;
+    let charge;
     let proration;
     const now = Date.now() / 1000;
     const monthly =
@@ -118,17 +119,23 @@ Subscription.route("/billing-interval")
         currency
       );
     } else {
-      credit = prettyPrice(
+      // What is left of the paid year, less the first month. Close to the
+      // renewal the month costs more than what is left, and Stripe charges
+      // the difference.
+      const difference = Math.round(
         percentage * current_amount * req.user.subscription.quantity -
-          new_plan_amount_integer * req.user.subscription.quantity,
-        currency
+          new_plan_amount_integer * req.user.subscription.quantity
       );
+
+      if (difference < 0) charge = prettyPrice(-difference, currency);
+      else credit = prettyPrice(difference, currency);
     }
 
     res.render("dashboard/account/billing-interval", {
       title: "Switch your subscription interval",
       proration: proration,
       credit: credit,
+      charge: charge,
       monthly: monthly,
       new_amount: new_amount,
     });
