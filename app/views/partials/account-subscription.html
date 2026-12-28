@@ -25,9 +25,11 @@
     <div class="line"
       ><span class="label">Next bill</span
       ><span class="center"><b>{{user.pretty.price}}</b> on {{user.pretty.expiry}} for {{#user.pretty.several}}{{#user.pretty.unit_price}}{{user.pretty.amount}} sites × {{user.pretty.unit_price}}{{/user.pretty.unit_price}}{{^user.pretty.unit_price}}{{user.pretty.amount_in_words}} sites{{/user.pretty.unit_price}}{{/user.pretty.several}}{{^user.pretty.several}}{{user.pretty.amount_in_words}} site{{user.pretty.s}}{{/user.pretty.several}}
+      {{#billCredit}}<br>Your credit of {{amount}} {{#covers}}covers this bill, so you will <b>pay nothing</b>{{#left}} and have {{left}} left for later bills{{/left}}.{{/covers}}{{^covers}}comes off this bill, so you will <b>pay {{toPay}}</b>.{{/covers}}{{/billCredit}}
       </span></div
     >
 
+    {{^billCredit}}
     {{#balance}}
     {{#credit}}
 <div class="line"
@@ -37,6 +39,7 @@
     >
     {{/credit}}
     {{/balance}}
+    {{/billCredit}}
         
     
     

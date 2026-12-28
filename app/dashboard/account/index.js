@@ -10,6 +10,7 @@ const { errorHandler } = require("../util/message");
 const paymentHistory = require("./util/paymentHistory");
 const deletionDates = require("../../models/user/deletionDates");
 const User = require("../../models/user");
+const plans = require("../../models/plans");
 
 const BREADCRUMBS = {
   "pay-subscription": "Subscription overdue",
@@ -36,6 +37,27 @@ function describeBalance({ balance, currency }) {
     return { credit: true, amount: prettyPrice(Math.abs(balance), currency) };
   if (balance > 0)
     return { debit: true, amount: prettyPrice(balance, currency) };
+}
+
+// What a credit leaves of the next Stripe bill: Stripe takes it off the
+// invoice, and keeps what is left for later ones. Undefined when there is no
+// credit, or it is unknown what the bill will be.
+function describeCredit(user, customer) {
+  if (!customer || !(customer.balance < 0) || user.usesPaypal) return;
+
+  const plan = plans.fromSubscription(user.subscription);
+  if (!plan || plan.currency !== customer.currency) return;
+
+  const credit = -customer.balance;
+  const bill = plan.amount * user.subscription.quantity;
+  const left = credit - bill;
+
+  return {
+    amount: prettyPrice(credit, customer.currency),
+    covers: left >= 0,
+    toPay: prettyPrice(Math.max(-left, 0), customer.currency),
+    left: left > 0 && prettyPrice(left, customer.currency),
+  };
 }
 
 function loadSubscriptionBalance({ cached } = {}) {
@@ -82,6 +104,10 @@ Account.route("/").get(
       res.locals.isAccountView = true;
       res.render("dashboard/account/index", {
         monthly: req.user.isMonthly,
+        billCredit: describeCredit(
+          req.user,
+          balances.get(req.user.subscription && req.user.subscription.customer)
+        ),
         hasPaymentHistory: paymentHistory.hasPaymentHistory(req.user),
         totpEnabled: await User.totp.isEnabled(req.user.uid),
       });
@@ -153,7 +179,6 @@ Account.use("/pay-subscription", require("./pay-subscription"));
 Account.use("/payments", require("./payments"));
 
 const { updateSubscription } = require("../webhooks/paypal_webhook");
-const plans = require("../../models/plans");
 
 Account.get("/delete-blog-paypal", function (req, res) {
   res.locals.paypal_client_id = config.paypal.client_id;
