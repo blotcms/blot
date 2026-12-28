@@ -7,18 +7,16 @@ const asRetriever = require("../../lib/asRetriever");
 module.exports = asRetriever(function (req, res) {
   return function () {
     return function (text, render) {
-      let rgb;
-
       text = render(text);
 
-      try {
-        const { r, g, b } = tinyColor(text).toRgb();
-        rgb = `${r}, ${g}, ${b}`;
-      } catch (e) {
-        return text;
-      }
+      const color = tinyColor(text.trim());
 
-      return rgb;
+      // tinycolor reads anything it doesn't know as black. Returned as written,
+      // the browser ignores the declaration instead.
+      if (!color.isValid()) return text;
+
+      const { r, g, b } = color.toRgb();
+      return `${r}, ${g}, ${b}`;
     };
   };
 });
