@@ -26,6 +26,7 @@ module.exports = {
   readFromFolder: require("./readFromFolder"),
   writeToFolder: require("./writeToFolder"),
   removeFromFolder: require("./removeFromFolder"),
+  resetInFolder: require("./resetInFolder"),
   removeEnabledFromAllTemplates: require("./removeEnabledFromAllTemplates"),
 
   package: require("./package"),
