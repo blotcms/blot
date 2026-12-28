@@ -106,6 +106,7 @@ describe("injectLocals", function () {
 
     expect(locals.text_font.styles).toContain(".pull-double");
     expect(locals.title_font.styles).not.toContain(".pull-double");
+    expect(locals.title_font.styles).not.toContain("@media");
   });
 
   it("keeps the small caps rule only on the body font", function () {

@@ -12,8 +12,10 @@
   src: url('{{{config.cdn.origin}}}/fonts/sorts-mill-goudy/400-italic.woff2?version=050db9&extension=.woff2') format('woff2'),
        url('{{{config.cdn.origin}}}/fonts/sorts-mill-goudy/400-italic.woff?version=2a77d7&extension=.woff') format('woff');
 }
+@media (min-width: 600px) {
 .pull-double {margin-left:-0.459em}
 .push-double{margin-right:0.459em}
 .pull-single{margin-left:-0.264em}
 .push-single{margin-right:0.264em}
 .push-double,.push-single{display:inline-block}
+}

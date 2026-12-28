@@ -18,8 +18,11 @@ const SYNTAX_HIGHLIGHTER_PROPS_TO_DELETE = [
 // every other font local drops them, otherwise the last font's rules override
 // the body font's.
 const BODY_FONT_KEYS = ["font", "text_font"];
+// The hanging punctuation rules sit in a min-width media query, so quotes
+// don't hang on small screens; that block goes whole. The bare rules are
+// still matched for styles generated before the media query was added.
 const TYPESET_RULE =
-  /\.(?:pull|push)-(?:double|single)\s*\{[^}]*\}|\.push-double,\.push-single\s*\{[^}]*\}|\.small-caps\s*\{[^}]*\}/g;
+  /@media\s*\(min-width:\s*600px\)\s*\{(?:\s*\.push-double,\.push-single\s*\{[^}]*\}|\s*\.(?:pull|push)-(?:double|single)\s*\{[^}]*\})+\s*\}|\.(?:pull|push)-(?:double|single)\s*\{[^}]*\}|\.push-double,\.push-single\s*\{[^}]*\}|\.small-caps\s*\{[^}]*\}/g;
 
 // Cache for rendered font styles
 const fontStylesCache = new Map();

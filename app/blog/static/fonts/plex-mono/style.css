@@ -110,8 +110,10 @@
   src: url('{{{config.cdn.origin}}}/fonts/plex-mono/bold-italic.woff2?version=5b8973&extension=.woff2') format('woff2'),
        url('{{{config.cdn.origin}}}/fonts/plex-mono/bold-italic.woff?version=0cc0d0&extension=.woff') format('woff');
 }
+@media (min-width: 600px) {
 .pull-double {margin-left:-0.6em}
 .push-double{margin-right:0.6em}
 .pull-single{margin-left:-0.6em}
 .push-single{margin-right:0.6em}
 .push-double,.push-single{display:inline-block}
+}

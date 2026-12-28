@@ -12,8 +12,10 @@
   src: url('{{{config.cdn.origin}}}/fonts/fondamento/400-italic.woff2?version=55ef94&extension=.woff2') format('woff2'),
        url('{{{config.cdn.origin}}}/fonts/fondamento/400-italic.woff?version=1589c5&extension=.woff') format('woff');
 }
+@media (min-width: 600px) {
 .pull-double {margin-left:-0.39501953125em}
 .push-double{margin-right:0.39501953125em}
 .pull-single{margin-left:-0.21923828125em}
 .push-single{margin-right:0.21923828125em}
 .push-double,.push-single{display:inline-block}
+}

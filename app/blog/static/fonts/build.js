@@ -168,12 +168,16 @@ function generateTypeset(path, name, hasSmallCaps) {
     font.getGlyph(font.glyphsForString("\u2018")[0].id).advanceWidth /
     font.unitsPerEm;
 
+  // Quotes hang only on wider screens: on a phone the text runs close to
+  // the edge of the screen, so a hanging quote looks out of place.
   let typeset = `
+@media (min-width: 600px) {
 .pull-double {margin-left:-${double_quote_width}em}
 .push-double{margin-right:${double_quote_width}em}
 .pull-single{margin-left:-${single_quote_width}em}
 .push-single{margin-right:${single_quote_width}em}
 .push-double,.push-single{display:inline-block}
+}
 `;
 
   if (hasSmallCaps) {
