@@ -11,10 +11,8 @@ describe("scheduler", function () {
   const JOBS = [
     "disk-usage-report",
     "subscription-lifecycle",
-    "check-card-testers",
     "check-prices",
     "geoip",
-    "renew-wildcard-ssl",
     "check-reserved-instance",
     "check-ssl-certificates",
     "check-redis-host",
@@ -32,6 +30,16 @@ describe("scheduler", function () {
     "scheduled-entries-reconcile",
     "resume-blog-removal",
   ];
+
+  // Jobs that only run when their config is present, like check-onedrive-secret
+  function jobsForConfig() {
+    const config = require("../../config");
+    const jobs = JOBS.slice();
+    if (config.stripe && config.stripe.secret) jobs.push("check-card-testers");
+    if (config.wildcardSSL && config.wildcardSSL.hostedZoneId)
+      jobs.push("renew-wildcard-ssl");
+    return jobs;
+  }
 
   describe("registering jobs", function () {
     beforeEach(function () {
@@ -63,7 +71,7 @@ describe("scheduler", function () {
       require("../index")();
 
       const names = lock.cron.calls.allArgs().map((args) => args[0]);
-      expect(names.slice().sort()).toEqual(JOBS.slice().sort());
+      expect(names.slice().sort()).toEqual(jobsForConfig().slice().sort());
     });
 
     it("keeps the every-minute diagnostics job as a plain per-process job", function () {
@@ -72,15 +80,76 @@ describe("scheduler", function () {
       // Every lock.cron job makes one scheduleJob call, plus the minute job.
       // Left out: helper/lock's own job that re-runs killed fires, which it
       // schedules once per process, so only in the first spec to register.
+      const expected = jobsForConfig();
       const rules = schedule.scheduleJob.calls
         .allArgs()
         .filter((args) => !(args[1] && args[1].name === "recover"))
         .map((args) => args[0]);
-      expect(rules.length).toEqual(JOBS.length + 1);
+      expect(rules.length).toEqual(expected.length + 1);
       expect(rules.filter((rule) => rule === "* * * * *").length).toEqual(1);
       expect(
         lock.cron.calls.allArgs().some((args) => args[1] === "* * * * *")
       ).toBe(false);
+    });
+
+    it("does not schedule check-card-testers without a Stripe secret", function () {
+      const config = require("../../config");
+      const secret = config.stripe.secret;
+
+      try {
+        for (const unset of ["", undefined]) {
+          config.stripe.secret = unset;
+          delete require.cache[indexPath];
+          lock.cron.calls.reset();
+          require("../index")();
+          const names = lock.cron.calls.allArgs().map((args) => args[0]);
+          expect(names).not.toContain("check-card-testers");
+        }
+      } finally {
+        config.stripe.secret = secret;
+      }
+    });
+
+    it("does not schedule renew-wildcard-ssl without a hosted zone id", function () {
+      const config = require("../../config");
+      const hostedZoneId = config.wildcardSSL.hostedZoneId;
+
+      try {
+        config.wildcardSSL.hostedZoneId = "";
+        require("../index")();
+        const names = lock.cron.calls.allArgs().map((args) => args[0]);
+        expect(names).not.toContain("renew-wildcard-ssl");
+      } finally {
+        config.wildcardSSL.hostedZoneId = hostedZoneId;
+      }
+    });
+
+    it("schedules check-card-testers when Stripe is configured", function () {
+      const config = require("../../config");
+      const secret = config.stripe.secret;
+
+      try {
+        config.stripe.secret = "sk_test_unused";
+        require("../index")();
+        const names = lock.cron.calls.allArgs().map((args) => args[0]);
+        expect(names).toContain("check-card-testers");
+      } finally {
+        config.stripe.secret = secret;
+      }
+    });
+
+    it("schedules renew-wildcard-ssl when a hosted zone id is set", function () {
+      const config = require("../../config");
+      const hostedZoneId = config.wildcardSSL.hostedZoneId;
+
+      try {
+        config.wildcardSSL.hostedZoneId = "Z123";
+        require("../index")();
+        const names = lock.cron.calls.allArgs().map((args) => args[0]);
+        expect(names).toContain("renew-wildcard-ssl");
+      } finally {
+        config.wildcardSSL.hostedZoneId = hostedZoneId;
+      }
     });
   });
 
