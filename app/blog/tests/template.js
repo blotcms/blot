@@ -232,4 +232,26 @@ describe("template engine", function () {
 
     expect((await res.text()).trim()).toEqual("SHOULD RENDER");
   });
+
+  it("keeps the first, last and position a template's own list items have", async function () {
+    await this.template(
+      {
+        "entries.html":
+          "{{#people}}{{first}} {{last}} {{position}},{{/people}}{{#items}}{{name}}{{#last}}.{{/last}}{{/items}}",
+      },
+      {
+        locals: {
+          people: [
+            { first: "Ann", last: "Lee", position: "left" },
+            { first: "Bob", last: "Ray", position: "right" },
+          ],
+          items: [{ name: "a" }, { name: "b" }],
+        },
+      }
+    );
+
+    const res = await this.get(`/`);
+
+    expect((await res.text()).trim()).toEqual("Ann Lee left,Bob Ray right,ab.");
+  });
 });
