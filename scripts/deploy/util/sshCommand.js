@@ -2,7 +2,7 @@ const { exec } = require("child_process");
 const { promisify } = require("util");
 const execAsync = promisify(exec);
 
-// The host is BLOT_DEPLOY_TARGET, an ssh alias or user@host (see ../units.sh).
+// The host is BLOT_DEPLOY_TARGET, an ssh alias or user@host (see ../README.md).
 function deployTarget() {
   const target = process.env.BLOT_DEPLOY_TARGET || "blot";
   // It goes into a shell string, and a leading - would be an ssh option.

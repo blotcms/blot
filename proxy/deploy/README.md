@@ -3,17 +3,22 @@
 Production runs two units, `blot-blue` and `blot-green` (#2119): each one
 container holding OpenResty and the Node app (node-a, and node-b which it forks),
 built from the `unit` target of config/docker/Dockerfile (`ghcr.io/blotcms/blot`, labelled `im.blot.kind=unit`).
-Deploy a new image with the **Deploy** workflow
-(`.github/workflows/deploy.yml`, manual), or from a checkout:
+Deploy a new image on the host with `blot-deploy`
+([`config/host/scripts/blot-deploy.sh`](../../config/host/scripts/blot-deploy.sh);
+see [`scripts/deploy/README.md`](../../scripts/deploy/README.md)):
 
 ```sh
-npm run deploy-units             # master's tip, waiting for its image
-npm run deploy-units -- <commit>
+ssh blot
+deploy             # master's head, waiting for its CI and image
+deploy <commit>
 ```
 
-Both run [`scripts/deploy/units.sh`](../../scripts/deploy/units.sh), which
-copies this directory to `~/proxy-deploy` on the host and runs
-`blue-green.sh` there. The scripts below all run **on the production host**:
+It extracts this directory at the commit from the host's own clone of the
+repository into `/var/lib/blot-deploy/releases/<commit>`, and runs
+`blue-green.sh` from there with the image by digest,
+`ghcr.io/blotcms/blot:<commit>@sha256:<digest>` (the tag gives the commit, the
+digest is what Docker pulls). `/var/lib/blot-deploy/live` points at the live
+release's copy. The scripts below all run **on the production host**, as root:
 
 | Script | When |
 | --- | --- |
@@ -60,8 +65,8 @@ unit gets:
   "Kill order" in `proxy/unit/supervisor.sh`). Scripts that need more than
   256 MB run with `scripts/prod/run-script.js` instead, in a container of their
   own. The numbers are in `scripts/deploy/constants.js`
-  (`UNIT`), which `scripts/deploy/units.sh` writes to `unit-settings.env` beside
-  these scripts;
+  (`UNIT`), which blot-deploy writes to `unit-settings.env` beside
+  these scripts with `scripts/deploy/unit-settings.js`;
 - no TCP port: node-a serves on its socket alone (two units on the host network
   would both want 8080), so everything talks to the sockets;
 - with `BLOT_SANDBOX=1`, the sandbox in place of the airlock containers units
@@ -72,8 +77,8 @@ unit gets:
 - blue, deployed first, runs `scripts/deploy/verify-container` before green is
   touched; a failure rolls blue back and leaves green alone;
 
-The way back from a bad unit image is an older unit image, `npm run deploy-units
--- <commit>`: both units are replaced in turn.
+The way back from a bad unit image is an older unit image, `deploy rollback`
+or `deploy <commit>` on the host: both units are replaced in turn.
 
 ## Setting up a host
 
@@ -97,14 +102,10 @@ The way back from a bad unit image is an older unit image, `npm run deploy-units
    the socket (a socket file left by a dead Redis fails), and `try-issuance.sh`
    mounts the socket's directory into its container. Pair it with
    `BLOT_REDIS_SOCKET=<path>` (no `unix:`) in `/etc/blot/secrets.env` for Node.
-   GitHub's Deploy workflow runs the scripts as the `deploy` user, which
-   must be able to read the file. It can hold `BLOT_PURGE_TOKEN`, so grant that
-   user an ACL rather than making it world-readable:
-   `sudo setfacl -m u:deploy:r /etc/blot/proxy.env`
-   ([`setup-deploy-user.sh`](../../scripts/deploy/setup-deploy-user.sh) does this if the file already exists).
+   It can hold `BLOT_PURGE_TOKEN`, so keep it readable by root only (and
+   ec2-user, with an ACL): deploys run as root.
    A host cycle (`config/host/cycle.sh`) pauses deploys: while `/etc/blot/deploy-paused`
-   exists on a host, `blue-green.sh` refuses to run there, whether it came from
-   the Deploy workflow or `npm run deploy-units`. The file says why.
+   exists on a host, `blue-green.sh` refuses to run there. The file says why.
 3. **The wildcard certificate** is renewed by the app's scheduler
    (`app/scheduler/renew-wildcard-ssl.js`), not from the host. The proxy
    serves it from Redis (within seconds of a renewal, no reload needed; see
@@ -242,7 +243,7 @@ The sweep above covers certificates that already exist. For *issuing*, CI can
 only use Pebble, so run this once per new image, before deploying it:
 
 ```sh
-~/proxy-deploy/try-issuance.sh <commit-sha> <throwaway-domain>
+sudo /var/lib/blot-deploy/live/proxy/deploy/try-issuance.sh <commit-sha> <throwaway-domain>
 ```
 
 The domain must be one nobody uses (a subdomain of one you own is fine, not
@@ -256,8 +257,12 @@ throwaway container. It removes `domain:<domain>`, the staging certificate and
 the container when it finishes, and refuses a domain Redis already knows.
 
 The deploy scripts refuse a `PROXY_ACME_CA` other than Let's Encrypt production
-in `proxy.env` (`PROXY_ALLOW_ACME_CA=1` overrides), so a staging directory
-cannot be left behind and start issuing certificates no browser trusts.
+in `proxy.env`, so a staging directory cannot be left behind and start issuing
+certificates no browser trusts. `PROXY_ALLOW_ACME_CA=1` overrides it: on a host
+that isn't live yet, the maintainer passes it to `blot-deploy deploy <sha>
+--host-cycle --allow-acme-ca` (or sets it for `scripts/deploy/units.sh` in a
+host cycle). An ordinary deploy has no way to set it, so on the live host
+remove `PROXY_ACME_CA` from `proxy.env` instead.
 
 *Renewal* is still untested: nothing yet exercises dehydrated 0.7.2 renewing a
 certificate.
@@ -278,10 +283,10 @@ conflict with the container for `:80`/`:443`.
 To roll back, redeploy an older image (both units are replaced in turn):
 
 ```sh
-npm run deploy-units -- <older-commit>
+ssh blot
+deploy rollback          # the release live before this one
+deploy <older-commit>
 ```
-
-or run the Deploy workflow with that commit.
 
 ## Known gaps
 

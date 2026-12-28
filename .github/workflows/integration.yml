@@ -32,7 +32,7 @@ name: integration
 # Pushes to master and pull requests alike run it only when something it
 # covers changed (the paths below; keep the two lists the same). The real-app
 # round trip through the proxy is app-e2e.yml, which runs on every PR.
-# deploy.yml treats this workflow as optional: a deploy waits for it when it
+# blot-deploy treats this workflow as optional: a deploy waits for it when it
 # ran, and a push that changed none of these paths has no run.
 on:
   push:
@@ -105,7 +105,8 @@ jobs:
           node-version: ${{ steps.versions.outputs.NODE_VERSION }}
 
       # Which host scripts/deploy/units.sh and util/sshCommand.js ssh to
-      # (BLOT_DEPLOY_TARGET), against a stub ssh.
+      # (BLOT_DEPLOY_TARGET), and what units.sh asks blot-deploy, against a
+      # stub ssh.
       - name: Deploy ssh target
         run: bash scripts/deploy/tests/target.sh
 

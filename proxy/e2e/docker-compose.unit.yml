@@ -1,7 +1,7 @@
 name: blot-proxy-e2e
 
 # The same checks against the unit image (Dockerfile target `unit`: OpenResty
-# and the app in one container), the bytes deploy.yml ships, run as
+# and the app in one container), the bytes a deploy ships, run as
 # proxy/unit/smoke.sh runs it. Used on master pushes instead of
 # docker-compose.yml; see .github/workflows/app-e2e.yml. The service is called
 # `app` so the workflow's seed steps are the same for both files. Host

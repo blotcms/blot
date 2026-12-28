@@ -81,6 +81,10 @@ in_ct 'touch /etc/systemd/system/blot-instance-store.service'
 in_ct 'touch /etc/systemd/system/blot-sandbox-cgroup.service /usr/local/sbin/blot-sandbox-cgroup.sh'
 check "deploy.sh runs to the end" deploy "$TMP/run1"
 check "deploy.sh says so" grep -q '^Host setup complete' "$TMP/run1"
+check "blot-deploy is installed, with git and node" in_ct '[ "$(stat -c "%a %U" /usr/local/bin/blot-deploy)" = "755 root" ] && command -v git > /dev/null && command -v node > /dev/null'
+check "the deploy user may run blot-deploy --agent and is out of the docker group" in_ct '
+  grep -qx "deploy ALL=(root) NOPASSWD: /usr/local/bin/blot-deploy --agent" /etc/sudoers.d/blot-deploy && ! id -nG deploy | grep -qw docker'
+check "sshd exposes the login key to sessions" in_ct 'sshd -T | grep -qx "exposeauthinfo yes"'
 check "the instance store unit is enabled" in_ct 'grep -qx "enable mount-instance-store.service" /tmp/systemctl.log'
 check "the instance store unit is started when not mounted" in_ct '[ "$(grep -cx "start mount-instance-store.service" /tmp/systemctl.log)" = 1 ]'
 check "the Redis backup unit is started after the instance store, when /backups is not mounted" in_ct '
@@ -209,6 +213,7 @@ in_ct 'rm /var/instance-ssd/logs/access.log; bash /home/ec2-user/scripts/mount-i
 check "a wiped access log is recreated, so fail2ban can start" in_ct '[ "$(stat -c %u:%g /var/instance-ssd/logs/access.log)" = 1000:1000 ] && fail2ban-client -t > /dev/null 2>&1'
 check "fail2ban is ordered after the instance store" in_ct 'grep -qx "After=mount-instance-store.service" /etc/systemd/system/fail2ban.service.d/10-instance-store.conf'
 check "fail2ban's log is rotated" in_ct 'logrotate --debug /etc/logrotate.d/fail2ban 2>&1 | grep -q "/var/log/fail2ban.log"'
+check "the deploy history is rotated" in_ct 'logrotate --debug /etc/logrotate.d/blot-deploy 2>&1 | grep -q "/var/log/blot-deploy.log"'
 check "nothing was mounted a second time" in_ct '[ "$(grep -cx /var/instance-ssd /tmp/mounted)" = 1 ] && [ "$(grep -cx /backups /tmp/mounted)" = 1 ]'
 check "sshd -T still reports x11forwarding no" in_ct 'sshd -T | grep -qx "x11forwarding no"'
 

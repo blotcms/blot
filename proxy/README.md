@@ -1,8 +1,8 @@
 # Containerised OpenResty proxy
 
 The OpenResty reverse proxy that fronts Blot. Production has run it from this
-image since 8 Oct 2026 (#1941), deployed with `npm run deploy-units` or the
-Deploy workflow (see [`deploy/README.md`](deploy/README.md)). The
+image since 8 Oct 2026 (#1941), deployed with `blot-deploy` on the host (`ssh blot`, then `deploy`; see
+[`deploy/README.md`](deploy/README.md)). The
 nginx config and Lua in `config/` are the only copy. The bare-metal OpenResty
 install that preceded the container has been removed from the host; to roll
 back, deploy an older image.
@@ -418,7 +418,7 @@ Dockerfile (`config/docker/Dockerfile` names it `blot-proxy`). [`unit-image.yml`
 builds both in one `docker buildx bake unit` ([`config/docker/docker-bake.hcl`](../config/docker/docker-bake.hcl)
 makes the proxy build the `blot-proxy` context, so no proxy image is published),
 checks OpenResty in the result, boots it with [`unit/smoke.sh`](unit/smoke.sh) and publishes
-`ghcr.io/<owner>/blot:<sha>` (the Node-only image is now `blot:prod-<sha>-arm64`, CI only). The Deploy workflow deploys it.
+`ghcr.io/<owner>/blot:<sha>` (the Node-only image is now `blot:prod-<sha>-arm64`, CI only). blot-deploy deploys it, by digest.
 
 To build it locally, generate the config and build this image as `blot-proxy`
 (see "Build and run locally"), then `docker build -f config/docker/Dockerfile --target unit .` from the

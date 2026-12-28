@@ -5,6 +5,9 @@
 #
 #   proxy/deploy/blue-green.sh <commit-sha | image>
 #
+# blot-deploy (config/host/scripts/blot-deploy.sh) runs it as root with
+# ghcr.io/blotcms/blot:<sha>@sha256:<digest>: the tag names the commit, Docker
+# goes by the digest.
 # Run it on the production host. Both containers are always running, and both
 # are replaced by every deploy, blue first. For a config-only change, deploy a
 # new image the same way.
@@ -80,8 +83,8 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$DIR/common.sh"
 
 # A host cycle pauses deploys on both hosts (config/host/cycle.sh). The check is
-# here, not in the workflow, because npm run deploy-units and the Deploy workflow
-# both end up here, and a rehearsal then only pauses its own drill hosts.
+# here, not in blot-deploy, because every deploy ends up here, and a rehearsal
+# then only pauses its own drill hosts.
 # It runs before the image is pulled, so a paused deploy fails fast, and again
 # once the lock is held: a deploy that was waiting on the pull must not replace
 # units after the cycle's app phase has found the lock free.

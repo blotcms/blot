@@ -62,10 +62,11 @@ different cache, points `IMAGE_A` at the old build instead.
    be put back (the same container, renamed back from `-previous`), blot-green
    must be the container it was, and nothing may serve a page that changed.
 
-`swap-load.sh` runs `blue-green.sh` as a user in the docker group with no sudo, as the
-Deploy workflow's `deploy` user is (`DEPLOY_AS_ROOT=1` to run it as the
-caller), so a deploy step that needs root on the cache files (uid 1000) fails
-here; emptying the cache directory on a fresh start goes through a container.
+`swap-load.sh` runs `blue-green.sh` as a user in the docker group with no sudo
+(`DEPLOY_AS_ROOT=1` to run it as the caller). Production runs it as root
+(blot-deploy), but this keeps the scripts working without: a deploy step that
+needs root on the cache files (uid 1000) fails here; emptying the cache
+directory on a fresh start goes through a container.
 
 Each deploy runs with `swap-load.js load`: 24 workers sending cached pages
 (identity, gzip and brotli), HEAD, conditional GETs, `Range` requests, a 2.5 MB

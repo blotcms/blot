@@ -3,3 +3,7 @@ Deployed
 {{subject}}
 
 [{{shortSha}}]({{{url}}})
+{{#by}}
+
+By {{by}}{{#key}}, key {{key}}{{/key}}{{#from}}, from {{from}}{{/from}}
+{{/by}}

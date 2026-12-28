@@ -1,0 +1,12 @@
+# blot-deploy's one line per deploy (config/host/scripts/blot-deploy.sh), kept
+# for a few years: it is small. Each deploy's full output is in
+# /var/log/blot-deploy/, where blot-deploy keeps the last 50 runs itself.
+/var/log/blot-deploy.log {
+    monthly
+    rotate 36
+    missingok
+    notifempty
+    compress
+    delaycompress
+    create 0600 root root
+}

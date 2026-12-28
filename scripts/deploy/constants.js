@@ -7,7 +7,7 @@ const SERVING_CPU_SHARES = 2048;
 // The two units (#2119): blot-blue and blot-green, each one container holding
 // OpenResty, node-a (blogs, dashboard reads) and node-b (the worker child:
 // webhooks, /clients, dashboard writes), deployed by proxy/deploy/blue-green.sh
-// (via ./units.sh). It gets these through ./unit-settings.js.
+// (via blot-deploy on the host). It gets these through ./unit-settings.js.
 //
 // One unit must be able to carry all the traffic on its own while the other is
 // being replaced, so each is sized for everything the app does, not half of it.

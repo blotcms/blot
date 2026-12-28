@@ -21,6 +21,11 @@ cd /var/www/blot 2>/dev/null || true
 
 LOGS=/var/instance-ssd/logs
 
+# deploy [<sha>], deploy status, deploy log, deploy rollback: deploys the units
+# (config/host/scripts/blot-deploy.sh). deploy with no argument offers master's
+# head.
+deploy() { sudo /usr/local/bin/blot-deploy "$@"; }
+
 # Memory and CPU of the running units, blot-blue and blot-green. Whole names: a
 # name= filter is a substring match and would also take blot-blue-previous.
 nginx-stats() {

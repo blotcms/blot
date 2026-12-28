@@ -52,7 +52,7 @@ sums() {
     /usr/local/lib/blot-storage/offsite-restore-test.sh /etc/systemd/system/blot-storage-offsite.service \
     /etc/systemd/system/blot-storage-offsite.timer /etc/logrotate.d/blot-storage-offsite
     stat -c "%n %U:%G %a" /var/www/blot /var/www/blot/data /var/www/blot/app/blog/static /run/blot/redis
-    readlink /usr/local/bin/redis-cli; id -nG ec2-user deploy
+    sha256sum /etc/sudoers.d/blot-deploy; readlink /usr/local/bin/redis-cli; id -nG ec2-user deploy
     redis6-cli INFO server | grep process_id'
 }
 
@@ -111,8 +111,11 @@ check "cron entry" in_ct '[ "$(grep -v "^#" /etc/cron.d/blot-docker-health)" = "
   [ "$(stat -c "%a %U:%G" /etc/cron.d/blot-docker-health)" = "644 root:root" ]'
 check "docker drop-in" in_ct 'grep -qx "After=redis6.service" /etc/systemd/system/docker.service.d/30-redis.conf &&
   ! grep -qE "^(Wants|Requires)=" /etc/systemd/system/docker.service.d/30-redis.conf'
-check "ec2-user and deploy are in the docker group" in_ct 'id -nG ec2-user | grep -qw docker && id -nG deploy | grep -qw docker'
-check "deploy has the key" in_ct "grep -qxF '$KEY' /home/deploy/.ssh/authorized_keys"
+check "ec2-user is in the docker group, deploy is not" in_ct 'id -nG ec2-user | grep -qw docker && ! id -nG deploy | grep -qw docker'
+check "deploy has the key, restricted to blot-deploy --agent" in_ct "grep -qxF 'restrict,command=\"sudo -n /usr/local/bin/blot-deploy --agent\" $KEY' /home/deploy/.ssh/authorized_keys"
+check "deploy may sudo blot-deploy --agent only" in_ct '[ "$(grep -v "^#" /etc/sudoers.d/blot-deploy | grep -c NOPASSWD)" = 1 ] && grep -qx "deploy ALL=(root) NOPASSWD: /usr/local/bin/blot-deploy --agent" /etc/sudoers.d/blot-deploy'
+check "git and node for blot-deploy" in_ct 'command -v git > /dev/null && command -v node > /dev/null'
+
 check "directories are owned by ec2-user" in_ct '
   for d in /var/www/blot /var/www/blot/data /var/www/blot/app/blog/static; do
     [ "$(stat -c %U:%G "$d")" = ec2-user:ec2-user ] || exit 1
