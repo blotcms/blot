@@ -10,6 +10,7 @@ const prettyPrice = require("../../helper/prettyPrice");
 const prettyDate = require("../../helper/prettyDate");
 const checkStripeSubscription = require("./util/stripeSubscription");
 const cardPayment = require("./util/cardPayment");
+const applyCredit = require("./util/applyCredit");
 const plans = require("../../models/plans");
 const restartPaypal = require("./restart-paypal");
 
@@ -92,6 +93,8 @@ Subscription.route("/billing-interval")
     let credit;
     let charge;
     let proration;
+    // What switching costs today, before any credit
+    let cost = 0;
     const now = Date.now() / 1000;
     const monthly =
       req.user.subscription &&
@@ -113,11 +116,11 @@ Subscription.route("/billing-interval")
         req.user.subscription.current_period_start);
 
     if (monthly) {
-      proration = prettyPrice(
+      cost = Math.round(
         new_plan_amount_integer * req.user.subscription.quantity -
-          percentage * current_amount * req.user.subscription.quantity,
-        currency
+          percentage * current_amount * req.user.subscription.quantity
       );
+      proration = prettyPrice(cost, currency);
     } else {
       // What is left of the paid year, less the first month. Close to the
       // renewal the month costs more than what is left, and Stripe charges
@@ -127,8 +130,12 @@ Subscription.route("/billing-interval")
           new_plan_amount_integer * req.user.subscription.quantity
       );
 
-      if (difference < 0) charge = prettyPrice(-difference, currency);
-      else credit = prettyPrice(difference, currency);
+      if (difference < 0) {
+        cost = -difference;
+        charge = prettyPrice(cost, currency);
+      } else if (difference > 0) {
+        credit = prettyPrice(difference, currency);
+      }
     }
 
     res.render("dashboard/account/billing-interval", {
@@ -136,6 +143,8 @@ Subscription.route("/billing-interval")
       proration: proration,
       credit: credit,
       charge: charge,
+      switchCredit:
+        cost > 0 && applyCredit(req.customerBalance, cost, currency),
       monthly: monthly,
       new_amount: new_amount,
     });

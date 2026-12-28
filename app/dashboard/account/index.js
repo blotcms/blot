@@ -3,6 +3,7 @@ const stripe = require("../../helper/stripe");
 const Express = require("express");
 const Account = new Express.Router();
 const logout = require("./util/logout");
+const applyCredit = require("./util/applyCredit");
 const prettyPrice = require("../../helper/prettyPrice");
 const { LRUCache } = require("lru-cache");
 const Email = require("../../helper/email");
@@ -39,25 +40,17 @@ function describeBalance({ balance, currency }) {
     return { debit: true, amount: prettyPrice(balance, currency) };
 }
 
-// What a credit leaves of the next Stripe bill: Stripe takes it off the
-// invoice, and keeps what is left for later ones. Undefined when there is no
+// What a credit leaves of the next Stripe bill. Undefined when there is no
 // credit, or it is unknown what the bill will be.
 function describeCredit(user, customer) {
-  if (!customer || !(customer.balance < 0) || user.usesPaypal) return;
+  const plan = !user.usesPaypal && plans.fromSubscription(user.subscription);
+  if (!plan) return;
 
-  const plan = plans.fromSubscription(user.subscription);
-  if (!plan || plan.currency !== customer.currency) return;
-
-  const credit = -customer.balance;
-  const bill = plan.amount * user.subscription.quantity;
-  const left = credit - bill;
-
-  return {
-    amount: prettyPrice(credit, customer.currency),
-    covers: left >= 0,
-    toPay: prettyPrice(Math.max(-left, 0), customer.currency),
-    left: left > 0 && prettyPrice(left, customer.currency),
-  };
+  return applyCredit(
+    customer,
+    plan.amount * user.subscription.quantity,
+    plan.currency
+  );
 }
 
 function loadSubscriptionBalance({ cached } = {}) {
@@ -84,6 +77,8 @@ function loadSubscriptionBalance({ cached } = {}) {
 
     const balance = { balance: customer.balance, currency: customer.currency };
     balances.set(customerID, balance);
+    // For the pages that work out what a credit covers
+    req.customerBalance = balance;
     res.locals.balance = describeBalance(balance);
     next();
   };
@@ -189,7 +184,9 @@ Account.get("/delete-blog-paypal", function (req, res) {
       .currency || "usd"
   ).toUpperCase();
   res.locals.new_quantity = req.user.blogs.length;
-  res.render("dashboard/account/delete-blog-paypal");
+  res.render("dashboard/account/delete-blog-paypal", {
+    title: "Update your subscription",
+  });
 });
 
 Account.get("/delete-blog-paypal/update", async (req, res, next) => {
