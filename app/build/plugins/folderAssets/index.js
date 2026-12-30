@@ -20,6 +20,7 @@ const {
   htmlExtRegex,
   fileExtRegex,
   parseSrcset,
+  needsOwnDomain,
   hostPatterns: toHostPatterns,
   stripOwnHost: stripHost,
   pathPartOf,
@@ -119,6 +120,8 @@ async function bake($, options) {
 
   $("[href], [src], [poster], [srcset]").each(function () {
     const $el = $(this);
+
+    if (needsOwnDomain(this.name, (name) => $el.attr(name))) return;
 
     ATTRS.forEach((attr) => {
       const value = $el.attr(attr);
